@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import com.routewise.app.data.api.CostLineDto
 import com.routewise.app.data.api.TripDto
 import com.routewise.app.domain.Formatting
+import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.TripText
 import com.routewise.app.ui.components.SectionCard
 import androidx.compose.ui.unit.dp
@@ -55,10 +56,11 @@ fun RefuelCard(trip: TripDto) {
     if (trip.refuelStops.isEmpty()) return
     SectionCard(Modifier.testTag("refuel_card")) {
         Text("Refuel plan", style = MaterialTheme.typography.titleMedium)
-        trip.refuelStops.forEach { stop ->
+        val stopMinutes = RefuelTime.stopMinutes(trip)
+        trip.refuelStops.forEachIndexed { index, stop ->
             Text(
                 "${stop.seq}. ${Formatting.countryName(stop.country)} · km ${Formatting.km(stop.kmFromStart).removeSuffix(" km")} · " +
-                    "${stop.liters} l · ${stop.priceEurL} €/l",
+                    "${stop.liters} l · ${stop.priceEurL} €/l" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

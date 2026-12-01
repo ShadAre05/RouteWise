@@ -17,6 +17,20 @@ DEFAULT_DAILY_LIMIT_H = 8.0
 MIN_DAILY_LIMIT_H = 4.0
 MAX_DAILY_LIMIT_H = 10.0
 FUEL_RESERVE_FRACTION = Decimal("0.10")  # US-30: keep 10 % of the tank
+REFUEL_DAY_MINUTES = Decimal(15)  # a refuel stop between 08:00 and 21:00 (local time of the stop)
+REFUEL_NIGHT_MINUTES = Decimal(5)  # a refuel stop between 21:00 and 08:00
+REFUEL_DAY_START_HOUR = 8
+REFUEL_DAY_END_HOUR = 21
+COUNTRY_TIMEZONES = {
+    "LT": "Europe/Vilnius",
+    "LV": "Europe/Riga",
+    "EE": "Europe/Tallinn",
+    "PL": "Europe/Warsaw",
+    "DE": "Europe/Berlin",
+    "DK": "Europe/Copenhagen",
+    "CZ": "Europe/Prague",
+    "SK": "Europe/Bratislava",
+}
 START_FUEL_FRACTION = {
     "full": Decimal("1.00"),
     "three_quarter": Decimal("0.75"),

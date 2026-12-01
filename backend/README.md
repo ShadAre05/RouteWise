@@ -133,9 +133,9 @@ Errors always look like `{"error": {"code": "not_found", "message": "...", "deta
 1. Picks the vehicle (given `vehicle_id` or the default one) and asks OSRM for the route (`fastest`, `shortest` = shortest of the alternatives, `no_tolls` = toll roads excluded).
 2. Splits the route by country with PostGIS and scales the lengths to the route length (the border data is simplified).
 3. Driving time: per country `km / average speed` of the current season (summer/winter by today's date); a country without a speed profile uses its share of the routing engine's duration.
-4. Days and arrival: at most `daily_limit_h` of driving per day, every day starts at the same time of day; only driving time counts.
+4. Days and arrival: at most `daily_limit_h` of time on the road per day, every day starts at the same time of day. The time on the road is the driving time plus the suggested refuel stops: 15 minutes for a stop between 08:00 and 21:00 and 5 minutes between 21:00 and 08:00, judged by the local time of the country where the stop is (`duration_min` and `arrival_at` include them). The moment of a stop is estimated from its place on the route: the share of the distance gives the share of the driving time.
 5. Fuel per country from the latest national price (a missing price uses the average of the others, status `eu_average`); road charges from the tariff table; lodging for the nights (the user's own amount replaces the estimate).
-6. Optional refuel plan when the vehicle has a tank size and `start_fuel` is given: a tip, never part of the total.
+6. Optional refuel plan when the vehicle has a tank size and `start_fuel` is given: a tip, never part of the cost total (but its stops add time, see step 4); it is calculated before the schedule for that reason.
 7. Everything is saved in one transaction; the database checks that `total_eur` equals the sum of the cost lines.
 
 ## Known limitations (stated openly)

@@ -36,6 +36,7 @@ import com.routewise.app.data.Calculation
 import com.routewise.app.data.api.TrendPointDto
 import com.routewise.app.domain.DetailsText
 import com.routewise.app.domain.Formatting
+import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.TripText
 import com.routewise.app.ui.Load
 import com.routewise.app.ui.components.EmptyState
@@ -129,13 +130,17 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
         SectionCard(Modifier.testTag("refuel_start")) {
             Text("A  Start · ${TripText.routeTitle(trip).substringBefore(" →")}", style = MaterialTheme.typography.titleSmall)
         }
-        trip.refuelStops.forEach { stop ->
+        val stopMinutes = RefuelTime.stopMinutes(trip)
+        trip.refuelStops.forEachIndexed { index, stop ->
             SectionCard(Modifier.testTag("refuel_stop_${stop.seq}")) {
                 Text(
                     "⛽ Refuel in ${Formatting.countryName(stop.country)}, km ${Formatting.km(stop.kmFromStart).removeSuffix(" km")}",
                     style = MaterialTheme.typography.titleSmall,
                 )
-                Text("+${stop.liters} l · ${stop.priceEurL} €/l", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "+${stop.liters} l · ${stop.priceEurL} €/l" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
         SectionCard(Modifier.testTag("refuel_end")) {
@@ -147,7 +152,10 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
         } else {
             InfoBanner("Refuelling as usual is just as cheap. No saving found.", tag = "refuel_tip")
         }
-        Text("Prices are national averages; station prices differ.", style = MaterialTheme.typography.bodySmall)
+        Text(
+            "Prices are national averages; station prices differ. The time of the stops is included in the trip time.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

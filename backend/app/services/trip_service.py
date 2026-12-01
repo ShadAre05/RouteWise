@@ -20,6 +20,7 @@ from app.services import cost_calculator as calc
 from app.services.country_split import normalize_legs
 from app.services.refuel_planner import plan_refuel
 from app.services.schedule import plan_schedule, season_for
+from app.services.stop_time import total_stop_minutes
 from app.services.travel_time import driving_minutes
 
 log = logging.getLogger(__name__)
@@ -85,8 +86,26 @@ class TripService:
         prices = {c: latest[c][0] for c in countries if c in latest}
         price_date = min((latest[c][1] for c in countries if c in latest), default=departed.date())
 
+        plan = None
+        if req.start_fuel and vehicle.tank_l:
+            plan = plan_refuel(
+                legs,
+                consumption_l100=vehicle.consumption_l100,
+                tank_l=vehicle.tank_l,
+                start_fraction=START_FUEL_FRACTION[req.start_fuel],
+                prices=prices,
+            )
+
         profiles = self._ref.speed_profiles(season_for(departed.date()))
         minutes = driving_minutes(legs, {c: p for c, p in profiles.items() if c in countries}, route.duration_min)
+        if plan:  # the time on the road includes the refuel stops: 15 minutes by day, 5 at night
+            minutes += total_stop_minutes(
+                plan.stops,
+                total_km=route.distance_km,
+                driving_min=minutes,
+                departed_at=departed,
+                daily_limit_h=req.daily_limit_h,
+            )
         schedule = plan_schedule(minutes, req.daily_limit_h, departed)
 
         destination_country = legs[-1].country
@@ -100,16 +119,6 @@ class TripService:
                 req.lodging_entered_eur,
             ),
         ]
-
-        plan = None
-        if req.start_fuel and vehicle.tank_l:
-            plan = plan_refuel(
-                legs,
-                consumption_l100=vehicle.consumption_l100,
-                tank_l=vehicle.tank_l,
-                start_fraction=START_FUEL_FRACTION[req.start_fuel],
-                prices=prices,
-            )
 
         trip = Trip(
             id=uuid.uuid4(),

@@ -181,6 +181,22 @@ def test_long_trip_has_nights_and_lodging_line():
     assert any(line.kind == "lodging" and line.status == "user_entered" for line in trip.lines)
 
 
+def test_refuel_stops_add_time_to_the_trip():
+    legs = [L("LT", D("300")), L("PL", D("500"))]
+    routing = fakes.FakeRouting(distance="800.0", duration="500.0")
+    uid = uuid.uuid4()
+    trips = {}
+    for start_fuel in (None, "full"):
+        service, vehicles = make_trip_service(geo=fakes.FakeGeo(legs), routing=routing)
+        add_vehicle(vehicles, uid)
+        trips[start_fuel] = service.calculate_and_save(uid, request(start_fuel=start_fuel))
+    plain, planned = trips[None], trips["full"]
+    assert planned.refuel_stops, "the scenario must need a stop"
+    extra = planned.duration_min - plain.duration_min
+    assert 5 * len(planned.refuel_stops) <= extra <= 15 * len(planned.refuel_stops)  # 5 min at night, 15 by day
+    assert planned.arrival_at > plain.arrival_at
+
+
 def test_rename_and_delete_trip():
     service, vehicles = make_trip_service()
     uid = uuid.uuid4()

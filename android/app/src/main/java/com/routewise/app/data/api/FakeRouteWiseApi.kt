@@ -3,6 +3,7 @@ package com.routewise.app.data.api
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
 import com.routewise.app.domain.PlaceCatalog
+import com.routewise.app.domain.RefuelTime
 import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -207,15 +208,28 @@ class FakeRouteWiseApi(
             else -> 78.0
         }
         val distance = straight * factor
-        val minutes = ceil(distance / speed * 60).toInt()
-        val limit = request.dailyLimitH ?: 8
-        val nights = if (minutes <= limit * 60) 0 else ceil(minutes / (limit * 60.0)).toInt() - 1
-
         val from = nearestCountry(request.origin)
         val to = nearestCountry(request.destination)
+        val countries = if (from == to) listOf(from) else listOf(from, to)
+        val start = now()
+        val limit = request.dailyLimitH ?: 8
+        // Demo refuel plan: one stop in the cheaper country of the route, only when the start fuel level was given.
+        val stops = if (request.startFuel != null && countries.size > 1) {
+            val cheaper = countries.minByOrNull { fuelPrice(it, vehicle.fuelType) } ?: from
+            listOf(RefuelStopDto(1, cheaper, (distance / 2).toBigDecimal().setScale(0, RoundingMode.HALF_UP).toPlainString(), "30.0", fuelPrice(cheaper, vehicle.fuelType).toPlainString()))
+        } else {
+            null
+        }
+        // Time on the road includes the refuel stops, like the real back-end: 15 minutes by day, 5 at night.
+        val baseMinutes = ceil(distance / speed * 60).toInt()
+        val stopMinutes = stops.orEmpty().sumOf { stop ->
+            // the demo stop is halfway: half of the driving time is on the road before it
+            RefuelTime.minutesAt(stop.country, RefuelTime.stopMoment(start, baseMinutes / 2, limit * 60))
+        }
+        val minutes = baseMinutes + stopMinutes
+        val nights = if (minutes <= limit * 60) 0 else ceil(minutes / (limit * 60.0)).toInt() - 1
         val consumption = BigDecimal(vehicle.consumptionL100)
         val lines = mutableListOf<CostLineDto>()
-        val countries = if (from == to) listOf(from) else listOf(from, to)
         val share = BigDecimal(distance).divide(BigDecimal(countries.size), 1, RoundingMode.HALF_UP)
         for (country in countries) {
             val price = fuelPrice(country, vehicle.fuelType)
@@ -232,14 +246,6 @@ class FakeRouteWiseApi(
             lines += CostLineDto("lodging", to, null, null, amount.setScale(2, RoundingMode.HALF_UP).toPlainString(), if (entered != null) "user_entered" else "estimate")
         }
         val total = lines.fold(BigDecimal.ZERO) { sum, line -> sum + BigDecimal(line.amountEur ?: "0") }
-        val start = now()
-        // Demo refuel plan: one stop in the cheaper country of the route, only when the start fuel level was given.
-        val stops = if (request.startFuel != null && countries.size > 1) {
-            val cheaper = countries.minByOrNull { fuelPrice(it, vehicle.fuelType) } ?: from
-            listOf(RefuelStopDto(1, cheaper, (distance / 2).toBigDecimal().setScale(0, RoundingMode.HALF_UP).toPlainString(), "30.0", fuelPrice(cheaper, vehicle.fuelType).toPlainString()))
-        } else {
-            null
-        }
         return TripDto(
             id = newId(),
             title = "${request.originLabel} - ${request.destinationLabel}",
