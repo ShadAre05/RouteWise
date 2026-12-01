@@ -1,0 +1,8 @@
+# Install on the server:  cp deploy/routewise.cron /etc/cron.d/routewise && chmod 644 /etc/cron.d/routewise
+# The project is expected in /root/RouteWise. Times are UTC.
+#
+# Fuel prices: the EC Weekly Oil Bulletin is published once a week; a bulletin that is already stored is ignored,
+# so a daily run is harmless and catches the new week soon. A failure is written to fuel_import_log; old prices stay.
+30 5 * * * root cd /root/RouteWise && docker compose --profile import run --rm -T fuel-import >> /var/log/routewise-import.log 2>&1
+# Database backup every night.
+15 3 * * * root /root/RouteWise/deploy/backup.sh >> /var/log/routewise-backup.log 2>&1

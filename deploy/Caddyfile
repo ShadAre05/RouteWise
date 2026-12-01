@@ -1,0 +1,5 @@
+# The address comes from SITE_ADDRESS in .env (a domain name; Caddy gets a free Let's Encrypt certificate for it).
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy api:8000
+}

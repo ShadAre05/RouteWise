@@ -21,7 +21,7 @@ The full API documentation (specification file, getting started, tutorial, authe
 | API description | OpenAPI 3.1 generated from typed models, committed as `../docs/api/openapi.yaml`, validated with Spectral; guides in `../docs/api/`; section "Endpoints" below |
 | Global error handling | `app/api/error_handlers.py`: one JSON error shape for domain errors, validation errors, HTTP errors and unexpected exceptions |
 | Structured logging | `app/core/logging.py`: JSON lines to stdout with a correlation id (`X-Request-ID`) in every line |
-| Production deployment | `../docker-compose.yml`, `Dockerfile`, CI workflow `../.github/workflows/backend.yml` (see "Deployment") |
+| Production deployment | `../docker-compose.yml`, `../docker-compose.prod.yml` (HTTPS with Caddy), `Dockerfile`, CI workflow `../.github/workflows/backend.yml`; step by step in [`../docs/deployment.md`](../docs/deployment.md) |
 | Unit tests, coverage ≥ 70 % | `tests/`; measured with `pytest-cov`; the CI gate is 80 % |
 | No secrets in the repository | all settings come from environment variables; `.env.example` files contain placeholders only |
 | Dependencies checked for vulnerabilities | `pip-audit` (CI step and local) |
@@ -141,9 +141,9 @@ Errors always look like `{"error": {"code": "not_found", "message": "...", "deta
 ## Known limitations (stated openly)
 - The routing engine is a separate service that needs map data; a hosted instance is not part of this repository.
 - Vignettes are charged once for every country the route enters (except with `no_tolls`); per-kilometre tolls use the kilometres on charged roads reported by OSRM and are shared between the countries that have a per-km tariff. The overnight stop city is not determined; lodging is priced in the destination country.
-- Fuel prices come from the EC Weekly Oil Bulletin ("Prices with taxes" workbook) through `python -m app.importers.run` (see [Fuel price import](#fuel-price-import)). It is started by hand and finds the file link on the bulletin page itself; the weekly schedule is not set up yet. Without an import the prices come from the SQL seed and test-data files (`seed.sh --test-data` loads a 12-week synthetic history).
+- Fuel prices come from the EC Weekly Oil Bulletin ("Prices with taxes" workbook) through `python -m app.importers.run` (see [Fuel price import](#fuel-price-import)). It finds the file link on the bulletin page itself and can be started by hand or by the cron file `deploy/routewise.cron` of the production setup (daily; a bulletin that is already stored is ignored). Without an import the prices come from the SQL seed and test-data files (`seed.sh --test-data` loads a 12-week synthetic history).
 - Administration of reference data (tariffs, lodging, speed profiles) is done in the database with the `rw_admin_user` role; there is no admin HTTP endpoint yet.
-- The Docker image, the compose stack and the CI workflow are written to run from a clean checkout, but were not executed on GitHub/Docker in the environment where this code was written; the application, the database scripts and all tests were run against a real PostgreSQL 16 + PostGIS.
+- The Docker image and the compose stack run from a clean checkout (checked on a Hetzner server, see [`../docs/deployment.md`](../docs/deployment.md)); the CI workflow runs on GitHub; the application, the database scripts and all tests were run against a real PostgreSQL 16 + PostGIS.
 
 ## Fuel price import
 `app/importers` reads the EC Weekly Oil Bulletin workbook ("Prices with taxes", `.xlsx`), takes Euro-super 95 and diesel of the eight supported countries, converts EUR per 1000 l to EUR per litre and stores them through the database procedures `import_fuel_price` and `finish_fuel_import` (the date inside the file is the bulletin date). The whole file is stored in one transaction. If a country or a price is missing, the unit is not `1000 l` or the file cannot be read, nothing is stored, the failure is written to `fuel_import_log` and the old prices stay (US-21). A week that is already stored is ignored.
