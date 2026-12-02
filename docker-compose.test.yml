@@ -1,0 +1,27 @@
+# Tests in containers (the same checks as the CI "quality" job, with the real PostGIS database):
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm tests
+# Needs only .env.example values: the database is created from scratch in a throw-away volume.
+services:
+  tests:
+    build:
+      context: ./backend
+      target: dev
+    image: routewise-backend:dev
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    working_dir: /srv
+    environment:
+      INTEGRATION_DATABASE_URL: postgresql+psycopg://rw_app:${RW_APP_PASSWORD}@db:5432/${PGDATABASE}
+      DATABASE_URL: postgresql+psycopg://rw_app:${RW_APP_PASSWORD}@db:5432/${PGDATABASE}
+      JWT_SECRET: ${JWT_SECRET}
+      COVERAGE_FILE: /tmp/.coverage      # /srv is not writable for the non-root user
+    volumes:
+      - ./backend/app:/srv/app:ro
+      - ./backend/tests:/srv/tests:ro
+      - ./backend/pyproject.toml:/srv/pyproject.toml:ro
+      - ./docs/api:/docs/api:ro
+    networks: [data]
+    command: ["pytest", "-p", "no:cacheprovider", "--cov=app", "--cov-fail-under=80"]
+    profiles: ["test"]
+    restart: "no"

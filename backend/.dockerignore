@@ -1,6 +1,20 @@
-tests
+# Everything that must not enter the image (the build context is this folder)
+.git
+.gitignore
 .env
+.env.*
+!.env.example
+.venv
+venv
+node_modules
 __pycache__
+*.pyc
 .pytest_cache
-.coverage
 .ruff_cache
+.coverage
+htmlcov
+tests
+scripts
+*.md
+Dockerfile
+.dockerignore

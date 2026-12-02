@@ -75,7 +75,41 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: backend
+          target: runtime
           push: true
+          cache-from: type=gha                  # layer cache between runs: unchanged layers are not rebuilt
+          cache-to: type=gha,mode=max
+          # versioned tags: no `latest`; the commit hash identifies exactly what was built
           tags: |
-            ${{ steps.img.outputs.name }}:latest
+            ${{ steps.img.outputs.name }}:1.0.${{ github.run_number }}
             ${{ steps.img.outputs.name }}:${{ github.sha }}
+      - name: Delete old image versions (keep the 5 newest)
+        continue-on-error: true                 # housekeeping must never fail the pipeline
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: routewise-api
+          package-type: container
+          min-versions-to-keep: 5
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate every compose file (base, dev, test, prod) against .env.example
+        run: |
+          export SITE_ADDRESS=example.test
+          docker compose --env-file .env.example -f docker-compose.yml config -q
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.dev.yml config -q
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.test.yml --profile test config -q
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.prod.yml config -q
+      - name: Build the production image and show its size and layers
+        run: |
+          start=$(date +%s)
+          docker build --target runtime -t routewise-backend:ci backend
+          echo "build time: $(( $(date +%s) - start )) s"
+          docker image ls routewise-backend:ci
+          docker history routewise-backend:ci
+      - name: The image runs as a non-root user and has no secrets or test code
+        run: |
+          test "$(docker run --rm routewise-backend:ci id -u)" != "0"
+          docker run --rm routewise-backend:ci sh -c 'test ! -e /srv/tests && test ! -e /srv/.env'

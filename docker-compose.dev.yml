@@ -1,0 +1,23 @@
+# Development overlay:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# The code is mounted from the host and reloaded on every change; DEBUG logs; the debugger listens on 5678
+# (VS Code / PyCharm "attach to localhost:5678"). Never use this file on a server.
+services:
+  api:
+    build:
+      target: dev                  # the image with test tools and debugpy
+    image: routewise-backend:dev
+    command: ["python", "-m", "debugpy", "--listen", "0.0.0.0:5678", "-m", "uvicorn", "app.main:create_app",
+              "--factory", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/srv/app"]
+    environment:
+      LOG_LEVEL: DEBUG
+    volumes:
+      - ./backend/app:/srv/app:ro
+    ports:
+      - "5678:5678"
+    deploy:
+      resources:
+        limits: { memory: 768m, cpus: "1.5" }
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"      # to look into the database with psql / DBeaver
+    networks: [data, edge]         # in development the database may be published, so it must not be on the internal network

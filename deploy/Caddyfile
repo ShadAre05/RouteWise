@@ -1,4 +1,10 @@
 # The address comes from SITE_ADDRESS in .env (a domain name; Caddy gets a free Let's Encrypt certificate for it).
+{
+	servers {
+		metrics            # Prometheus metrics of the proxy on the admin endpoint (inside the container): :2019/metrics
+	}
+}
+
 {$SITE_ADDRESS} {
 	encode zstd gzip
 	reverse_proxy api:8000

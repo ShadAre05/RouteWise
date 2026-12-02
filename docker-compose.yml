@@ -1,7 +1,25 @@
-# Whole back-end stack: PostgreSQL+PostGIS, one-shot database setup, API (and optionally OSRM).
+# Whole back-end stack: PostgreSQL+PostGIS, one-shot database setup, API (and optionally OSRM and the price importer).
 #   cp .env.example .env   # set your own values
 #   docker compose up -d --build
 # API: http://localhost:8000/docs
+# Other files:  docker-compose.dev.yml (development, debugger), docker-compose.test.yml (tests in containers),
+#               docker-compose.prod.yml (production: HTTPS, closed ports). Description of every container:
+#               docs/containerization.md
+#
+# Networks (isolation):  data = the database side, no access to the outside (internal);
+#                        edge = what talks to other containers/the internet (API <-> proxy, OSRM, price download).
+#                        The database is reachable only from the API, the importer and the setup job.
+
+x-backend: &backend           # the API and the importer are one image: built once, started with different commands
+  build:
+    context: ./backend
+    target: runtime
+  image: routewise-backend:${IMAGE_TAG:-1.0}
+
+x-logging: &logging           # logs go to stdout (JSON lines); Docker keeps at most 3 x 10 MB per container
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -11,12 +29,18 @@ services:
       POSTGRES_DB: postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [data]
     healthcheck:
       # TCP check (-h): during the first start PostgreSQL runs a temporary server that answers only on the socket,
       # so a socket check reports "healthy" before the real server accepts connections.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${PG_SUPERUSER}"]
       interval: 5s
       retries: 20
+    stop_grace_period: 30s       # PostgreSQL finishes its work on SIGTERM
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.5" }
+    logging: *logging
     restart: unless-stopped
 
   db-init:           # roles, extensions, migrations and reference data (idempotent: safe on every start)
@@ -27,6 +51,7 @@ services:
     volumes:
       - ./database:/work:ro
     working_dir: /work
+    networks: [data]
     environment:
       PGHOST: db
       PGPORT: "5432"
@@ -39,10 +64,11 @@ services:
       RW_ADMIN_PASSWORD: ${RW_ADMIN_PASSWORD}
       SEED_FLAG: ${SEED_FLAG:-}   # set SEED_FLAG=--test-data in .env for a demo (synthetic users, prices, trips)
     command: ["bash", "-c", "bash scripts/bootstrap.sh && bash scripts/migrate.sh && bash scripts/seed.sh $${SEED_FLAG:-}"]
+    logging: *logging
     restart: "no"
 
   api:
-    build: ./backend
+    <<: *backend
     depends_on:
       db-init:
         condition: service_completed_successfully
@@ -50,12 +76,20 @@ services:
       DATABASE_URL: postgresql+psycopg://rw_app:${RW_APP_PASSWORD}@db:5432/${PGDATABASE}
       JWT_SECRET: ${JWT_SECRET}
       OSRM_BASE_URL: ${OSRM_BASE_URL}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "${API_PORT:-8000}:8000"
+    networks: [data, edge]
+    # the health check is defined in backend/Dockerfile (GET /health)
+    stop_grace_period: 20s       # uvicorn finishes the running requests after SIGTERM
+    deploy:
+      resources:
+        limits: { memory: 512m, cpus: "1.0" }
+    logging: *logging
     restart: unless-stopped
 
   fuel-import:       # optional, on demand: weekly import of the EC Weekly Oil Bulletin (see backend/README.md)
-    build: ./backend
+    <<: *backend
     profiles: ["import"]
     depends_on:
       db-init:
@@ -65,18 +99,30 @@ services:
       FUEL_BULLETIN_URL: ${FUEL_BULLETIN_URL:-}
     volumes:
       - ./imports:/imports:ro
+    networks: [data, edge]       # the database and the internet (the bulletin is downloaded)
     command: ["python", "-m", "app.importers.run"]
+    deploy:
+      resources:
+        limits: { memory: 256m, cpus: "0.5" }
+    logging: *logging
     restart: "no"
 
   osrm:              # optional: docker compose --profile routing up -d   (needs prepared map data, see backend/README.md)
-    image: ghcr.io/project-osrm/osrm-backend:latest
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:latest}   # pin a version in .env for production
     profiles: ["routing"]
     command: osrm-routed --algorithm mld /data/region.osrm
     volumes:
       - ./osrm-data:/data:ro
     ports:
       - "5000:5000"
+    networks: [edge]
+    logging: *logging
     restart: unless-stopped
+
+networks:
+  data:
+    internal: true   # no route to the outside: the database cannot reach the internet and is not reachable from it
+  edge: {}
 
 volumes:
   pgdata:

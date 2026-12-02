@@ -20,7 +20,7 @@ FastAPI back-end ──► OSRM (self-hosted routing)
         │          └► Mapbox (map tiles and geocoding only)
 PostgreSQL 16 + PostGIS   (borders, prices, tariffs, users, history)
 ```
-Everything on the server side runs in Docker Compose.
+Everything on the server side runs in Docker Compose. Images, containers, environment variables, diagrams and the "claimed → where → how to verify" table: [docs/containerization.md](docs/containerization.md).
 
 ## Repository
 | Folder | What it is | Start here |

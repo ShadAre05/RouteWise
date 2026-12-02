@@ -1,0 +1,14 @@
+# The compose file builds from ./backend (which has its own .dockerignore). This file protects any build made
+# from the repository root, so that no secrets, history or other parts of the project enter an image.
+.git
+.github
+.env
+.env.*
+!.env.example
+android
+docs
+backups
+imports
+osrm-data
+**/__pycache__
+**/*.pyc

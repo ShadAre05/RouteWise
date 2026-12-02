@@ -1,4 +1,4 @@
-# Production overlay: adds HTTPS (Caddy) and closes the API port to the outside.
+# Production overlay: adds HTTPS (Caddy), closes the API port to the outside, pins image versions.
 # Use it together with docker-compose.yml. The easiest way is to put this line into the server's .env:
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
 # after which the usual `docker compose up -d --build` starts the production stack. See docs/deployment.md.
@@ -8,9 +8,10 @@ services:
       - "127.0.0.1:8000:8000"      # only Caddy (inside Docker) and the server itself can reach the API directly
 
   caddy:                           # HTTPS in front of the API; gets and renews the certificate by itself
-    image: caddy:2
+    image: caddy:2.10-alpine       # pinned minor version, no `latest`
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - "80:80"                    # needed for the certificate check and the redirect to HTTPS
       - "443:443"
@@ -21,6 +22,19 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data           # the certificates: keep this volume
       - caddy_config:/config
+    networks: [edge]
+    healthcheck:                   # Caddy's admin endpoint (inside the container only) answers when the server runs
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    stop_grace_period: 10s
+    deploy:
+      resources:
+        limits: { memory: 128m, cpus: "0.5" }
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     restart: unless-stopped
 
 volumes:
