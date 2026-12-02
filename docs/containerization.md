@@ -166,7 +166,7 @@ Actual use is in section 9.
 |---|---|
 | no secrets in Dockerfile / images / commits | met: only placeholders in `.env.example`; `.env` ignored |
 | no `--privileged`, no default passwords | met: none used; passwords are set from `.env`, on the server they are random |
-| no root without a reason | met for `api`/`fuel-import`; the official `db`/`caddy` images drop privileges themselves |
+| no root without a reason | met for `api`/`fuel-import` (uid 10001); the official `db` image starts as root only to prepare the data folder and then runs PostgreSQL as `postgres`; the official `caddy` image runs as root (it binds ports 80/443); not changed, limited by the resource limits and the read-only config mount |
 | no `latest` in production | met: pinned tags; only the optional `osrm` has a default of `latest` until `OSRM_IMAGE` is set |
 | stateful containers have volumes | met |
 | no `node_modules`/venv/`.git` in the image | met (`.dockerignore`; the venv is built inside the image at `/opt/venv`, not copied from the host) |
