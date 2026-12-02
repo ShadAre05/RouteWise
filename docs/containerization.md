@@ -179,16 +179,22 @@ Actual use is in section 9.
 
 ## 9. Measured metrics
 
-Measured with `deploy/measure.sh` on the Hetzner CX23 server (2 vCPU, 4 GB RAM). Values: **to be filled from the script output**.
+Measured on the Hetzner CX23 server (2 vCPU, 4 GB RAM, Docker 29.10), 2 December 2026.
 
 | Metric | Value |
 |---|---|
-| Size of `routewise-backend:1.0` | _fill in_ |
-| Size before optimization (single-stage Dockerfile of the first version) | _fill in_ |
-| Build time without cache | _fill in_ |
-| Rebuild after a code change | _fill in_ |
-| Cold start of the whole stack (empty database → API healthy) | _fill in_ |
-| Memory / CPU at rest: db, api, caddy | _fill in_ |
+| Size of `routewise-backend:1.0` (multi-stage) | 304 MB on disk, 71 MB compressed (as stored in a registry) |
+| Size of the first single-stage version (`routewise-backend:old`) | 304 MB on disk, 71 MB compressed: **the multi-stage build did not make the image smaller** (the dependencies, not the build tools, are the bulk; the base image `python:3.13-slim` has no compilers to drop) |
+| Build time without cache (`docker compose build --no-cache api`) | 36.9 s, of which 22.9 s is installing the Python packages |
+| Rebuild with unchanged layers | 2.3 s |
+| Rebuild after a code change | only the last layer (`COPY app`) and the export are rebuilt; the packages layer stays cached |
+| Cold start of the stack with an empty database, images already built (db → db-init → api healthy) | 41.9 s until the API is `healthy` (an upper bound: includes the 15 s interval of the first health check); `docker compose up -d` itself returned after 15.6 s: database healthy in 11 s, setup job finished in 15 s |
+| Memory / CPU at rest | caddy 11.5 MiB / 0.0 %, api 67.8 MiB / 0.2 %, db 21.9 MiB / 0.0 % |
+| Stop of the API (SIGTERM) | 0.9 s, exit code 0 |
+
+What the multi-stage build and the cache mount give instead of a smaller image: the pip cache never enters a layer, the packages layer is
+rebuilt only when `requirements.txt` changes, and the production image is separated from the `dev` image with the test tools.
+Before the change `latest` and two image names for one code base were used; now one versioned image serves the API and the importer.
 
 ## 10. Limitations
 
