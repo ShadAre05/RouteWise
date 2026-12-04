@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,13 +22,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.routewise.app.domain.ThemeMode
 import com.routewise.app.ui.auth.PrivacyDialog
 import com.routewise.app.ui.components.FormField
 import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.LoadingButton
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel) {
+fun ProfileScreen(viewModel: ProfileViewModel, themeMode: ThemeMode = ThemeMode.SYSTEM, onThemeMode: (ThemeMode) -> Unit = {}) {
     val s by viewModel.state.collectAsState()
     BackHandler(enabled = s.changeOpen) { viewModel.closeChange() }
 
@@ -42,6 +44,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
             Text(s.email, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp).testTag("profile_email"))
             Text("Driver account", style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
+            AppearanceRow(themeMode, onThemeMode)
             ProfileRow("Privacy notice", "What is stored and why", "privacy_row") { viewModel.showPrivacy(true) }
             ProfileRow("Change password", "Update your sign-in password", "change_password_row", onClick = viewModel::openChange)
             ProfileRow("Log out", null, "logout", onClick = viewModel::logout)
@@ -50,6 +53,24 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
     }
     if (s.showPrivacy) PrivacyDialog(onClose = { viewModel.showPrivacy(false) })
     if (s.deleteOpen) DeleteDialog(s, viewModel)
+}
+
+/** Choice of the colour theme: follow the phone, light or dark. */
+@Composable
+private fun AppearanceRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Appearance", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemeMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = mode == selected,
+                    onClick = { onSelect(mode) },
+                    label = { Text(mode.label) },
+                    modifier = Modifier.testTag("theme_${mode.name.lowercase()}"),
+                )
+            }
+        }
+    }
 }
 
 @Composable

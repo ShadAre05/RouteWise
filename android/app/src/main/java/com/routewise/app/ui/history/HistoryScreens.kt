@@ -137,7 +137,9 @@ fun HistoryScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(shown, key = { it.id }) { trip ->
-                            TripRow(trip, onOpen, viewModel::askDelete, selected = trip.id == selectedId)
+                            Box(Modifier.animateItem()) {
+                                TripRow(trip, onOpen, viewModel::askDelete, selected = trip.id == selectedId)
+                            }
                         }
                     }
                 }

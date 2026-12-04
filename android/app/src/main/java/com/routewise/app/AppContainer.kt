@@ -9,9 +9,12 @@ import com.routewise.app.data.AuthRepository
 import com.routewise.app.data.Calculation
 import com.routewise.app.data.FakeWeatherSource
 import com.routewise.app.data.FileTripCache
+import com.routewise.app.data.InMemoryThemeStore
 import com.routewise.app.data.InMemoryTripCache
 import com.routewise.app.data.OpenMeteoWeather
+import com.routewise.app.data.PreferencesThemeStore
 import com.routewise.app.data.ReferenceRepository
+import com.routewise.app.data.ThemeStore
 import com.routewise.app.data.TripCache
 import com.routewise.app.data.TripCalculator
 import com.routewise.app.data.TripRepository
@@ -38,6 +41,7 @@ class AppContainer(
     val api: RouteWiseApi,
     val tripCache: TripCache = InMemoryTripCache(),
     val weather: WeatherSource = FakeWeatherSource(),
+    val themeStore: ThemeStore = InMemoryThemeStore(),
 ) {
     val errors = ErrorHandler(logger)
     val notifier = Notifier()
@@ -70,6 +74,7 @@ class AppContainer(
                 logger, session, api,
                 FileTripCache(java.io.File(context.filesDir, "trip_cache.json")),
                 OpenMeteoWeather(weatherClient, logger),
+                PreferencesThemeStore(context),
             )
         }
     }

@@ -1,5 +1,12 @@
 package com.routewise.app.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -82,6 +90,21 @@ object Routes {
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
+
+// Screen transitions: tabs cross-fade with a slight zoom, a screen opened from another one slides in from the side.
+private const val SHORT = 120
+private const val LONG = 260
+private val TabEnter = fadeIn(tween(LONG, delayMillis = SHORT)) + scaleIn(tween(LONG, delayMillis = SHORT), initialScale = 0.96f)
+private val TabExit = fadeOut(tween(SHORT))
+private val PushEnter = fadeIn(tween(LONG)) + slideInHorizontally(tween(LONG)) { it / 8 }
+private val PushExit = fadeOut(tween(SHORT)) + slideOutHorizontally(tween(LONG)) { -it / 12 }
+private val PopEnter = fadeIn(tween(LONG)) + slideInHorizontally(tween(LONG)) { -it / 12 }
+private val PopExit = fadeOut(tween(SHORT)) + slideOutHorizontally(tween(LONG)) { it / 8 }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs(): Boolean {
+    val tabRoutes = Tabs.map { it.route }
+    return initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
+}
 
 private val Tabs = listOf(
     Tab(Routes.PLAN, "Plan", Icons.Default.Place),
@@ -155,7 +178,14 @@ private fun MainApp(container: AppContainer) {
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Column(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = ContentMaxWidth).fillMaxWidth()) {
-                    NavHost(nav, startDestination = Routes.PLAN) {
+                    NavHost(
+                        nav,
+                        startDestination = Routes.PLAN,
+                        enterTransition = { if (betweenTabs()) TabEnter else PushEnter },
+                        exitTransition = { if (betweenTabs()) TabExit else PushExit },
+                        popEnterTransition = { if (betweenTabs()) TabEnter else PopEnter },
+                        popExitTransition = { if (betweenTabs()) TabExit else PopExit },
+                    ) {
                         composable(Routes.PLAN) {
                             val vm: PlanViewModel = viewModel(factory = factoryOf {
                                 PlanViewModel(container.vehicles, container.calculator, container.errors, container.currentCalculation)
@@ -230,7 +260,8 @@ private fun MainApp(container: AppContainer) {
                             val vm: ProfileViewModel = viewModel(factory = factoryOf {
                                 ProfileViewModel(container.auth, container.errors, container.notifier)
                             })
-                            ProfileScreen(vm)
+                            val themeMode by container.themeStore.mode.collectAsState()
+                            ProfileScreen(vm, themeMode, container.themeStore::set)
                         }
                     }
                 }

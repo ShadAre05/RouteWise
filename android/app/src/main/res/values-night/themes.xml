@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind the first frame is dark too, so a dark phone does not flash white at start -->
+    <style name="Theme.RouteWise" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#0E1420</item>
+        <item name="android:navigationBarColor">#161E2D</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#0E1420</item>
+    </style>
+</resources>

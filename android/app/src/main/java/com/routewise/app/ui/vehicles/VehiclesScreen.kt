@@ -68,7 +68,7 @@ fun VehiclesScreen(viewModel: VehiclesViewModel, onFirstCarSaved: () -> Unit) {
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(state.data, key = { it.id }) { vehicle -> VehicleRow(vehicle, viewModel) }
+                            items(state.data, key = { it.id }) { vehicle -> Box(Modifier.animateItem()) { VehicleRow(vehicle, viewModel) } }
                         }
                     }
                 }

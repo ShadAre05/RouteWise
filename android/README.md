@@ -217,7 +217,18 @@ split screen and folding or unfolding.
 
 `AdaptiveTest` checks the class for three window sizes.
 
-### 4.2 Code style
+### 4.2 Light and dark theme, motion
+
+- **Theme:** Profile → Appearance: System (follows the phone), Light or Dark; the choice is kept between launches
+  (`data/ThemeStore.kt`). The dark palette is in `ui/theme/Theme.kt`; `ThemeTest` checks that the text, buttons, accent
+  and error colours keep a contrast of at least 4.5:1 (WCAG AA) in both themes. The status and navigation bars follow
+  the theme; a dark phone shows a dark window at start (`values-night`).
+- **Motion:** tabs cross-fade with a slight zoom; a screen opened from another one (trip, details, lodging) slides in
+  from the side and back; rows of History and Vehicles move and fade when the list changes (add, delete, sort,
+  search). Everything uses the standard Compose animation API; there is no custom animation library.
+- Not done: swiping between the tabs with a finger (it would clash with swipe-to-delete in History).
+
+### 4.3 Code style
 
 ktlint rules run through Spotless (`.editorconfig` holds the rules). `./gradlew spotlessCheck` checks, `./gradlew spotlessApply`
 fixes; the CI job runs the check before the tests and fails on a violation. Layout rules that would rewrite most of the
@@ -233,6 +244,7 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 | `ValidatorsTest` | validation rules | 9 |
 | `FormattingTest` | money, time and name formatting | 4 |
 | `TripFilterTest` | History search, fuel filter and the five sort orders | 10 |
+| `ThemeModeTest`, `ThemeTest` | choice of the theme and its storage, contrast of both palettes, the chosen theme reaches the screen | 6 |
 | `AdaptiveTest` | width class for a phone, an unfolded foldable and a tablet | 3 |
 | `TripTextTest` | texts of a trip: route title, km per country, price age, arrival and check-in hint, cost explanations | 9 |
 | `HttpRouteWiseApiTest` | API client against a mock HTTP server: bearer header, token refresh and retry, failed refresh, 403/404/422/500 mapping, unreachable server | 9 |
