@@ -2,7 +2,7 @@ package com.routewise.app.data.api
 
 import com.routewise.app.core.Logger
 import com.routewise.app.data.session.Session
-import com.routewise.app.data.session.Tokens
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,7 +16,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.IOException
 
 @OptIn(ExperimentalSerializationApi::class)
 val ApiJson: Json = Json {

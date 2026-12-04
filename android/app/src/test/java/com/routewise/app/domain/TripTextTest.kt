@@ -2,12 +2,12 @@ package com.routewise.app.domain
 
 import com.routewise.app.data.api.CostLineDto
 import com.routewise.app.data.api.TripDto
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class TripTextTest {
     private val fuelPoland = CostLineDto("fuel", "PL", "740.0", "1.620", "119.99", "ok")

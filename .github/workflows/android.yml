@@ -27,6 +27,9 @@ jobs:
       - name: Make the Gradle wrapper executable
         run: chmod +x gradlew
 
+      - name: Code style (ktlint through Spotless)
+        run: ./gradlew spotlessCheck --stacktrace
+
       # Robolectric downloads an Android image from Maven Central on first use; Maven Central sometimes answers
       # 429 (rate limit). The image is cached between runs, and the test step is tried twice.
       - name: Cache the Robolectric Android image

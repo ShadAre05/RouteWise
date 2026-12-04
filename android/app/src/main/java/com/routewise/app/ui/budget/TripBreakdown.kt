@@ -10,13 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.routewise.app.data.api.CostLineDto
 import com.routewise.app.data.api.TripDto
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.TripText
 import com.routewise.app.ui.components.SectionCard
-import androidx.compose.ui.unit.dp
 
 /** One cost row: title, a line that explains the figure, and the amount ("no data" is never shown as zero). */
 @Composable

@@ -22,10 +22,10 @@ import com.routewise.app.core.Messages
 import com.routewise.app.data.Calculation
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.TripText
-import com.routewise.app.ui.details.NavRow
 import com.routewise.app.ui.components.EmptyState
 import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.SkeletonBox
+import com.routewise.app.ui.details.NavRow
 import java.time.LocalDate
 
 @Composable

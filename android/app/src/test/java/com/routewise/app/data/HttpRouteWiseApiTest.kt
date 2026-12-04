@@ -49,7 +49,8 @@ class HttpRouteWiseApiTest {
     }
 
     @Test fun sendsBearerTokenAndParsesVehicles() = runBlocking {
-        server.enqueue(MockResponse().setBody("""[{"id":"1","name":"Car","fuel_type":"diesel","consumption_l100":"5.8","tank_l":null,"is_default":true,"created_at":"x","updated_at":"x"}]"""))
+        server.enqueue(MockResponse().setBody("""[{"id":"1","name":"Car","fuel_type":"diesel","consumption_l100":"5.8",""" +
+            """"tank_l":null,"is_default":true,"created_at":"x","updated_at":"x"}]"""))
         val list = api.listVehicles()
         assertEquals("Car", list.single().name)
         assertEquals("Bearer old-access", server.takeRequest().getHeader("Authorization"))

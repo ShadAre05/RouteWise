@@ -4,7 +4,6 @@ import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.RefuelTime
-import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.OffsetDateTime
@@ -13,6 +12,7 @@ import kotlin.math.acos
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /**
  * Sample-data implementation of [RouteWiseApi] for the demo mode and for tests. It behaves like the real service
@@ -216,7 +216,15 @@ class FakeRouteWiseApi(
         // Demo refuel plan: one stop in the cheaper country of the route, only when the start fuel level was given.
         val stops = if (request.startFuel != null && countries.size > 1) {
             val cheaper = countries.minByOrNull { fuelPrice(it, vehicle.fuelType) } ?: from
-            listOf(RefuelStopDto(1, cheaper, (distance / 2).toBigDecimal().setScale(0, RoundingMode.HALF_UP).toPlainString(), "30.0", fuelPrice(cheaper, vehicle.fuelType).toPlainString()))
+            listOf(
+                RefuelStopDto(
+                    1,
+                    cheaper,
+                    (distance / 2).toBigDecimal().setScale(0, RoundingMode.HALF_UP).toPlainString(),
+                    "30.0",
+                    fuelPrice(cheaper, vehicle.fuelType).toPlainString(),
+                ),
+            )
         } else {
             null
         }
@@ -291,6 +299,7 @@ class FakeRouteWiseApi(
     companion object {
         const val DEMO_EMAIL = "demo@routewise.app"
         const val DEMO_PASSWORD = "demo-password-1"
+
         /** Demo prices are always "3 days old", so the stale-price warning (> 14 days) never fires in demo mode. */
         fun demoPriceDate(today: java.time.LocalDate = java.time.LocalDate.now()): String = today.minusDays(3).toString()
         private val PETROL = mapOf(

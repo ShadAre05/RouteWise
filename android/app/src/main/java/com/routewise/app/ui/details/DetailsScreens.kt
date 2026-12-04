@@ -19,16 +19,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.routewise.app.domain.Stops
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.routewise.app.core.Messages
@@ -37,6 +36,7 @@ import com.routewise.app.data.api.TrendPointDto
 import com.routewise.app.domain.DetailsText
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.RefuelTime
+import com.routewise.app.domain.Stops
 import com.routewise.app.domain.TripText
 import com.routewise.app.ui.Load
 import com.routewise.app.ui.components.EmptyState
@@ -260,7 +260,12 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                     "Night 1 of ${trip.nights} · after ${Formatting.duration(stop.afterMinutes)} of driving (about km ${stop.km})",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Text("Check-in ${stop.checkIn.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH))} · check-out ${stop.checkOut.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH))}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("stop_dates"))
+                val dayFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)
+                Text(
+                    "Check-in ${stop.checkIn.format(dayFormat)} · check-out ${stop.checkOut.format(dayFormat)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("stop_dates"),
+                )
                 Text("The city is estimated on the straight line to the destination.", style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

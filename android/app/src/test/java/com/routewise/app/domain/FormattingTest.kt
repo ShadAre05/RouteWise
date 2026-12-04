@@ -1,8 +1,8 @@
 package com.routewise.app.domain
 
+import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.math.BigDecimal
 
 class FormattingTest {
     @Test fun durationShowsHoursAndMinutes() {

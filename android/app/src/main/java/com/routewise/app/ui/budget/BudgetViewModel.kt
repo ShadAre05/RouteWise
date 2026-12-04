@@ -25,6 +25,7 @@ class BudgetViewModel(
 ) : ViewModel() {
 
     private val _weather = MutableStateFlow<String?>(null)
+
     /** One line about the weather at the destination on the day of arrival; null when there is no forecast. */
     val weather: StateFlow<String?> = _weather
 

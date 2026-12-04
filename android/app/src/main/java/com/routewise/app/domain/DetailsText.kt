@@ -61,5 +61,4 @@ object DetailsText {
         }
 
     fun trendNote(points: List<TrendPointDto>): String? = if (points.size in 1..11) Messages.fewWeeks(points.size) else null
-
 }

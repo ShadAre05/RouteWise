@@ -5,19 +5,18 @@ import com.routewise.app.core.AndroidLogger
 import com.routewise.app.core.ErrorHandler
 import com.routewise.app.core.Logger
 import com.routewise.app.core.Notifier
-import com.routewise.app.data.Calculation
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.routewise.app.data.AuthRepository
-import com.routewise.app.data.InMemoryTripCache
-import com.routewise.app.data.FileTripCache
-import com.routewise.app.data.ReferenceRepository
+import com.routewise.app.data.Calculation
 import com.routewise.app.data.FakeWeatherSource
+import com.routewise.app.data.FileTripCache
+import com.routewise.app.data.InMemoryTripCache
 import com.routewise.app.data.OpenMeteoWeather
-import com.routewise.app.data.WeatherSource
+import com.routewise.app.data.ReferenceRepository
 import com.routewise.app.data.TripCache
 import com.routewise.app.data.TripCalculator
 import com.routewise.app.data.TripRepository
 import com.routewise.app.data.VehicleRepository
+import com.routewise.app.data.WeatherSource
 import com.routewise.app.data.api.FakeRouteWiseApi
 import com.routewise.app.data.api.HttpRouteWiseApi
 import com.routewise.app.data.api.RouteWiseApi
@@ -25,8 +24,9 @@ import com.routewise.app.data.session.InMemoryTokenStore
 import com.routewise.app.data.session.SecureTokenStore
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.TokenStore
-import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import okhttp3.OkHttpClient
 
 /**
  * Manual dependency injection: one place that decides which implementation the app uses. Tests build their own

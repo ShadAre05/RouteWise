@@ -46,7 +46,6 @@ class TripDetailViewModel(
         }
     }
 
-
     private val _trip = MutableStateFlow<Load<TripDto>>(Load.Loading)
     val trip: StateFlow<Load<TripDto>> = _trip
 

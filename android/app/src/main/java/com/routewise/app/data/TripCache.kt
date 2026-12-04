@@ -2,8 +2,8 @@ package com.routewise.app.data
 
 import com.routewise.app.data.api.ApiJson
 import com.routewise.app.data.api.TripDto
-import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
+import kotlinx.serialization.builtins.ListSerializer
 
 /** Keeps the last loaded history so that it can be shown without a connection (UX SCR-06, offline banner). */
 interface TripCache {

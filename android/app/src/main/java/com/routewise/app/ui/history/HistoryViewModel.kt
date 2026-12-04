@@ -9,13 +9,18 @@ import com.routewise.app.data.TripRepository
 import com.routewise.app.data.api.ApiErrorKind
 import com.routewise.app.data.api.ApiException
 import com.routewise.app.data.api.TripDto
+import com.routewise.app.domain.TripFilter
+import com.routewise.app.domain.TripSort
 import com.routewise.app.ui.Load
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** SCR-06: saved trips, newest first. */
+/** SCR-06: saved trips with search, a fuel filter and a choice of order (newest first by default). */
 class HistoryViewModel(
     private val trips: TripRepository,
     private val errors: ErrorHandler,
@@ -24,6 +29,21 @@ class HistoryViewModel(
 
     private val _list = MutableStateFlow<Load<List<TripDto>>>(Load.Loading)
     val list: StateFlow<Load<List<TripDto>>> = _list
+
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query
+
+    private val _sort = MutableStateFlow(TripSort.NEWEST)
+    val sort: StateFlow<TripSort> = _sort
+
+    private val _fuel = MutableStateFlow<String?>(null)
+    val fuel: StateFlow<String?> = _fuel
+
+    /** The list as shown: the loaded trips after search, filter and sort. */
+    val visible: StateFlow<Load<List<TripDto>>> =
+        combine(_list, _query, _sort, _fuel) { state, query, sort, fuel ->
+            if (state is Load.Ready) Load.Ready(TripFilter.apply(state.data, query, sort, fuel)) else state
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, Load.Loading)
 
     private val _offline = MutableStateFlow(false)
     val offline: StateFlow<Boolean> = _offline
@@ -52,6 +72,24 @@ class HistoryViewModel(
                 }
             }
         }
+    }
+
+    fun setQuery(value: String) {
+        _query.value = value
+    }
+
+    fun setSort(value: TripSort) {
+        _sort.value = value
+    }
+
+    /** null shows all fuel types; choosing the selected type again clears the filter. */
+    fun setFuel(value: String?) {
+        _fuel.value = if (value == _fuel.value) null else value
+    }
+
+    fun clearFilters() {
+        _query.value = ""
+        _fuel.value = null
     }
 
     fun askDelete(trip: TripDto) {

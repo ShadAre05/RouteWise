@@ -193,13 +193,36 @@ flowchart LR
    lodging class chips and the price the user found; the trip is calculated again
    with it and the lodging row becomes "entered by you". "Use estimate again" restores the estimate. Prices are
    validated as in the specification.
-5. **History and trip detail (SCR-06).** Newest first; swipe a row to the left to delete (with confirmation and a
-   "Trip deleted" snackbar); the detail shows the stored breakdown, the price date, the car and a **Delete trip**
-   button for users who do not swipe.
+5. **History and trip detail (SCR-06).** Newest first by default. A search field (route, car or country), fuel chips
+   (shown when the list has both fuels) and a sort menu (newest, oldest, cost high or low, longest distance) work on
+   the loaded list (`domain/TripFilter.kt`); "No trips match" offers to clear them. Swipe a row to the left to delete
+   (with confirmation and a "Trip deleted" snackbar); the detail shows the stored breakdown, the price date, the car
+   and a **Delete trip** button for users who do not swipe. On a wide window the list and the open trip are shown side
+   by side (see 4.1).
 6. **Profile (SCR-07).** E-mail, privacy notice, change password (current, new, repeat; the new one must differ and
    match), log out, delete account (asks for the password, names what is erased).
 7. **States (SCR-08).** Skeleton while loading ("Calculating…", plus "This takes longer than usual" after 5 s), "No
    connection" and "Service is unavailable … Error code: SRV-503" with **Try again**, empty states with an action.
+
+### 4.1 Adaptive layout (phone, foldable, tablet)
+
+The width class comes from `WindowSizeClass.calculateFromSize` (`ui/adaptive/Adaptive.kt`) and follows rotation,
+split screen and folding or unfolding.
+
+| Window width | Class | Navigation | History | Other screens |
+|---|---|---|---|---|
+| under 600 dp | Compact (phone) | bottom bar | one list, a tap opens the trip | full width |
+| 600-839 dp | Medium (small tablet, unfolded foldable) | rail at the side | list (40 %) and the open trip (60 %) | one column, at most 720 dp wide |
+| 840 dp and more | Expanded (tablet) | rail at the side | list (40 %) and the open trip (60 %) | one column, at most 720 dp wide |
+
+`AdaptiveTest` checks the class for three window sizes.
+
+### 4.2 Code style
+
+ktlint rules run through Spotless (`.editorconfig` holds the rules). `./gradlew spotlessCheck` checks, `./gradlew spotlessApply`
+fixes; the CI job runs the check before the tests and fails on a violation. Layout rules that would rewrite most of the
+existing code (wrapping of arguments and signatures) are switched off in `.editorconfig`; import order, unused code,
+indentation, spacing and the line length (180) are enforced. Android Lint also runs (`./gradlew lintDebug`, report only).
 
 ## 5. Tests
 
@@ -209,6 +232,8 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 |---|---|---|
 | `ValidatorsTest` | validation rules | 9 |
 | `FormattingTest` | money, time and name formatting | 4 |
+| `TripFilterTest` | History search, fuel filter and the five sort orders | 10 |
+| `AdaptiveTest` | width class for a phone, an unfolded foldable and a tablet | 3 |
 | `TripTextTest` | texts of a trip: route title, km per country, price age, arrival and check-in hint, cost explanations | 9 |
 | `HttpRouteWiseApiTest` | API client against a mock HTTP server: bearer header, token refresh and retry, failed refresh, 403/404/422/500 mapping, unreachable server | 9 |
 | `TripCalculatorTest` | one history entry per calculation, switching the route, deltas | 4 |
@@ -269,4 +294,4 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
 - Demo mode produces approximate figures from straight-line distance. Real figures need the back-end with a routing
   engine.
 - The release build is not signed and not obfuscated; only the debug APK is produced.
-- Adaptive layouts for tablets are not covered.
+- Adaptive layout follows the window width (phone, small tablet or unfolded foldable, tablet). The posture of a foldable (half-opened, table-top) is not used, only the size of the window; it is not checked on a real foldable device.

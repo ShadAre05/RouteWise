@@ -1,12 +1,14 @@
 package com.routewise.app.ui.history
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,9 +17,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -26,12 +32,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.routewise.app.data.api.TripDto
 import com.routewise.app.domain.Formatting
+import com.routewise.app.domain.TripFilter
+import com.routewise.app.domain.TripSort
 import com.routewise.app.domain.TripText
 import com.routewise.app.ui.Load
 import com.routewise.app.ui.budget.CostCard
@@ -43,9 +55,50 @@ import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.SectionCard
 import com.routewise.app.ui.components.SkeletonList
 
+/**
+ * Two panes for a wide window (tablet, unfolded foldable): the list on the left, the selected trip on the right.
+ * [tripViewModel] gives the view model of one trip; it is created per trip id.
+ */
 @Composable
-fun HistoryScreen(viewModel: HistoryViewModel, onOpen: (String) -> Unit, onPlan: () -> Unit) {
+fun HistoryTwoPane(
+    viewModel: HistoryViewModel,
+    tripViewModel: @Composable (String) -> TripDetailViewModel,
+    onPlan: () -> Unit,
+) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val list by viewModel.list.collectAsState()
+    // a trip deleted from the list (swipe) must not stay open on the right
+    LaunchedEffect(list, selected) {
+        val state = list
+        if (state is Load.Ready && state.data.none { it.id == selected }) selected = null
+    }
+    Row(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(0.4f).fillMaxHeight()) {
+            HistoryScreen(viewModel, onOpen = { selected = it }, onPlan = onPlan, selectedId = selected)
+        }
+        Box(Modifier.weight(0.6f).fillMaxHeight().testTag("detail_pane")) {
+            val id = selected
+            if (id == null) {
+                EmptyState("Select a trip", "The details of the trip appear here.")
+            } else {
+                TripDetailScreen(tripViewModel(id), onDeleted = {
+                    selected = null
+                    viewModel.load()
+                })
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryScreen(
+    viewModel: HistoryViewModel,
+    onOpen: (String) -> Unit,
+    onPlan: () -> Unit,
+    selectedId: String? = null,
+) {
+    val list by viewModel.list.collectAsState()
+    val visible by viewModel.visible.collectAsState()
     val toDelete by viewModel.toDelete.collectAsState()
     val offline by viewModel.offline.collectAsState()
     LaunchedEffect(Unit) { viewModel.load() }
@@ -68,12 +121,25 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpen: (String) -> Unit, onPlan:
             is Load.Ready -> if (state.data.isEmpty()) {
                 EmptyState("No trips yet", "Calculate a trip and it appears here automatically.", "Plan a trip", onPlan)
             } else {
-                LazyColumn(
-                    Modifier.fillMaxSize().testTag("trip_list"),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.data, key = { it.id }) { trip -> TripRow(trip, onOpen, viewModel::askDelete) }
+                HistoryControls(viewModel, TripFilter.fuelTypes(state.data))
+                val shown = (visible as? Load.Ready)?.data ?: state.data
+                if (shown.isEmpty()) {
+                    EmptyState(
+                        "No trips match",
+                        "Change the search or the filter.",
+                        "Clear search and filter",
+                        viewModel::clearFilters,
+                    )
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxSize().testTag("trip_list"),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(shown, key = { it.id }) { trip ->
+                            TripRow(trip, onOpen, viewModel::askDelete, selected = trip.id == selectedId)
+                        }
+                    }
                 }
             }
         }
@@ -89,10 +155,56 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpen: (String) -> Unit, onPlan:
     }
 }
 
+/** Search field, fuel filter chips and the choice of order above the list. */
+@Composable
+private fun HistoryControls(viewModel: HistoryViewModel, fuelTypes: List<String>) {
+    val query by viewModel.query.collectAsState()
+    val sort by viewModel.sort.collectAsState()
+    val fuel by viewModel.fuel.collectAsState()
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = viewModel::setQuery,
+            label = { Text("Search by route, car or country") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("search"),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (fuelTypes.size > 1) {
+                fuelTypes.forEach { type ->
+                    FilterChip(
+                        selected = fuel == type,
+                        onClick = { viewModel.setFuel(type) },
+                        label = { Text(Formatting.fuelName(type)) },
+                        modifier = Modifier.testTag("filter_$type"),
+                    )
+                }
+            }
+            Box {
+                OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("sort")) { Text(sort.label) }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    TripSort.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option.label) },
+                            onClick = {
+                                viewModel.setSort(option)
+                                menuOpen = false
+                            },
+                            modifier = Modifier.testTag("sort_${option.name}"),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A trip row. Swiping it to the left reveals Delete, which asks for confirmation (UX SCR-06). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TripRow(trip: TripDto, onOpen: (String) -> Unit, onAskDelete: (TripDto) -> Unit) {
+private fun TripRow(trip: TripDto, onOpen: (String) -> Unit, onAskDelete: (TripDto) -> Unit, selected: Boolean = false) {
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) onAskDelete(trip)
@@ -109,7 +221,8 @@ private fun TripRow(trip: TripDto, onOpen: (String) -> Unit, onAskDelete: (TripD
             ) { Text("Delete", color = MaterialTheme.colorScheme.onError) }
         },
     ) {
-        SectionCard(Modifier.clickable { onOpen(trip.id) }.testTag("trip_${trip.id}")) {
+        val mark = if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier
+        SectionCard(Modifier.then(mark).clickable { onOpen(trip.id) }.testTag("trip_${trip.id}")) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
                     Text(TripText.routeTitle(trip), style = MaterialTheme.typography.titleMedium)

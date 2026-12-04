@@ -6,10 +6,10 @@ import com.routewise.app.data.api.ApiException
 import com.routewise.app.data.api.RouteWiseApi
 import com.routewise.app.data.api.TripDto
 import com.routewise.app.data.api.TripRequest
+import java.math.BigDecimal
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import java.math.BigDecimal
 
 /** The figures shown on a route chip (SCR-04): total and time, compared with the fastest route. */
 data class VariantSummary(

@@ -129,7 +129,9 @@ class VehiclesViewModel(
                 throw e
             } catch (e: Exception) {
                 _form.update { it?.copy(saving = false) }
-                notifier.show(if (e is com.routewise.app.data.api.ApiException && e.kind == com.routewise.app.data.api.ApiErrorKind.NETWORK) Messages.SAVE_FAILED else errors.messageFor(e))
+                val offline = e is com.routewise.app.data.api.ApiException &&
+                    e.kind == com.routewise.app.data.api.ApiErrorKind.NETWORK
+                notifier.show(if (offline) Messages.SAVE_FAILED else errors.messageFor(e))
             }
         }
     }

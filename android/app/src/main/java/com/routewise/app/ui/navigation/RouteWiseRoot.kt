@@ -1,10 +1,13 @@
 package com.routewise.app.ui.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
@@ -13,6 +16,8 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -23,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -34,19 +40,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.routewise.app.AppContainer
+import com.routewise.app.ui.adaptive.ContentMaxWidth
+import com.routewise.app.ui.adaptive.isWide
+import com.routewise.app.ui.adaptive.rememberWidthClass
 import com.routewise.app.ui.auth.AuthScreen
 import com.routewise.app.ui.auth.AuthViewModel
 import com.routewise.app.ui.budget.BudgetScreen
 import com.routewise.app.ui.budget.BudgetViewModel
-import com.routewise.app.ui.factoryOf
-import com.routewise.app.ui.history.HistoryScreen
-import com.routewise.app.ui.history.HistoryViewModel
-import com.routewise.app.ui.history.TripDetailScreen
-import com.routewise.app.ui.history.TripDetailViewModel
-import com.routewise.app.ui.plan.PlanScreen
-import com.routewise.app.ui.plan.PlanViewModel
-import com.routewise.app.ui.profile.ProfileScreen
-import com.routewise.app.ui.profile.ProfileViewModel
 import com.routewise.app.ui.details.FuelTrendScreen
 import com.routewise.app.ui.details.FuelTrendViewModel
 import com.routewise.app.ui.details.LodgingScreen
@@ -54,6 +54,16 @@ import com.routewise.app.ui.details.LodgingViewModel
 import com.routewise.app.ui.details.RefuelPlanScreen
 import com.routewise.app.ui.details.RouteDetailsScreen
 import com.routewise.app.ui.details.RouteDetailsViewModel
+import com.routewise.app.ui.factoryOf
+import com.routewise.app.ui.history.HistoryScreen
+import com.routewise.app.ui.history.HistoryTwoPane
+import com.routewise.app.ui.history.HistoryViewModel
+import com.routewise.app.ui.history.TripDetailScreen
+import com.routewise.app.ui.history.TripDetailViewModel
+import com.routewise.app.ui.plan.PlanScreen
+import com.routewise.app.ui.plan.PlanViewModel
+import com.routewise.app.ui.profile.ProfileScreen
+import com.routewise.app.ui.profile.ProfileViewModel
 import com.routewise.app.ui.vehicles.VehiclesScreen
 import com.routewise.app.ui.vehicles.VehiclesViewModel
 
@@ -119,90 +129,123 @@ private fun MainApp(container: AppContainer) {
     val route = entry?.destination?.route
     val isTab = route == null || Tabs.any { it.route == route }
 
-    Column(Modifier.fillMaxSize()) {
-        if (!isTab) {
-            Row(Modifier.fillMaxWidth()) {
-                TextButton(onClick = { nav.popBackStack() }, modifier = Modifier.testTag("back")) { Text("← Back") }
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            NavHost(nav, startDestination = Routes.PLAN) {
-                composable(Routes.PLAN) {
-                    val vm: PlanViewModel = viewModel(factory = factoryOf {
-                        PlanViewModel(container.vehicles, container.calculator, container.errors, container.currentCalculation)
-                    })
-                    PlanScreen(vm, onCalculated = { nav.navigate(Routes.BUDGET) }, onAddCar = { switchTab(nav, Routes.VEHICLES) })
-                }
-                composable(Routes.BUDGET) {
-                    val vm: BudgetViewModel = viewModel(factory = factoryOf {
-                        BudgetViewModel(container.calculator, container.errors, container.notifier, container.currentCalculation, container.weather)
-                    })
-                    BudgetScreen(
-                        vm,
-                        onPlan = { nav.popBackStack() },
-                        onDetails = { nav.navigate(Routes.DETAILS) },
-                        onLodging = { nav.navigate(Routes.LODGING) },
-                    )
-                }
-                composable(Routes.DETAILS) {
-                    val vm: RouteDetailsViewModel = viewModel(factory = factoryOf {
-                        RouteDetailsViewModel(container.currentCalculation, container.reference, container.errors)
-                    })
-                    RouteDetailsScreen(vm, onRefuel = { nav.navigate(Routes.REFUEL) }, onTrend = { nav.navigate(Routes.TREND) })
-                }
-                composable(Routes.REFUEL) {
-                    val calculation by container.currentCalculation.collectAsState()
-                    RefuelPlanScreen(calculation, onAddFuelLevel = { nav.popBackStack(Routes.PLAN, false) })
-                }
-                composable(Routes.TREND) {
-                    val vm: FuelTrendViewModel = viewModel(factory = factoryOf {
-                        FuelTrendViewModel(container.currentCalculation, container.reference, container.errors)
-                    })
-                    FuelTrendScreen(vm)
-                }
-                composable(Routes.LODGING) {
-                    val vm: LodgingViewModel = viewModel(factory = factoryOf {
-                        LodgingViewModel(container.calculator, container.currentCalculation, container.errors, container.notifier)
-                    })
-                    LodgingScreen(vm)
-                }
-                composable(Routes.VEHICLES) {
-                    val vm: VehiclesViewModel = viewModel(factory = factoryOf {
-                        VehiclesViewModel(container.vehicles, container.errors, container.notifier)
-                    })
-                    VehiclesScreen(vm, onFirstCarSaved = { switchTab(nav, Routes.PLAN) })
-                }
-                composable(Routes.HISTORY) {
-                    val vm: HistoryViewModel = viewModel(factory = factoryOf {
-                        HistoryViewModel(container.trips, container.errors, container.notifier)
-                    })
-                    HistoryScreen(vm, onOpen = { nav.navigate(Routes.trip(it)) }, onPlan = { switchTab(nav, Routes.PLAN) })
-                }
-                composable(Routes.TRIP) { backStack ->
-                    val id = backStack.arguments?.getString("id").orEmpty()
-                    val vm: TripDetailViewModel = viewModel(factory = factoryOf {
-                        TripDetailViewModel(id, container.trips, container.errors, container.notifier)
-                    })
-                    TripDetailScreen(vm, onDeleted = { nav.popBackStack() })
-                }
-                composable(Routes.PROFILE) {
-                    val vm: ProfileViewModel = viewModel(factory = factoryOf {
-                        ProfileViewModel(container.auth, container.errors, container.notifier)
-                    })
-                    ProfileScreen(vm)
-                }
-            }
-        }
-        if (isTab) {
-            NavigationBar {
+    val wide = rememberWidthClass().isWide()
+    // History uses the whole width (two panes); the other screens are one column that is not stretched across a tablet.
+    val fullWidth = wide && route == Routes.HISTORY
+
+    Row(Modifier.fillMaxSize()) {
+        if (isTab && wide) {
+            NavigationRail {
                 Tabs.forEach { tab ->
-                    NavigationBarItem(
+                    NavigationRailItem(
                         selected = route == tab.route,
                         onClick = { switchTab(nav, tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label) },
                         modifier = Modifier.testTag("tab_${tab.route}"),
                     )
+                }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            if (!isTab) {
+                Row(Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { nav.popBackStack() }, modifier = Modifier.testTag("back")) { Text("← Back") }
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = ContentMaxWidth).fillMaxWidth()) {
+                    NavHost(nav, startDestination = Routes.PLAN) {
+                        composable(Routes.PLAN) {
+                            val vm: PlanViewModel = viewModel(factory = factoryOf {
+                                PlanViewModel(container.vehicles, container.calculator, container.errors, container.currentCalculation)
+                            })
+                            PlanScreen(vm, onCalculated = { nav.navigate(Routes.BUDGET) }, onAddCar = { switchTab(nav, Routes.VEHICLES) })
+                        }
+                        composable(Routes.BUDGET) {
+                            val vm: BudgetViewModel = viewModel(factory = factoryOf {
+                                BudgetViewModel(container.calculator, container.errors, container.notifier, container.currentCalculation, container.weather)
+                            })
+                            BudgetScreen(
+                                vm,
+                                onPlan = { nav.popBackStack() },
+                                onDetails = { nav.navigate(Routes.DETAILS) },
+                                onLodging = { nav.navigate(Routes.LODGING) },
+                            )
+                        }
+                        composable(Routes.DETAILS) {
+                            val vm: RouteDetailsViewModel = viewModel(factory = factoryOf {
+                                RouteDetailsViewModel(container.currentCalculation, container.reference, container.errors)
+                            })
+                            RouteDetailsScreen(vm, onRefuel = { nav.navigate(Routes.REFUEL) }, onTrend = { nav.navigate(Routes.TREND) })
+                        }
+                        composable(Routes.REFUEL) {
+                            val calculation by container.currentCalculation.collectAsState()
+                            RefuelPlanScreen(calculation, onAddFuelLevel = { nav.popBackStack(Routes.PLAN, false) })
+                        }
+                        composable(Routes.TREND) {
+                            val vm: FuelTrendViewModel = viewModel(factory = factoryOf {
+                                FuelTrendViewModel(container.currentCalculation, container.reference, container.errors)
+                            })
+                            FuelTrendScreen(vm)
+                        }
+                        composable(Routes.LODGING) {
+                            val vm: LodgingViewModel = viewModel(factory = factoryOf {
+                                LodgingViewModel(container.calculator, container.currentCalculation, container.errors, container.notifier)
+                            })
+                            LodgingScreen(vm)
+                        }
+                        composable(Routes.VEHICLES) {
+                            val vm: VehiclesViewModel = viewModel(factory = factoryOf {
+                                VehiclesViewModel(container.vehicles, container.errors, container.notifier)
+                            })
+                            VehiclesScreen(vm, onFirstCarSaved = { switchTab(nav, Routes.PLAN) })
+                        }
+                        composable(Routes.HISTORY) {
+                            val vm: HistoryViewModel = viewModel(factory = factoryOf {
+                                HistoryViewModel(container.trips, container.errors, container.notifier)
+                            })
+                            if (wide) {
+                                HistoryTwoPane(
+                                    vm,
+                                    tripViewModel = { id ->
+                                        viewModel<TripDetailViewModel>(key = "trip-$id", factory = factoryOf {
+                                            TripDetailViewModel(id, container.trips, container.errors, container.notifier)
+                                        })
+                                    },
+                                    onPlan = { switchTab(nav, Routes.PLAN) },
+                                )
+                            } else {
+                                HistoryScreen(vm, onOpen = { nav.navigate(Routes.trip(it)) }, onPlan = { switchTab(nav, Routes.PLAN) })
+                            }
+                        }
+                        composable(Routes.TRIP) { backStack ->
+                            val id = backStack.arguments?.getString("id").orEmpty()
+                            val vm: TripDetailViewModel = viewModel(factory = factoryOf {
+                                TripDetailViewModel(id, container.trips, container.errors, container.notifier)
+                            })
+                            TripDetailScreen(vm, onDeleted = { nav.popBackStack() })
+                        }
+                        composable(Routes.PROFILE) {
+                            val vm: ProfileViewModel = viewModel(factory = factoryOf {
+                                ProfileViewModel(container.auth, container.errors, container.notifier)
+                            })
+                            ProfileScreen(vm)
+                        }
+                    }
+                }
+            }
+            if (isTab && !wide) {
+                NavigationBar {
+                    Tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = route == tab.route,
+                            onClick = { switchTab(nav, tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) },
+                            modifier = Modifier.testTag("tab_${tab.route}"),
+                        )
+                    }
                 }
             }
         }

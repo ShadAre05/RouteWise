@@ -1,0 +1,27 @@
+root = true
+
+[*.{kt,kts}]
+indent_size = 4
+insert_final_newline = true
+max_line_length = 180
+ktlint_code_style = android_studio
+# Composable functions are named with a capital letter by the Compose convention
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# a test class may hold several small classes, the names of the files follow the main class
+ktlint_standard_filename = disabled
+# trailing commas are used where a list is wrapped; the rule would fight the existing style
+ktlint_standard_trailing-comma-on-call-site = disabled
+ktlint_standard_trailing-comma-on-declaration-site = disabled
+# Layout rules that would rewrite most of the existing code (wrapping of arguments, signatures, lambdas) are off;
+# formatting, import order, unused code, spacing and indentation are enforced.
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_function-literal = disabled
+ktlint_standard_wrapping = disabled
+ktlint_standard_multiline-if-else = disabled
+ktlint_standard_binary-expression-wrapping = disabled
+ktlint_standard_statement-wrapping = disabled
+ktlint_standard_annotation = disabled
+ktlint_standard_if-else-wrapping = disabled
+ktlint_standard_function-expression-body = disabled

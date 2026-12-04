@@ -1,6 +1,8 @@
 package com.routewise.app.data
 
 import com.routewise.app.core.Logger
+import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -12,8 +14,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.time.LocalDate
-import kotlin.math.roundToInt
 
 /** Forecast of one day: temperatures in degrees Celsius, chance of precipitation in percent, WMO weather code. */
 data class Weather(val date: LocalDate, val minC: Int, val maxC: Int, val rainPercent: Int?, val code: Int)

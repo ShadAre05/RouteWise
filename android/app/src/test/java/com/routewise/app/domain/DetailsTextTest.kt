@@ -5,12 +5,12 @@ import com.routewise.app.data.api.CostLineDto
 import com.routewise.app.data.api.SpeedProfileDto
 import com.routewise.app.data.api.TrendPointDto
 import com.routewise.app.data.api.TripDto
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class DetailsTextTest {
     private fun trip(vararg lines: CostLineDto) = TripDto(

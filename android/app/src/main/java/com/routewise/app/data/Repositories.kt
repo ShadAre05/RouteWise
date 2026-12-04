@@ -3,9 +3,9 @@ package com.routewise.app.data
 import com.routewise.app.data.api.ApiErrorKind
 import com.routewise.app.data.api.ApiException
 import com.routewise.app.data.api.RouteWiseApi
-import com.routewise.app.data.api.TripDto
 import com.routewise.app.data.api.SpeedProfileDto
 import com.routewise.app.data.api.TrendPointDto
+import com.routewise.app.data.api.TripDto
 import com.routewise.app.data.api.TripPageDto
 import com.routewise.app.data.api.VehicleDto
 import com.routewise.app.data.api.VehicleRequest
