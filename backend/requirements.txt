@@ -9,3 +9,6 @@ PyJWT==2.15.1
 httpx==0.28.1
 openpyxl==3.1.5
 tzdata==2026.6
+# FastAPI 0.165 needs opentelemetry-api but does not limit its version; 1.46.0 changed get_logger() and every request
+# then fails with a 500. Pin the last working version; raise it together with FastAPI.
+opentelemetry-api==1.45.3
