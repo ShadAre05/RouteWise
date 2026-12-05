@@ -44,6 +44,23 @@ jobs:
       - name: Build the debug APK (demo mode, no server needed)
         run: ./gradlew assembleDebug --stacktrace
 
+      # The release build runs R8 (code shrinking and renaming) and resource shrinking, so a broken keep rule or a
+      # missing-class error shows up here. It is signed with the debug key; there is no store key in the repository.
+      - name: Build the release APK (R8 and resource shrinking)
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: APK size, debug and release
+        run: |
+          debug=$(stat -c%s app/build/outputs/apk/debug/*.apk)
+          release=$(stat -c%s app/build/outputs/apk/release/*.apk)
+          {
+            echo "### APK size"
+            echo "| build | bytes | MB |"
+            echo "|---|---:|---:|"
+            echo "| debug | $debug | $(awk "BEGIN{printf \"%.2f\", $debug/1048576}") |"
+            echo "| release (R8) | $release | $(awk "BEGIN{printf \"%.2f\", $release/1048576}") |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Lint (report only)
         run: ./gradlew lintDebug --stacktrace
         continue-on-error: true
@@ -53,6 +70,12 @@ jobs:
         with:
           name: routewise-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload the release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: routewise-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
 
       - name: Upload test reports
         if: always()

@@ -70,7 +70,7 @@ class TripRepository(private val api: RouteWiseApi, private val cache: TripCache
     }
 
     /** The trips stored by the last successful load, for the offline view of the history. */
-    fun cached(): List<TripDto> = cache.load()
+    suspend fun cached(): List<TripDto> = cache.load()
 
     suspend fun get(id: String): TripDto = api.getTrip(id)
 

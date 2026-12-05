@@ -26,8 +26,13 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: removes unused code, renames what is left, and shrinks resources that nothing refers to.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // There is no store key in the repository (and there must not be). The debug key lets the release APK
+            // be installed for the diploma demo and for size and speed comparison; it is not for publishing.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

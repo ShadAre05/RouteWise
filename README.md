@@ -54,11 +54,13 @@ after the first start, remove the old database volume first: `docker compose dow
 | Trip calculation | needs a routing engine (OSRM). For a quick look put `OSRM_BASE_URL=https://router.project-osrm.org` into `.env` (public demo server, not for production) and run `docker compose up -d`; the self-hosted OSRM with map data is part of the deployment stage (`backend/README.md`, "Routing engine") |
 | Real fuel prices | `docker compose --profile import run --rm fuel-import` downloads the EC Weekly Oil Bulletin and stores the prices (`backend/README.md`, "Fuel price import") |
 | API documentation | `docs/api/README.md` (guides, reference, `openapi.yaml`); a mock server needs no database |
+| Containerization | `docs/containerization.md`: a table "what is claimed, where it is, how to check it"; live API documentation: `https://2-31-252-56.sslip.io/docs` |
 | Android app | demo mode needs no server: download the APK from the latest run of the **Android** workflow (Actions, artifact `routewise-debug-apk`), log in with `demo@routewise.app` / `demo-password-1`. With the real back-end: `android/README.md`, section 2.3 |
 
 ## Status
-The database, the back-end and the Android client are implemented and tested. Deployment to a server (hosted routing
-engine, HTTPS, scheduled price import) is the next stage.
+The database, the back-end, the Android client and the containerized deployment are implemented and tested. A production
+instance runs on a Hetzner server behind HTTPS (`docs/deployment.md`, `docs/containerization.md`). Not done yet: an own
+routing engine (production uses the public OSRM demo server until then) and automatic deployment after a push.
 
 ## Security note
 No keys or passwords are stored in this repository. Credentials are read from environment variables (see `.env.example`, `backend/.env.example`, `database/.env.example`).

@@ -235,6 +235,29 @@ fixes; the CI job runs the check before the tests and fails on a violation. Layo
 existing code (wrapping of arguments and signatures) are switched off in `.editorconfig`; import order, unused code,
 indentation, spacing and the line length (180) are enforced. Android Lint also runs (`./gradlew lintDebug`, report only).
 
+### 4.4 Performance
+
+What is in the code and how to check it:
+
+| Measure | Where | How to check |
+|---|---|---|
+| **R8 and resource shrinking** in the release build: unused code and resources are removed, the rest is renamed | `app/build.gradle.kts` (`isMinifyEnabled`, `isShrinkResources`), keep rules in `app/proguard-rules.pro` | the **Android** workflow builds `assembleRelease` and prints the debug and release APK sizes in the run summary; artifact `routewise-release-apk` |
+| **No disk or network access on the main thread**: HTTP and the weather call run on `Dispatchers.IO`; the offline History file (`FileTripCache`) now does too (its methods are `suspend`) | `data/api/HttpRouteWiseApi.kt`, `data/Weather.kt`, `data/TripCache.kt` | `TripCacheTest`; in a debug build StrictMode writes every disk or network access on the main thread to Logcat (filter `StrictMode`) |
+| Compose lists use stable keys and `animateItem()`; the History filter works on the 50 loaded rows only | `ui/history`, `ui/vehicles` | - |
+
+Not done, and why:
+
+- **Baseline Profile and Macrobenchmark.** Both need to run the app on an emulator or a phone to record the start and the
+  main screens; the CI job runs on plain JVM. Without a recorded profile there is no honest number for the start time,
+  so none is claimed here.
+- **Start-up cost of `EncryptedSharedPreferences`.** The session store is created while the app starts (it creates a
+  Keystore key on the first launch). Moving it off the main thread needs a start screen that waits for it; this is
+  worth doing only if StrictMode or a measurement on a phone shows a noticeable delay.
+- **Release APK with the real server.** The CI release build is a demo build (it never touches the token store), so
+  the Keystore/Tink keep rule is checked only by building with `-PdemoMode=false -PapiBaseUrl=https://...`, logging in
+  and restarting the app (see section 2.3). The release build is signed with the debug key: there is no store key in the
+  repository.
+
 ## 5. Tests
 
 Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is needed.
@@ -254,8 +277,9 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 | `PlanViewModelTest` | disabled Calculate with a reason, unsupported place, search rules, limit stepper, fuel at start, result | 6 |
 | `ProfileViewModelTest` | password rules, wrong current password, delete with password | 7 |
 | `DetailsTextTest` | speed rows and limits, season, price trend rows and changes, lodging price rules | 8 |
-| `DetailsViewModelsTest` | lodging price entry and restore, trend load and empty history, route details, offline History from the cache | 8 |
-| `StopsWeatherTest` | overnight stop estimate and dates, hotel search link, weather response parsing and text | 6 |
+| `DetailsViewModelsTest` | lodging price per night and their sum, restore, trend load and empty history, route details, offline History from the cache | 10 |
+| `StopsWeatherTest` | overnight stop estimate and dates (one stop per night), hotel search link, weather response parsing and text | 8 |
+| `TripCacheTest` | offline History file: save and read after a restart, missing file, damaged file, clear | 4 |
 | `AppFlowTest` | UI: validation messages on the login screen. End to end: log in, plan Vilnius → Warsaw, see the total, the route chips and the saved badge | 2 |
 
 ## 6. Technology choices
