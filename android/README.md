@@ -37,6 +37,9 @@ The APK is built in **demo mode**: the app uses built-in sample data and needs n
 
 Demo figures are illustrative (straight-line distance, sample prices always dated three days ago); they are not real prices.
 
+The same run also has the artifact **routewise-server-apk**: the same app built with the demo mode switched off and
+the address of the production server (`SERVER_URL` in the workflow). It has no demo data: register a new account in the app.
+
 ### 2.2 Build it yourself
 
 Requirements: JDK 17, Android SDK 34 (Android Studio Koala or newer installs both).

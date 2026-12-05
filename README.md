@@ -55,7 +55,7 @@ after the first start, remove the old database volume first: `docker compose dow
 | Real fuel prices | `docker compose --profile import run --rm fuel-import` downloads the EC Weekly Oil Bulletin and stores the prices (`backend/README.md`, "Fuel price import") |
 | API documentation | `docs/api/README.md` (guides, reference, `openapi.yaml`); a mock server needs no database |
 | Containerization | `docs/containerization.md`: a table "what is claimed, where it is, how to check it"; live API documentation: `https://2-31-252-56.sslip.io/docs` |
-| Android app | demo mode needs no server: download the APK from the latest run of the **Android** workflow (Actions, artifact `routewise-debug-apk`), log in with `demo@routewise.app` / `demo-password-1`. With the real back-end: `android/README.md`, section 2.3 |
+| Android app | demo mode needs no server: download the APK from the latest run of the **Android** workflow (Actions, artifact `routewise-debug-apk`), log in with `demo@routewise.app` / `demo-password-1`. The artifact `routewise-server-apk` is the same app against the production server (register a new account). With the real back-end: `android/README.md`, section 2.3 |
 
 ## Status
 The database, the back-end, the Android client and the containerized deployment are implemented and tested. A production
