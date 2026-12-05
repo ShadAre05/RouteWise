@@ -188,10 +188,10 @@ flowchart LR
 5c. **Fuel price trend (SCR-12).** Chips for the countries of the route, a line of the weekly prices, the same values
    as text with the change against the previous week, "Only N weeks of prices are stored" and the source line
    (`GET /fuel-prices/{country}/trend`).
-5d. **Overnight stop (SCR-05).** Stop card with the estimated city, night number and dates, guests 1–8,
-   **Search accommodation ↗** (opens Booking.com in the browser with city, dates and guests; copy-link fallback),
-   lodging class chips and the price the user found; the trip is calculated again
-   with it and the lodging row becomes "entered by you". "Use estimate again" restores the estimate. Prices are
+5d. **Overnight stop (SCR-05).** One card for every night (estimated city, night number and dates), guests 1–8,
+   **Search accommodation ↗** for each night (opens Booking.com in the browser with city, dates and guests; copy-link fallback),
+   a price field under every night (the sum of the nights is shown and becomes the lodging line), lodging class chips for the estimate; the trip is calculated again
+   with the sum and the lodging row becomes "entered by you". "Use estimate again" restores the estimate. Prices are
    validated as in the specification.
 5. **History and trip detail (SCR-06).** Newest first by default. A search field (route, car or country), fuel chips
    (shown when the list has both fuels) and a sort menu (newest, oldest, cost high or low, longest distance) work on
@@ -284,8 +284,8 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
   budget shows. Without a forecast (offline, more than about 16 days ahead) the line is simply not shown.
 - **Overnight stop (SCR-05):** the API does not return the city of the stop, so it is estimated: the point where the
   daily limit is reached on the straight line start → destination, and the nearest city of the built-in list. It can
-  differ from the real road. Only night 1 is offered for the search; Booking.com is opened with the city, dates
-  and guests, and the price is entered by the user.
+  differ from the real road. Every night gets its own stop and its own search button; Booking.com is opened with the city,
+  dates and guests, and the price of each night is entered by the user.
 - **Route details (SCR-10):** the API returns the speed profile of the current season only; the season line is
   derived from today's date.
 - **Refuel plan (SCR-11):** the stops come from the API; the tank-size prompt of the specification is replaced by a

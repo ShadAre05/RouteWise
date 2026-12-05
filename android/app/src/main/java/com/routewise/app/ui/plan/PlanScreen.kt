@@ -1,5 +1,6 @@
 package com.routewise.app.ui.plan
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,11 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -27,7 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.routewise.app.R
 import com.routewise.app.core.Messages
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.Place
@@ -121,7 +130,9 @@ private fun CarSelector(s: PlanState, viewModel: PlanViewModel) {
     var open by remember { mutableStateOf(false) }
     Column {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag("car_selector")) {
-            Text("⛟ ${vehicle.name} · ${Formatting.fuelName(vehicle.fuelType)} · ${vehicle.consumptionL100} l/100 km ▾")
+            Icon(painterResource(R.drawable.ic_car), contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("${vehicle.name} · ${Formatting.fuelName(vehicle.fuelType)} · ${vehicle.consumptionL100} l/100 km ▾")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             s.vehicles.forEach { v ->
@@ -150,14 +161,24 @@ private fun PlaceInput(
             field.query, onQuery, label, field.error, tag = tag,
             placeholder = if (tag == "origin") "Search a city" else "Search a city (at least 3 characters)",
         )
-        if (field.selected == null) {
-            field.suggestions.take(5).forEach { place ->
-                Text(
-                    place.label,
-                    modifier = Modifier.fillMaxWidth().clickable { onPick(place) }.padding(horizontal = 8.dp, vertical = 12.dp)
-                        .testTag("${tag}_option_${place.name}"),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+        val options = if (field.selected == null) field.suggestions.take(5) else emptyList()
+        if (options.isNotEmpty()) {
+            // a raised card with an outline, so that the list is clearly above the form and not part of it
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                options.forEachIndexed { index, place ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(
+                        place.label,
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(place) }.padding(horizontal = 16.dp, vertical = 14.dp)
+                            .testTag("${tag}_option_${place.name}"),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
         }
     }

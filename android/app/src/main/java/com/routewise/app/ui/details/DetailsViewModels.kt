@@ -13,6 +13,7 @@ import com.routewise.app.data.api.TrendPointDto
 import com.routewise.app.domain.DetailsText
 import com.routewise.app.domain.Validators
 import com.routewise.app.ui.Load
+import java.math.BigDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -87,26 +88,56 @@ class FuelTrendViewModel(
 
 data class LodgingState(
     val lodgingClass: String = "standard",
-    val price: String = "",
-    val error: String? = null,
+    /** The price the user found for each night, in driving order (one field when the trip has no night). */
+    val prices: List<String> = listOf(""),
+    val fieldErrors: List<String?> = listOf(null),
     val busy: Boolean = false,
     val guests: Int = 1,
-)
+) {
+    /** The first message, for a screen that shows one line. */
+    val error: String? get() = fieldErrors.firstOrNull { it != null }
 
-/** SCR-05: the lodging class and the price the user found; the trip is calculated again with it. */
+    /** The sum of the nights that hold a valid amount; it grows while the user fills the fields. */
+    val enteredTotal: BigDecimal
+        get() = prices.filter { Validators.lodgingPrice(it) == null }
+            .fold(BigDecimal.ZERO) { sum, text -> sum + text.trim().replace(',', '.').toBigDecimal() }
+
+    /** How many nights have a valid amount. */
+    val filledNights: Int get() = prices.count { Validators.lodgingPrice(it) == null }
+}
+
+/** SCR-05: the lodging class and the price of every night; the trip is calculated again with their sum. */
 class LodgingViewModel(
     private val calculator: TripCalculator,
     private val holder: MutableStateFlow<Calculation?>,
     private val errors: ErrorHandler,
     private val notifier: Notifier,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LodgingState(lodgingClass = holder.value?.request?.lodgingClass ?: "standard"))
+    private val nights = (holder.value?.selected?.nights ?: 1).coerceAtLeast(1)
+    private val _state = MutableStateFlow(
+        LodgingState(
+            lodgingClass = holder.value?.request?.lodgingClass ?: "standard",
+            prices = List(nights) { "" },
+            fieldErrors = List(nights) { null },
+        ),
+    )
     val state: StateFlow<LodgingState> = _state
     val calculation: StateFlow<Calculation?> get() = holder
 
     fun changeGuests(delta: Int) = _state.update { it.copy(guests = (it.guests + delta).coerceIn(1, 8)) }
 
-    fun onPrice(value: String) = _state.update { it.copy(price = value, error = null) }
+    /** The price of one night; [night] counts from 1. */
+    fun onNightPrice(night: Int, value: String) =
+        _state.update { state ->
+            if (night !in 1..state.prices.size) return@update state
+            state.copy(
+                prices = state.prices.toMutableList().also { it[night - 1] = value },
+                fieldErrors = state.fieldErrors.toMutableList().also { it[night - 1] = null },
+            )
+        }
+
+    /** The price of the first night; for a trip with one night this is the whole price. */
+    fun onPrice(value: String) = onNightPrice(1, value)
 
     fun chooseClass(value: String) {
         if (_state.value.busy || value == _state.value.lodgingClass) return
@@ -114,17 +145,25 @@ class LodgingViewModel(
         recalculate(entered = null)
     }
 
+    /** Every night needs a price; the sum of them becomes the lodging line of the budget. */
     fun apply() {
-        val error = Validators.lodgingPrice(_state.value.price)
-        if (error != null) {
-            _state.update { it.copy(error = error) }
+        val state = _state.value
+        val problems = state.prices.map { Validators.lodgingPrice(it) }
+        if (problems.any { it != null }) {
+            _state.update { it.copy(fieldErrors = problems) }
             return
         }
-        recalculate(_state.value.price.trim().replace(',', '.').toBigDecimal().setScale(2).toPlainString())
+        val total = state.enteredTotal.setScale(2)
+        // the sum must fit the same limits as one price (at most 5 digits before the point)
+        Validators.lodgingPrice(total.toPlainString())?.let { message ->
+            _state.update { it.copy(fieldErrors = it.fieldErrors.toMutableList().also { list -> list[list.lastIndex] = message }) }
+            return
+        }
+        recalculate(total.toPlainString())
     }
 
     fun useEstimate() {
-        _state.update { it.copy(price = "", error = null) }
+        _state.update { it.copy(prices = it.prices.map { "" }, fieldErrors = it.fieldErrors.map { null }) }
         recalculate(entered = null)
     }
 

@@ -94,6 +94,43 @@ class DetailsViewModelsTest {
         assertTrue(before === holder.value)
     }
 
+    @Test fun everyNightNeedsAPriceAndTheSumGoesIntoTheBudget() = runTest {
+        holder.value = runBlocking { calculator.calculate(request.copy(dailyLimitH = 4)) }
+        val nights = holder.value!!.selected.nights
+        assertTrue(nights >= 2)
+        val vm = LodgingViewModel(calculator, holder, errors, notifier)
+        assertEquals(nights, vm.state.value.prices.size)
+
+        vm.onNightPrice(1, "40")
+        assertEquals(1, vm.state.value.filledNights)
+        assertEquals("40.00", vm.state.value.enteredTotal.setScale(2).toPlainString())
+
+        vm.apply()
+        advanceUntilIdle()
+        // the other nights are empty: the message is on their fields and the budget is not changed
+        assertEquals(null, vm.state.value.fieldErrors[0])
+        assertEquals(Messages.LODGING_AMOUNT, vm.state.value.fieldErrors[1])
+        assertEquals("estimate", holder.value!!.selected.lines.first { it.kind == "lodging" }.status)
+
+        for (night in 2..nights) vm.onNightPrice(night, "55,50")
+        vm.apply()
+        advanceUntilIdle()
+        val expected = java.math.BigDecimal("40") + java.math.BigDecimal("55.50") * java.math.BigDecimal(nights - 1)
+        val lodging = holder.value!!.selected.lines.first { it.kind == "lodging" }
+        assertEquals("user_entered", lodging.status)
+        assertEquals(expected.setScale(2).toPlainString(), lodging.amountEur)
+    }
+
+    @Test fun useEstimateClearsEveryNight() = runTest {
+        holder.value = runBlocking { calculator.calculate(request.copy(dailyLimitH = 4)) }
+        val vm = LodgingViewModel(calculator, holder, errors, notifier)
+        vm.onNightPrice(1, "40")
+        vm.onNightPrice(2, "50")
+        vm.useEstimate()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.prices.all { it.isEmpty() })
+    }
+
     @Test fun useEstimateRestoresTheEstimate() = runTest {
         val vm = LodgingViewModel(calculator, holder, errors, notifier)
         vm.onPrice("61")

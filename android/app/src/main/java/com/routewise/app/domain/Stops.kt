@@ -13,30 +13,43 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** The first overnight stop: where the daily driving limit is reached, and the dates for a hotel search. */
-data class OvernightStop(val place: Place, val km: Int, val afterMinutes: Int, val checkIn: LocalDate, val checkOut: LocalDate)
+/** One overnight stop: where the daily driving limit is reached, and the dates for a hotel search. [night] counts from 1. */
+data class OvernightStop(
+    val place: Place,
+    val km: Int,
+    val afterMinutes: Int,
+    val checkIn: LocalDate,
+    val checkOut: LocalDate,
+    val night: Int = 1,
+)
 
 object Stops {
     /**
-     * The API does not return the city of the stop, so it is estimated: the point where the daily limit is reached
-     * is taken on the straight line between start and destination, and the nearest city of the built-in list is used.
-     * The result is approximate and is labelled so on the screen.
+     * The API does not return the cities of the stops, so they are estimated: the point where the daily limit is reached
+     * after each night is taken on the straight line between start and destination, and the nearest city of the built-in
+     * list is used. The result is approximate and is labelled so on the screen. One stop per night, in driving order.
      */
-    fun firstStop(request: TripRequest, trip: TripDto): OvernightStop? {
-        if (trip.nights <= 0 || trip.durationMin <= 0) return null
+    fun stops(request: TripRequest, trip: TripDto): List<OvernightStop> {
+        if (trip.nights <= 0 || trip.durationMin <= 0) return emptyList()
         val limitMin = ((trip.dailyLimitH?.toDoubleOrNull() ?: request.dailyLimitH?.toDouble() ?: 8.0) * 60).roundToInt()
-        val fraction = min(0.95, limitMin.toDouble() / trip.durationMin)
-        val lat = request.origin.lat + (request.destination.lat - request.origin.lat) * fraction
-        val lon = request.origin.lon + (request.destination.lon - request.origin.lon) * fraction
-        val place = PlaceCatalog.all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) } ?: return null
-        val km = ((trip.distanceKm.toDoubleOrNull() ?: 0.0) * fraction).roundToInt()
         val day = try {
             OffsetDateTime.parse(trip.departedAt).toLocalDate()
         } catch (e: DateTimeParseException) {
-            return null
+            return emptyList()
         }
-        return OvernightStop(place, km, limitMin, day, day.plusDays(1))
+        val distance = trip.distanceKm.toDoubleOrNull() ?: 0.0
+        return (1..trip.nights).mapNotNull { night ->
+            val fraction = min(0.95, limitMin.toDouble() * night / trip.durationMin)
+            val lat = request.origin.lat + (request.destination.lat - request.origin.lat) * fraction
+            val lon = request.origin.lon + (request.destination.lon - request.origin.lon) * fraction
+            val place = PlaceCatalog.all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) } ?: return@mapNotNull null
+            val checkIn = day.plusDays(night - 1L)
+            OvernightStop(place, (distance * fraction).roundToInt(), limitMin * night, checkIn, checkIn.plusDays(1), night)
+        }
     }
+
+    /** The first stop (see [stops]). */
+    fun firstStop(request: TripRequest, trip: TripDto): OvernightStop? = stops(request, trip).firstOrNull()
 
     /** Link that opens a hotel search with the city, dates and guests filled in. */
     fun bookingUrl(stop: OvernightStop, guests: Int): String {

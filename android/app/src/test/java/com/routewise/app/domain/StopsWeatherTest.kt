@@ -36,6 +36,28 @@ class StopsWeatherTest {
         assertTrue(stop.place.countryCode in listOf("PL", "LT"))
     }
 
+    @Test fun everyNightGetsItsOwnStopInDrivingOrder() {
+        val nurembergRiga = request.copy(
+            originLabel = "Nuremberg, Germany", destinationLabel = "Riga, Latvia",
+            origin = PointDto(11.0767, 49.4521), destination = PointDto(24.1052, 56.9496),
+        )
+        val long = trip(nights = 2).copy(distanceKm = "1450.0", durationMin = 1050)
+        val stops = Stops.stops(nurembergRiga, long)
+        assertEquals(listOf(1, 2), stops.map { it.night })
+        assertEquals(listOf(480, 960), stops.map { it.afterMinutes })
+        assertTrue(stops[1].km > stops[0].km)
+        assertTrue(stops[0].place != stops[1].place)
+        // the second night is nearer to Riga than the first one
+        val toRiga = { s: OvernightStop -> Stops.distanceKm(s.place.lat, s.place.lon, 56.9496, 24.1052) }
+        assertTrue(toRiga(stops[1]) < toRiga(stops[0]))
+        // the dates follow the nights
+        assertEquals(LocalDate.of(2026, 11, 11), stops[0].checkIn)
+        assertEquals(LocalDate.of(2026, 11, 12), stops[1].checkIn)
+        assertEquals(LocalDate.of(2026, 11, 13), stops[1].checkOut)
+    }
+
+    @Test fun noNightsMeansNoStops() = assertTrue(Stops.stops(request, trip(nights = 0)).isEmpty())
+
     @Test fun vilniusWarsawWithFourHoursStopsNearBialystokNotInWarsaw() {
         val warsaw = request.copy(destinationLabel = "Warsaw, Poland", destination = PointDto(21.0122, 52.2297), dailyLimitH = 4)
         val stop = Stops.firstStop(warsaw, trip().copy(durationMin = 360, distanceKm = "390.0", dailyLimitH = "4.0"))!!

@@ -220,18 +220,56 @@ fun FuelTrendScreen(viewModel: FuelTrendViewModel) {
 private fun TrendChart(points: List<TrendPointDto>) {
     val values = points.map { it.priceEurL.toFloatOrNull() ?: 0f }
     if (values.size < 2) return
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().height(120.dp).testTag("trend_chart")) {
-        val min = values.min()
-        val span = (values.max() - min).takeIf { it > 0f } ?: 1f
-        val stepX = size.width / (values.size - 1)
-        val path = Path()
-        values.forEachIndexed { i, v ->
-            val point = Offset(i * stepX, size.height - (v - min) / span * size.height)
-            if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+    val line = MaterialTheme.colorScheme.primary
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val min = values.min()
+    val max = values.max()
+    // on a card, so that the chart does not melt into the background of the screen
+    SectionCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.height(140.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Text("%.3f".format(java.util.Locale.ENGLISH, max), style = MaterialTheme.typography.labelSmall)
+                Text("%.3f".format(java.util.Locale.ENGLISH, min), style = MaterialTheme.typography.labelSmall)
+            }
+            Canvas(Modifier.weight(1f).height(140.dp).testTag("trend_chart")) {
+                val pad = 8.dp.toPx()
+                val width = size.width - 2 * pad
+                val height = size.height - 2 * pad
+                val span = (max - min).takeIf { it > 0f } ?: 1f
+                for (i in 0..2) {
+                    val y = pad + height * i / 2
+                    drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+                val stepX = width / (values.size - 1)
+                val coords = values.mapIndexed { i, v -> Offset(pad + i * stepX, pad + height - (v - min) / span * height) }
+                val area = Path().apply {
+                    moveTo(coords.first().x, pad + height)
+                    coords.forEach { lineTo(it.x, it.y) }
+                    lineTo(coords.last().x, pad + height)
+                    close()
+                }
+                drawPath(area, line.copy(alpha = 0.14f))
+                val path = Path().apply {
+                    coords.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+                }
+                drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                coords.forEach { drawCircle(line, radius = 4.dp.toPx(), center = it) }
+            }
         }
-        drawPath(path, color, style = Stroke(width = 4f))
     }
+}
+
+/** The price field of one night. The first night keeps the plain tag, the next ones get the number of the night. */
+@Composable
+private fun NightPriceField(state: LodgingState, viewModel: LodgingViewModel, night: Int, nights: Int) {
+    FormField(
+        value = state.prices.getOrElse(night - 1) { "" },
+        onValueChange = { viewModel.onNightPrice(night, it) },
+        label = if (nights > 1) "Actual price for night $night, EUR" else "Actual price from the booking site, EUR",
+        error = state.fieldErrors.getOrNull(night - 1),
+        tag = if (night == 1) "lodging_price" else "lodging_price_$night",
+        keyboard = KeyboardType.Decimal,
+    )
 }
 
 /** SCR-05: lodging class and the price the user found on a booking site; the budget is calculated again. */
@@ -250,25 +288,15 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
             "${trip.nights} night${if (trip.nights == 1) "" else "s"} on the way to ${TripText.routeTitle(trip).substringAfter("→ ")}",
             style = MaterialTheme.typography.titleMedium,
         )
-        val stop = Stops.firstStop(calculation!!.request, trip)
+        val stops = Stops.stops(calculation!!.request, trip)
         val uriHandler = LocalUriHandler.current
-        var linkFailed by remember { mutableStateOf(false) }
-        if (stop != null) {
-            SectionCard(Modifier.testTag("stop_card")) {
-                Text("☾ ${stop.place.label}", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Night 1 of ${trip.nights} · after ${Formatting.duration(stop.afterMinutes)} of driving (about km ${stop.km})",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                val dayFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)
-                Text(
-                    "Check-in ${stop.checkIn.format(dayFormat)} · check-out ${stop.checkOut.format(dayFormat)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.testTag("stop_dates"),
-                )
-                Text("The city is estimated on the straight line to the destination.", style = MaterialTheme.typography.bodySmall)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        var linkFailed by remember { mutableStateOf<String?>(null) }
+        if (stops.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
                 Text("Guests", style = MaterialTheme.typography.bodyLarge)
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     OutlinedButton(onClick = { viewModel.changeGuests(-1) }, modifier = Modifier.testTag("guests_minus")) { Text("−") }
@@ -276,19 +304,41 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                     OutlinedButton(onClick = { viewModel.changeGuests(1) }, modifier = Modifier.testTag("guests_plus")) { Text("+") }
                 }
             }
-            OutlinedButton(
-                onClick = {
-                    try {
-                        uriHandler.openUri(Stops.bookingUrl(stop, state.guests))
-                        linkFailed = false
-                    } catch (e: Exception) {
-                        linkFailed = true
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().testTag("search_hotels"),
-            ) { Text("Search accommodation ↗") }
-            Text("Opens Booking.com in your browser with the city and dates. Nothing is booked in RouteWise.", style = MaterialTheme.typography.bodySmall)
-            if (linkFailed) InfoBanner("Could not open the browser. Copy the link instead:\n${Stops.bookingUrl(stop, state.guests)}", warning = true, tag = "link_failed")
+            stops.forEach { stop ->
+                // the first stop keeps the plain tags, the next ones get the number of the night
+                val suffix = if (stop.night == 1) "" else "_${stop.night}"
+                SectionCard(Modifier.testTag("stop_card$suffix")) {
+                    Text("☾ ${stop.place.label}", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Night ${stop.night} of ${trip.nights} · after ${Formatting.duration(stop.afterMinutes)} of driving (about km ${stop.km})",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    val dayFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)
+                    Text(
+                        "Check-in ${stop.checkIn.format(dayFormat)} · check-out ${stop.checkOut.format(dayFormat)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("stop_dates$suffix"),
+                    )
+                    Text("The city is estimated on the straight line to the destination.", style = MaterialTheme.typography.bodySmall)
+                }
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            uriHandler.openUri(Stops.bookingUrl(stop, state.guests))
+                            linkFailed = null
+                        } catch (e: Exception) {
+                            linkFailed = Stops.bookingUrl(stop, state.guests)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("search_hotels$suffix"),
+                ) { Text(if (stops.size == 1) "Search accommodation ↗" else "Search accommodation, night ${stop.night} ↗") }
+                NightPriceField(state, viewModel, stop.night, trip.nights)
+            }
+            Text(
+                "Opens Booking.com in your browser with the city and dates. Nothing is booked in RouteWise.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            linkFailed?.let { InfoBanner("Could not open the browser. Copy the link instead:\n$it", warning = true, tag = "link_failed") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("economy" to "Economy", "standard" to "Standard", "comfort" to "Comfort").forEach { (value, label) ->
@@ -300,15 +350,16 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                 )
             }
         }
-        FormField(
-            value = state.price,
-            onValueChange = viewModel::onPrice,
-            label = "Actual price from the booking site, EUR (all nights)",
-            error = state.error,
-            tag = "lodging_price",
-            keyboard = KeyboardType.Decimal,
-        )
-        LoadingButton("Apply price", state.busy, viewModel::apply, tag = "apply_price")
+        if (stops.isEmpty()) NightPriceField(state, viewModel, 1, 1)
+        if (state.prices.size > 1) {
+            Text(
+                "Sum of the nights: ${Formatting.eur(state.enteredTotal.setScale(2).toPlainString())} " +
+                    "(${state.filledNights} of ${state.prices.size} nights filled)",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("nights_sum"),
+            )
+        }
+        LoadingButton(if (state.prices.size > 1) "Apply prices" else "Apply price", state.busy, viewModel::apply, tag = "apply_price")
         SectionCard(Modifier.testTag("lodging_result")) {
             Text(
                 if (lodging?.status == "user_entered") "Lodging · entered by you" else "Lodging · estimate",
@@ -320,6 +371,6 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
         if (lodging?.status == "user_entered") {
             OutlinedButton(onClick = viewModel::useEstimate, modifier = Modifier.fillMaxWidth().testTag("use_estimate")) { Text("Use estimate again") }
         }
-        Text("Enter the price you found for all nights; the total is calculated again.", style = MaterialTheme.typography.bodySmall)
+        Text("Enter the price you found for each night; the sum goes into the budget and the total is calculated again.", style = MaterialTheme.typography.bodySmall)
     }
 }
