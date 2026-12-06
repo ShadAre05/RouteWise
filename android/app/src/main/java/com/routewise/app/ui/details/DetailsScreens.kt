@@ -161,7 +161,11 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
         }
         val saving = trip.refuelSavingEur?.toBigDecimalOrNull()
         if (saving != null && saving.signum() > 0) {
-            InfoBanner("Tip: saves about ${Formatting.eur(trip.refuelSavingEur)} against refuelling in one country. The budget total does not change.", tag = "refuel_tip")
+            InfoBanner(
+                "Tip: saves about ${Formatting.eur(trip.refuelSavingEur)} against filling up only when the tank is nearly empty. " +
+                    "The budget total does not change.",
+                tag = "refuel_tip",
+            )
         } else {
             InfoBanner("Refuelling as usual is just as cheap. No saving found.", tag = "refuel_tip")
         }

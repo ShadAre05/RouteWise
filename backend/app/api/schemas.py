@@ -322,7 +322,11 @@ class TripOut(ORMModel):
     fuel_type: FuelType
     consumption_l100: Decimal
     start_fuel: StartFuel | None
-    refuel_saving_eur: Decimal | None
+    refuel_saving_eur: Decimal | None = Field(
+        description="Saving of the refuel plan against a driver who fills the tank only when it is nearly empty. "
+        "null when no plan was made (no start fuel, or the plan is impossible); "
+        "0.00 when a plan exists and saves nothing"
+    )
     price_date: date = Field(description="Date of the fuel prices used")
     total_eur: Decimal = Field(description="Sum of all cost lines", examples=["50.46"])
     created_at: datetime | None

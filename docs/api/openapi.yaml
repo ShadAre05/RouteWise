@@ -27,6 +27,8 @@ info:
     name: See the repository
   version: 1.1.0
 servers:
+- url: /
+  description: The server that shows this page
 - url: http://localhost:8000
   description: Local Docker Compose stack
 paths:
@@ -2063,6 +2065,9 @@ components:
           - type: string
           - type: 'null'
           title: Refuel Saving Eur
+          description: Saving of the refuel plan against a driver who fills the tank only when it is nearly empty.
+            null when no plan was made (no start fuel, or the plan is impossible); 0.00 when a plan exists and saves
+            nothing
         price_date:
           type: string
           format: date

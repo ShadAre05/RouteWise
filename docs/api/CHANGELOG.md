@@ -12,6 +12,9 @@ of the routing engine (`night`, `km_from_start`, `lat`, `lon`, `country`), where
 The points are not stored, so `GET /trips` and `GET /trips/{trip_id}` return an empty list. Clients that do not know the
 field can ignore it.
 
+**Documentation:** the first entry of `servers` is the relative `/` (the server that shows the page), so "Try it out" in
+Swagger UI works on any host; `http://localhost:8000` stays as the second entry.
+
 ## 1.0.0 - 2026-11-23
 First published version of the specification.
 

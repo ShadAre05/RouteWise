@@ -64,6 +64,6 @@ fun RefuelCard(trip: TripDto) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        trip.refuelSavingEur?.let { Text("Saving against refuelling in one country: ${Formatting.eur(it)}", style = MaterialTheme.typography.bodySmall) }
+        trip.refuelSavingEur?.let { Text("Saving against filling up only when the tank is nearly empty: ${Formatting.eur(it)}", style = MaterialTheme.typography.bodySmall) }
     }
 }

@@ -186,7 +186,7 @@ A saved calculation. Vehicle data is a snapshot, so old trips never change.
 | `fuel_type` | one of `petrol95`, `diesel` | yes |  |
 | `consumption_l100` | string | yes |  |
 | `start_fuel` | one of `full`, `three_quarter`, `half`, `quarter`, nullable | yes |  |
-| `refuel_saving_eur` | string, nullable | yes |  |
+| `refuel_saving_eur` | string, nullable | yes | Saving of the refuel plan against a driver who fills the tank only when it is nearly empty. null when no plan was made (no start fuel, or the plan is impossible); 0.00 when a plan exists and saves nothing |
 | `price_date` | string (date) | yes | Date of the fuel prices used |
 | `total_eur` | string | yes | Sum of all cost lines Example: `"50.46"`. |
 | `created_at` | string (date-time), nullable | yes |  |

@@ -67,7 +67,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         contact={"name": "RouteWise (EHU diploma project)", "url": "https://github.com/ShadAre05/RouteWise"},
         license_info={"name": "See the repository"},
         openapi_tags=TAGS,
-        servers=[{"url": "http://localhost:8000", "description": "Local Docker Compose stack"}],
+        servers=[
+            # relative: "Try it out" in /docs calls the server that shows the page, on any host
+            {"url": "/", "description": "The server that shows this page"},
+            {"url": "http://localhost:8000", "description": "Local Docker Compose stack"},
+        ],
         generate_unique_id_function=lambda route: route.name,
         lifespan=lifespan,
     )
