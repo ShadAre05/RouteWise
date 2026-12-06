@@ -128,8 +128,8 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
                     tag = "refuel_empty",
                 )
                 planImpossible -> InfoBanner(
-                    "A refuel plan could not be made for this route. The planner only considers stations at country borders, so it " +
-                        "fails when a fuel price is missing or when two borders are farther apart than one tank allows.",
+                    "A refuel plan could not be made for this route: the fuel price of a country on the way is missing, or the fuel at " +
+                        "the start and the tank do not reach the next station (the planner assumes one about every 50 km).",
                     tag = "refuel_impossible",
                 )
                 else -> InfoBanner("No refuel stop is needed: the fuel at the start is enough for this trip.", tag = "refuel_not_needed")

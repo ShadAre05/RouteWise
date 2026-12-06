@@ -111,27 +111,107 @@ def test_total_ignores_lines_without_data():
 PRICES = {"PL": D("1.40"), "DE": D("1.90"), "DK": D("1.80")}
 
 
-def test_refuel_plan_buys_in_the_cheap_country():
+def plan(legs, prices=PRICES, *, start=D(1), tank=D(50), consumption=D(7)):
+    return plan_refuel(legs, consumption_l100=consumption, tank_l=tank, start_fraction=start, prices=prices)
+
+
+def assert_drivable(legs, result, *, start=D(1), tank=D(50), consumption=D(7)):
+    """Drive the route with the plan: the tank never goes below the reserve and never above its size."""
+    fuel = tank * start
+    position = D(0)
+    reserve = tank * D("0.10")
+    for stop in result.stops:
+        fuel -= (stop.km_from_start - position) * consumption / 100
+        assert fuel >= reserve - D("0.05"), f"empty before the stop at km {stop.km_from_start}"
+        fuel += stop.liters
+        assert fuel <= tank + D("0.05"), f"more than the tank at km {stop.km_from_start}"
+        position = stop.km_from_start
+    total = sum((leg.km for leg in legs), D(0))
+    assert fuel - (total - position) * consumption / 100 >= reserve - D("0.05"), "empty before the destination"
+
+
+def test_refuel_plan_buys_in_the_cheap_country_before_the_dear_one():
     legs = [L("PL", D(400)), L("DE", D(400)), L("DK", D(200))]
-    plan = plan_refuel(legs, consumption_l100=D(7), tank_l=D(50), start_fraction=D(1), prices=PRICES)
-    assert plan is not None
-    assert plan.stops and all(s.liters > 0 for s in plan.stops)
-    assert plan.stops[0].country == "DE"  # the first border: DE is dearer, so only a little is bought
-    assert plan.saving_eur >= 0
+    result = plan(legs)
+    assert result is not None
+    assert [s.country for s in result.stops] == ["PL"]  # fill up in PL, as late as possible: the last station before DE
+    assert D(380) <= result.stops[0].km_from_start <= D(400)
+    assert result.saving_eur > 0
+    assert_drivable(legs, result)
 
 
-def test_refuel_plan_none_when_start_fuel_is_not_enough():
+def test_start_in_germany_with_three_quarters_buys_the_rest_in_the_cheap_country_of_the_way():
+    """Germany to Vilnius: Poland is the cheap country, so the fuel for Lithuania is bought there, not in Lithuania."""
+    prices = {"DE": D("1.75"), "PL": D("1.45"), "LT": D("1.60")}
+    legs = [L("DE", D(200)), L("PL", D(700)), L("LT", D(150))]
+    result = plan(legs, prices, start=D("0.75"))
+    assert result is not None and result.stops
+    assert {s.country for s in result.stops} == {"PL"}
+    assert result.saving_eur >= 0  # a driver who fills up when the tank is nearly empty would also stop in Poland here
+    assert_drivable(legs, result, start=D("0.75"))
+
+
+def test_fuel_is_carried_over_a_dear_country_when_the_next_one_is_cheaper_again():
+    prices = {"PL": D("1.40"), "DE": D("1.90"), "CZ": D("1.50")}
+    legs = [L("PL", D(300)), L("DE", D(80)), L("CZ", D(300))]
+    result = plan(legs, prices, start=D("0.50"))
+    assert result is not None
+    assert "DE" not in {s.country for s in result.stops}  # not a litre in the dear country
+    assert_drivable(legs, result, start=D("0.50"))
+
+
+def test_stations_every_few_kilometres_do_not_create_top_up_stops():
+    """One price over 1500 km: the plan needs as few stops as the tank allows, each of them a real refuelling."""
+    legs = [L("PL", D(1500))]
+    result = plan(legs)
+    assert result is not None
+    assert len(result.stops) == 2 and all(s.liters >= 20 for s in result.stops)
+    assert_drivable(legs, result)
+
+
+@pytest.mark.parametrize(
+    ("legs", "start"),
+    [
+        ([L("PL", D(900)), L("DE", D(500))], D("0.25")),
+        ([L("DE", D(120)), L("PL", D(1100)), L("LT", D(300))], D("0.75")),
+        ([L("DK", D(60)), L("DE", D(400)), L("PL", D(5)), L("DE", D(700))], D("0.50")),
+    ],
+)
+def test_refuel_plans_are_always_drivable(legs, start):
+    result = plan(legs, {"PL": D("1.40"), "DE": D("1.90"), "DK": D("1.80"), "LT": D("1.60")}, start=start)
+    assert result is not None
+    assert [s.seq for s in result.stops] == list(range(1, len(result.stops) + 1))
+    assert all(a.km_from_start < b.km_from_start for a, b in zip(result.stops, result.stops[1:], strict=False))
+    assert all(s.liters > 0 and s.liters == s.liters.to_integral_value() for s in result.stops)
+    assert_drivable(legs, result, start=start)
+
+
+def test_refuel_plan_none_when_start_fuel_does_not_reach_a_station():
+    """A 10 litre tank, a quarter left: 1.5 litres above the reserve is about 21 km; the first station is at 50 km."""
     legs = [L("DE", D(300)), L("PL", D(500))]
-    assert plan_refuel(legs, consumption_l100=D(7), tank_l=D(50), start_fraction=D("0.25"), prices=PRICES) is None
+    assert plan(legs, start=D("0.25"), tank=D(10)) is None
+
+
+def test_refuel_plan_none_when_a_tank_does_not_cover_the_distance_between_stations():
+    assert plan([L("PL", D(900))], tank=D(3)) is None
 
 
 def test_refuel_plan_none_without_prices_or_legs():
-    assert plan_refuel([], consumption_l100=D(7), tank_l=D(50), start_fraction=D(1), prices=PRICES) is None
-    assert (
-        plan_refuel([L("EE", D(10))], consumption_l100=D(7), tank_l=D(50), start_fraction=D(1), prices=PRICES) is None
-    )
+    assert plan([]) is None
+    assert plan([L("EE", D(10))]) is None
+
+
+def test_refuel_plan_runs_fast_enough_for_a_long_route():
+    import time
+
+    legs = [L("PT", D(400)), L("ES", D(900)), L("FR", D(1000)), L("DE", D(900)), L("PL", D(700))]
+    prices = {"PT": D("1.70"), "ES": D("1.55"), "FR": D("1.80"), "DE": D("1.75"), "PL": D("1.45")}
+    started = time.perf_counter()
+    result = plan(legs, prices)
+    assert result is not None and time.perf_counter() - started < 3.0
+    assert_drivable(legs, result)
 
 
 def test_refuel_plan_single_country_needs_no_stops():
-    plan = plan_refuel([L("PL", D(200))], consumption_l100=D(7), tank_l=D(50), start_fraction=D(1), prices=PRICES)
-    assert plan.stops == [] and plan.saving_eur == 0
+    result = plan([L("PL", D(200))])
+    assert result.stops == [] and result.saving_eur == 0
