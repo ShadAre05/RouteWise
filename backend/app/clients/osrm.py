@@ -32,10 +32,15 @@ class OsrmClient:
         except (httpx.HTTPError, ValueError) as exc:
             log.error("routing engine unavailable", extra={"error": str(exc)})
             raise UpstreamUnavailable("routing engine is not available") from exc
-        if body.get("code") == OSRM_NO_ROUTE or not body.get("routes"):
+        code = body.get("code")
+        if code == OSRM_NO_ROUTE:
             raise NoRouteFound("no route between these points")
-        if body.get("code") != OSRM_OK:
-            raise UpstreamUnavailable(f"routing engine error: {body.get('code')}")
+        if code != OSRM_OK:
+            # for example InvalidValue: the public demo server does not support exclude=toll. That is a problem of the
+            # engine, not proof that no route exists, so it must not be reported as "no route"
+            raise UpstreamUnavailable(f"routing engine error: {code}")
+        if not body.get("routes"):
+            raise NoRouteFound("no route between these points")
         routes = body["routes"]
         chosen = min(routes, key=lambda r: r["distance"]) if variant == VARIANT_SHORTEST else routes[0]
         return self._parse(chosen)

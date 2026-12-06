@@ -119,11 +119,24 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
         Text("Refuel plan", style = MaterialTheme.typography.titleLarge)
         Text(TripText.routeTitle(trip), style = MaterialTheme.typography.titleMedium)
         if (trip.refuelStops.isEmpty()) {
-            InfoBanner(
-                "No refuel plan for this trip. Set the fuel level at the start when planning, and make sure the car has a tank size.",
-                tag = "refuel_empty",
-            )
-            OutlinedButton(onClick = onAddFuelLevel, modifier = Modifier.fillMaxWidth().testTag("refuel_back")) { Text("Back to planning") }
+            // The server saves a saving (even 0.00) only when it made a plan, so its absence tells "no plan" from "no stop needed".
+            val noPlanBecauseNoStartFuel = trip.startFuel == null
+            val planImpossible = !noPlanBecauseNoStartFuel && trip.refuelSavingEur == null
+            when {
+                noPlanBecauseNoStartFuel -> InfoBanner(
+                    "No refuel plan for this trip. Set the fuel level at the start when planning, and make sure the car has a tank size.",
+                    tag = "refuel_empty",
+                )
+                planImpossible -> InfoBanner(
+                    "A refuel plan could not be made for this route. The planner only considers stations at country borders, so it " +
+                        "fails when a fuel price is missing or when two borders are farther apart than one tank allows.",
+                    tag = "refuel_impossible",
+                )
+                else -> InfoBanner("No refuel stop is needed: the fuel at the start is enough for this trip.", tag = "refuel_not_needed")
+            }
+            if (noPlanBecauseNoStartFuel || planImpossible) {
+                OutlinedButton(onClick = onAddFuelLevel, modifier = Modifier.fillMaxWidth().testTag("refuel_back")) { Text("Back to planning") }
+            }
             return@Column
         }
         InfoBanner("Start fuel: ${startFuelText(trip.startFuel)}. Fuel prices of ${Formatting.date(trip.priceDate)}.", tag = "refuel_assumptions")
@@ -272,6 +285,22 @@ private fun NightPriceField(state: LodgingState, viewModel: LodgingViewModel, ni
     )
 }
 
+/** The hotel level that the estimate of every night is based on; it sits next to the number of guests, at the top. */
+@Composable
+private fun LodgingClassChips(state: LodgingState, viewModel: LodgingViewModel) {
+    Text("Hotel level (for the estimate)", style = MaterialTheme.typography.bodyLarge)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("economy" to "Economy", "standard" to "Standard", "comfort" to "Comfort").forEach { (value, label) ->
+            FilterChip(
+                selected = state.lodgingClass == value,
+                onClick = { viewModel.chooseClass(value) },
+                label = { Text(label) },
+                modifier = Modifier.testTag("class_$value"),
+            )
+        }
+    }
+}
+
 /** SCR-05: lodging class and the price the user found on a booking site; the budget is calculated again. */
 @Composable
 fun LodgingScreen(viewModel: LodgingViewModel) {
@@ -304,6 +333,7 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                     OutlinedButton(onClick = { viewModel.changeGuests(1) }, modifier = Modifier.testTag("guests_plus")) { Text("+") }
                 }
             }
+            LodgingClassChips(state, viewModel)
             stops.forEach { stop ->
                 // the first stop keeps the plain tags, the next ones get the number of the night
                 val suffix = if (stop.night == 1) "" else "_${stop.night}"
@@ -349,17 +379,10 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
             )
             linkFailed?.let { InfoBanner("Could not open the browser. Copy the link instead:\n$it", warning = true, tag = "link_failed") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("economy" to "Economy", "standard" to "Standard", "comfort" to "Comfort").forEach { (value, label) ->
-                FilterChip(
-                    selected = state.lodgingClass == value,
-                    onClick = { viewModel.chooseClass(value) },
-                    label = { Text(label) },
-                    modifier = Modifier.testTag("class_$value"),
-                )
-            }
+        if (stops.isEmpty()) {
+            LodgingClassChips(state, viewModel)
+            NightPriceField(state, viewModel, 1, 1)
         }
-        if (stops.isEmpty()) NightPriceField(state, viewModel, 1, 1)
         if (state.prices.size > 1) {
             Text(
                 "Sum of the nights: ${Formatting.eur(state.enteredTotal.setScale(2).toPlainString())} " +

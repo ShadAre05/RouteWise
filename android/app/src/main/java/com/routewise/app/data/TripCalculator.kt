@@ -24,8 +24,10 @@ data class Calculation(
     val request: TripRequest,
     val selected: TripDto,
     val summaries: Map<String, VariantSummary>,
-    /** Variants the server could not route (for example "no tolls" when every road is charged). */
+    /** Variants for which the server answered "no route" (for example "no tolls" when every road is charged). */
     val unavailable: Set<String> = emptySet(),
+    /** Variants the server failed to calculate for another reason (the routing engine does not support them, a timeout). */
+    val failed: Set<String> = emptySet(),
 ) {
     val cheapestVariant: String?
         get() {
@@ -75,7 +77,12 @@ class TripCalculator(private val api: RouteWiseApi, private val logger: Logger) 
         val unavailable = VARIANTS.zip(outcomes)
             .filter { (_, outcome) -> (outcome.exceptionOrNull() as? ApiException)?.kind == ApiErrorKind.NO_ROUTE }
             .map { it.first }.toSet()
-        return Calculation(base, chosen, trips.mapValues { (_, trip) -> summaryOf(trip) }, unavailable)
+        val failed = VARIANTS.zip(outcomes)
+            .filter { (variant, outcome) ->
+                variant != Calculation.FASTEST && outcome.isFailure && (outcome.exceptionOrNull() as? ApiException)?.kind != ApiErrorKind.NO_ROUTE
+            }
+            .map { it.first }.toSet()
+        return Calculation(base, chosen, trips.mapValues { (_, trip) -> summaryOf(trip) }, unavailable, failed)
     }
 
     /**

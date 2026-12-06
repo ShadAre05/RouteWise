@@ -1,8 +1,12 @@
 package com.routewise.app.data
 
 import com.routewise.app.core.SilentLogger
+import com.routewise.app.data.api.ApiErrorKind
+import com.routewise.app.data.api.ApiException
 import com.routewise.app.data.api.FakeRouteWiseApi
 import com.routewise.app.data.api.PointDto
+import com.routewise.app.data.api.RouteWiseApi
+import com.routewise.app.data.api.TripDto
 import com.routewise.app.data.api.TripRequest
 import com.routewise.app.data.session.InMemoryTokenStore
 import com.routewise.app.data.session.Session
@@ -25,6 +29,27 @@ class TripCalculatorTest {
         api = FakeRouteWiseApi(Session(InMemoryTokenStore()), latencyMs = 0)
         api.login(FakeRouteWiseApi.DEMO_EMAIL, FakeRouteWiseApi.DEMO_PASSWORD)
         calculator = TripCalculator(api, SilentLogger)
+    }
+
+    /** The fake API, except that one route variant fails the way the real server answers. */
+    private class FailingVariant(private val inner: RouteWiseApi, private val variant: String, private val kind: ApiErrorKind) :
+        RouteWiseApi by inner {
+        override suspend fun createTrip(request: TripRequest): TripDto =
+            if (request.variant == variant) throw ApiException(kind) else inner.createTrip(request)
+    }
+
+    @Test fun noRouteForNoTollsIsReportedAsUnavailable() = runTest {
+        val result = TripCalculator(FailingVariant(api, "no_tolls", ApiErrorKind.NO_ROUTE), SilentLogger).calculate(request)
+        assertEquals(setOf("no_tolls"), result.unavailable)
+        assertTrue(result.failed.isEmpty())
+    }
+
+    @Test fun anotherFailureOfNoTollsIsNotPresentedAsNoRoute() = runTest {
+        val result = TripCalculator(FailingVariant(api, "no_tolls", ApiErrorKind.UPSTREAM), SilentLogger).calculate(request)
+        assertTrue(result.unavailable.isEmpty())
+        assertEquals(setOf("no_tolls"), result.failed)
+        assertEquals(setOf("fastest", "shortest"), result.summaries.keys)
+        assertEquals(1, api.listTrips(50, 0).total)
     }
 
     @Test fun oneCalculationLeavesOneEntryInHistory() = runTest {

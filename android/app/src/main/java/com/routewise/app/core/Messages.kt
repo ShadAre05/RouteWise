@@ -25,6 +25,7 @@ object Messages {
     const val DELETE_WRONG_PASSWORD = "Wrong password. Nothing was deleted."
     const val LATE_ARRIVAL = "Late arrival: ask the hotel about late check-in"
     const val NO_TOLLS_UNAVAILABLE = "“No tolls” is not available: every route in this area uses toll roads."
+    const val NO_TOLLS_FAILED = "“No tolls” could not be calculated right now. The other routes are shown."
     const val TRIP_DELETED = "Trip deleted"
     const val PASSWORD_CHANGED = "Password changed"
 

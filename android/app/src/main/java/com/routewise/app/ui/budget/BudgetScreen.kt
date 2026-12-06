@@ -55,6 +55,8 @@ fun BudgetScreen(
         VariantChips(current, switching, viewModel::select)
         if (Calculation.NO_TOLLS in current.unavailable) {
             InfoBanner(Messages.NO_TOLLS_UNAVAILABLE, tag = "no_tolls_unavailable")
+        } else if (Calculation.NO_TOLLS in current.failed) {
+            InfoBanner(Messages.NO_TOLLS_FAILED, tag = "no_tolls_failed")
         }
         if (switching) {
             SkeletonBox(Modifier.fillMaxWidth().height(240.dp).testTag("switching"))

@@ -225,6 +225,8 @@ class FakeRouteWiseApi(
                     fuelPrice(cheaper, vehicle.fuelType).toPlainString(),
                 ),
             )
+        } else if (request.startFuel != null) {
+            emptyList() // a plan exists, and the tank is enough: no stop is needed (like the real back-end)
         } else {
             null
         }
@@ -271,7 +273,7 @@ class FakeRouteWiseApi(
             fuelType = vehicle.fuelType,
             consumptionL100 = vehicle.consumptionL100,
             startFuel = request.startFuel,
-            refuelSavingEur = stops?.let { "2.40" },
+            refuelSavingEur = stops?.let { if (it.isEmpty()) "0.00" else "2.40" },
             priceDate = demoPriceDate(),
             totalEur = total.setScale(2, RoundingMode.HALF_UP).toPlainString(),
             createdAt = start.toString(),

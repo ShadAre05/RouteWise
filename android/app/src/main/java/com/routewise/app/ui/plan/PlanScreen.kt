@@ -3,6 +3,7 @@ package com.routewise.app.ui.plan
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,14 +29,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.routewise.app.R
 import com.routewise.app.core.Messages
 import com.routewise.app.domain.Formatting
@@ -156,28 +162,32 @@ private fun PlaceInput(
     onQuery: (String) -> Unit,
     onPick: (Place) -> Unit,
 ) {
-    Column {
+    var fieldWidthPx by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxWidth().onSizeChanged { fieldWidthPx = it.width }) {
         FormField(
             field.query, onQuery, label, field.error, tag = tag,
             placeholder = if (tag == "origin") "Search a city" else "Search a city (at least 3 characters)",
         )
         val options = if (field.selected == null) field.suggestions.take(5) else emptyList()
         if (options.isNotEmpty()) {
-            // a raised card with an outline, so that the list is clearly above the form and not part of it
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            ) {
-                options.forEachIndexed { index, place ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(
-                        place.label,
-                        modifier = Modifier.fillMaxWidth().clickable { onPick(place) }.padding(horizontal = 16.dp, vertical = 14.dp)
-                            .testTag("${tag}_option_${place.name}"),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+            // A popup: the list lies over the form instead of pushing it down. It is not focusable, so the keyboard
+            // and the cursor stay in the text field while the user types.
+            Popup(alignment = Alignment.BottomStart, properties = PopupProperties(focusable = false)) {
+                Card(
+                    modifier = Modifier.width(with(LocalDensity.current) { fieldWidthPx.toDp() }).padding(top = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
+                    options.forEachIndexed { index, place ->
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text(
+                            place.label,
+                            modifier = Modifier.fillMaxWidth().clickable { onPick(place) }.padding(horizontal = 16.dp, vertical = 14.dp)
+                                .testTag("${tag}_option_${place.name}"),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                 }
             }
         }

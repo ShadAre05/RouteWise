@@ -85,7 +85,13 @@ def test_osrm_variants_change_the_request_and_pick_the_shortest():
     "response,error",
     [
         (httpx.Response(200, json={"code": "NoRoute", "routes": []}), NoRouteFound),
+        (httpx.Response(200, json={"code": "Ok", "routes": []}), NoRouteFound),
         (httpx.Response(200, json={"code": "InvalidQuery", "routes": [{}]}), UpstreamUnavailable),
+        # the public demo server answers like this to exclude=toll: an engine limit, not "no route"
+        (
+            httpx.Response(400, json={"code": "InvalidValue", "message": "Exclude flag combination is not supported."}),
+            UpstreamUnavailable,
+        ),
         (httpx.Response(502, text="bad gateway"), UpstreamUnavailable),
     ],
 )

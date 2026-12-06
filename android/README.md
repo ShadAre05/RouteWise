@@ -274,7 +274,7 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 | `AdaptiveTest` | width class for a phone, an unfolded foldable and a tablet | 3 |
 | `TripTextTest` | texts of a trip: route title, km per country, price age, arrival and check-in hint, cost explanations | 9 |
 | `HttpRouteWiseApiTest` | API client against a mock HTTP server: bearer header, token refresh and retry, failed refresh, 403/404/422/500 mapping, unreachable server | 9 |
-| `TripCalculatorTest` | one history entry per calculation, switching the route, deltas | 4 |
+| `TripCalculatorTest` | one history entry per calculation, switching the route, deltas, a variant with no route and a variant that failed | 6 |
 | `AuthViewModelTest` | tabs, validation, live counter, wrong password, taken e-mail | 7 |
 | `VehiclesViewModelTest` | list, invalid form, add, delete with confirmation | 4 |
 | `PlanViewModelTest` | disabled Calculate with a reason, unsupported place, search rules, limit stepper, fuel at start, result | 6 |
@@ -330,7 +330,8 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
 - **Alternatives:** the API returns one route per request. To compare three variants the app sends three requests,
   keeps the selected one in the history and deletes the others (`data/TripCalculator.kt`). If a deletion fails the
   user may see an extra entry in the history. "No tolls is not available" is shown when the server answers
-  `no_route` for that variant.
+  `no_route` for that variant; if the server fails for another reason (for example the routing engine does not support
+  excluding toll roads, as the public OSRM demo server does not), the banner says it could not be calculated right now.
 - **Lodging line:** the API does not return the lodging class or the city of the stop, so the row says "Estimate ·
   <destination city>".
 - Demo mode produces approximate figures from straight-line distance. Real figures need the back-end with a routing
