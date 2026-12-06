@@ -58,6 +58,7 @@ TRIP_EXAMPLE = {
         },
     ],
     "refuel_stops": [{"seq": 1, "country": "PL", "km_from_start": "187.5", "liters": "14.5", "price_eur_l": "1.400"}],
+    "overnight_stops": [],
 }
 
 
@@ -289,6 +290,16 @@ class RefuelStopOut(ORMModel):
     price_eur_l: Decimal = Field(examples=["1.400"])
 
 
+class OvernightStopOut(ORMModel):
+    """Where the daily driving limit is reached after a night, on the route line of the routing engine."""
+
+    night: int = Field(ge=1, description="Number of the night, starting at 1", examples=[1])
+    km_from_start: Decimal = Field(description="Kilometres from the start along the route", examples=["340.5"])
+    lat: float = Field(ge=-90, le=90, examples=[52.33])
+    lon: float = Field(ge=-180, le=180, examples=[15.55])
+    country: str = Field(description="ISO code of the country of the point", examples=["PL"])
+
+
 class TripOut(ORMModel):
     """A saved calculation. Vehicle data is a snapshot, so old trips never change."""
 
@@ -317,6 +328,10 @@ class TripOut(ORMModel):
     created_at: datetime | None
     lines: list[CostLineOut]
     refuel_stops: list[RefuelStopOut]
+    overnight_stops: list[OvernightStopOut] = Field(
+        description="One point per night, in driving order. Calculated by POST /trips and returned only in its answer; "
+        "the history (GET /trips, GET /trips/{id}) returns an empty list, because the points are not stored"
+    )
 
 
 class TripPage(BaseModel):

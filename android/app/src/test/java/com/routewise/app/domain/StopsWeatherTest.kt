@@ -2,10 +2,13 @@ package com.routewise.app.domain
 
 import com.routewise.app.data.OpenMeteoWeather
 import com.routewise.app.data.Weather
+import com.routewise.app.data.api.ApiJson
+import com.routewise.app.data.api.OvernightStopDto
 import com.routewise.app.data.api.PointDto
 import com.routewise.app.data.api.TripDto
 import com.routewise.app.data.api.TripRequest
 import java.time.LocalDate
+import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -54,6 +57,47 @@ class StopsWeatherTest {
         assertEquals(LocalDate.of(2026, 11, 11), stops[0].checkIn)
         assertEquals(LocalDate.of(2026, 11, 12), stops[1].checkIn)
         assertEquals(LocalDate.of(2026, 11, 13), stops[1].checkOut)
+    }
+
+    private val nurembergRiga = request.copy(
+        originLabel = "Nuremberg, Germany", destinationLabel = "Riga, Latvia",
+        origin = PointDto(11.0767, 49.4521), destination = PointDto(24.1052, 56.9496),
+    )
+    private val twoNights = trip(nights = 2).copy(distanceKm = "1450.0", durationMin = 1050)
+
+    @Test fun pointsOfTheRealRouteReplaceTheStraightLineEstimate() {
+        val withRoad = twoNights.copy(
+            overnightStops = listOf(
+                OvernightStopDto(1, "640.5", 52.40, 16.90, "PL"),
+                OvernightStopDto(2, "1190.2", 54.12, 22.95, "PL"),
+            ),
+        )
+        val stops = Stops.stops(nurembergRiga, withRoad)
+        assertEquals(listOf("Poznan", "Suwalki"), stops.map { it.place.name })
+        assertEquals(listOf(641, 1190), stops.map { it.km })
+        assertTrue(stops.all { it.onRoad })
+        assertTrue(stops.all { it.awayKm <= 5 })
+        assertEquals(LocalDate.of(2026, 11, 12), stops[1].checkIn)
+    }
+
+    @Test fun anEstimatedStopIsMarkedAndKeepsWorkingWhenTheServerSendsNoPoint() {
+        val onlyFirst = twoNights.copy(overnightStops = listOf(OvernightStopDto(1, "640.5", 52.40, 16.90, "PL")))
+        val stops = Stops.stops(nurembergRiga, onlyFirst)
+        assertEquals(listOf(true, false), stops.map { it.onRoad })
+        assertTrue(Stops.stops(nurembergRiga, twoNights).none { it.onRoad })
+    }
+
+    @Test fun theServerAnswerWithOvernightPointsIsDecodedAndAnOldAnswerStillWorks() {
+        val base = """
+            "id":"1","title":"t","origin_label":"A","destination_label":"B","departed_at":"2026-11-11T08:00:00+02:00",
+            "variant":"fastest","distance_km":"1450.0","duration_min":1050,"vehicle_name":"c","fuel_type":"diesel",
+            "consumption_l100":"5.8","price_date":"2026-11-03","total_eur":"100.00"
+        """
+        val withPoints = ApiJson.decodeFromString<TripDto>(
+            "{$base,\"overnight_stops\":[{\"night\":1,\"km_from_start\":\"640.5\",\"lat\":52.4,\"lon\":16.9,\"country\":\"PL\"}]}",
+        )
+        assertEquals(listOf(OvernightStopDto(1, "640.5", 52.4, 16.9, "PL")), withPoints.overnightStops)
+        assertTrue(ApiJson.decodeFromString<TripDto>("{$base}").overnightStops.isEmpty())
     }
 
     @Test fun noNightsMeansNoStops() = assertTrue(Stops.stops(request, trip(nights = 0)).isEmpty())

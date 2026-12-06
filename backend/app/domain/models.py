@@ -32,6 +32,17 @@ class RefuelStop:
 
 
 @dataclass(frozen=True)
+class OvernightStop:
+    """The place on the route line where the daily driving limit is reached after `night` nights (US-08)."""
+
+    night: int
+    km_from_start: Decimal
+    lat: float
+    lon: float
+    country: str
+
+
+@dataclass(frozen=True)
 class RefuelPlan:
     stops: list[RefuelStop]
     saving_eur: Decimal
@@ -109,3 +120,5 @@ class Trip:
     created_at: datetime | None = None
     lines: list[CostLine] = field(default_factory=list)
     refuel_stops: list[RefuelStop] = field(default_factory=list)
+    # Not stored: calculated together with the trip and returned only in the answer to POST /trips.
+    overnight_stops: list[OvernightStop] = field(default_factory=list)

@@ -13,7 +13,11 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** One overnight stop: where the daily driving limit is reached, and the dates for a hotel search. [night] counts from 1. */
+/**
+ * One overnight stop: where the daily driving limit is reached, and the dates for a hotel search. [night] counts from 1.
+ * [onRoad] is true when the point comes from the real route (the server), false when it is estimated on the straight
+ * line; [awayKm] is how far the city is from that point.
+ */
 data class OvernightStop(
     val place: Place,
     val km: Int,
@@ -21,13 +25,16 @@ data class OvernightStop(
     val checkIn: LocalDate,
     val checkOut: LocalDate,
     val night: Int = 1,
+    val onRoad: Boolean = false,
+    val awayKm: Int = 0,
 )
 
 object Stops {
     /**
-     * The API does not return the cities of the stops, so they are estimated: the point where the daily limit is reached
-     * after each night is taken on the straight line between start and destination, and the nearest city of the built-in
-     * list is used. The result is approximate and is labelled so on the screen. One stop per night, in driving order.
+     * One stop per night, in driving order. The server returns the point of the real route where the daily limit is
+     * reached after each night (`overnight_stops`); the nearest city of the built-in list is used for the search.
+     * Without such a point (demo mode, or a server that does not send it) the point is estimated on the straight line
+     * between start and destination, and the screen says so.
      */
     fun stops(request: TripRequest, trip: TripDto): List<OvernightStop> {
         if (trip.nights <= 0 || trip.durationMin <= 0) return emptyList()
@@ -38,13 +45,19 @@ object Stops {
             return emptyList()
         }
         val distance = trip.distanceKm.toDoubleOrNull() ?: 0.0
+        val roadPoints = trip.overnightStops.associateBy { it.night }
         return (1..trip.nights).mapNotNull { night ->
+            val road = roadPoints[night]
             val fraction = min(0.95, limitMin.toDouble() * night / trip.durationMin)
-            val lat = request.origin.lat + (request.destination.lat - request.origin.lat) * fraction
-            val lon = request.origin.lon + (request.destination.lon - request.origin.lon) * fraction
+            val lat = road?.lat ?: (request.origin.lat + (request.destination.lat - request.origin.lat) * fraction)
+            val lon = road?.lon ?: (request.origin.lon + (request.destination.lon - request.origin.lon) * fraction)
+            val km = road?.kmFromStart?.toDoubleOrNull()?.roundToInt() ?: (distance * fraction).roundToInt()
             val place = PlaceCatalog.all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) } ?: return@mapNotNull null
             val checkIn = day.plusDays(night - 1L)
-            OvernightStop(place, (distance * fraction).roundToInt(), limitMin * night, checkIn, checkIn.plusDays(1), night)
+            OvernightStop(
+                place, km, limitMin * night, checkIn, checkIn.plusDays(1), night,
+                onRoad = road != null, awayKm = distanceKm(lat, lon, place.lat, place.lon).roundToInt(),
+            )
         }
     }
 

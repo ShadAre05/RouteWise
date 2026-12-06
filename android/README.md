@@ -281,7 +281,7 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 | `ProfileViewModelTest` | password rules, wrong current password, delete with password | 7 |
 | `DetailsTextTest` | speed rows and limits, season, price trend rows and changes, lodging price rules | 8 |
 | `DetailsViewModelsTest` | lodging price per night and their sum, restore, trend load and empty history, route details, offline History from the cache | 10 |
-| `StopsWeatherTest` | overnight stop estimate and dates (one stop per night), hotel search link, weather response parsing and text | 8 |
+| `StopsWeatherTest` | overnight stops (points of the real route from the server, straight-line fallback, one stop per night), dates, decoding of `overnight_stops`, hotel search link, weather response parsing and text | 11 |
 | `TripCacheTest` | offline History file: save and read after a restart, missing file, damaged file, clear | 4 |
 | `AppFlowTest` | UI: validation messages on the login screen. End to end: log in, plan Vilnius → Warsaw, see the total, the route chips and the saved badge | 2 |
 
@@ -309,10 +309,13 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
 - **Weather:** the client calls Open-Meteo directly (the RouteWise API has no weather endpoint). A backend proxy would
   be cleaner and is a future step. The service is free for non-commercial use and requires attribution, which the
   budget shows. Without a forecast (offline, more than about 16 days ahead) the line is simply not shown.
-- **Overnight stop (SCR-05):** the API does not return the city of the stop, so it is estimated: the point where the
-  daily limit is reached on the straight line start → destination, and the nearest city of the built-in list. It can
-  differ from the real road. Every night gets its own stop and its own search button; Booking.com is opened with the city,
-  dates and guests, and the price of each night is entered by the user.
+- **Overnight stop (SCR-05):** the API returns no city, but for every night the point of the real route where the daily
+  limit is reached (`overnight_stops` in the answer of `POST /trips`, API 1.1.0). The app takes the nearest city of the
+  built-in list and shows how far it is from that point; the list is short, so the city can be tens of kilometres
+  away. Without such a point (demo mode, an older server) the point is estimated on the straight line start →
+  destination and the screen says so. The points are not stored: the lodging screen is opened from the calculation that
+  was just made, not from the history. Every night gets its own stop and its own search button; Booking.com is opened
+  with the city, dates and guests, and the price of each night is entered by the user.
 - **Route details (SCR-10):** the API returns the speed profile of the current season only; the season line is
   derived from today's date.
 - **Refuel plan (SCR-11):** the stops come from the API; the tank-size prompt of the specification is replaced by a

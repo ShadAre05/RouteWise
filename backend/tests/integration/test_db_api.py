@@ -155,6 +155,24 @@ def test_vehicles_trips_and_row_level_security(client):
     assert client.get(f"/api/v1/trips/{body['id']}", headers=anna["headers"]).status_code == 404
 
 
+def test_two_day_trip_returns_an_overnight_point_on_the_route_line(client):
+    """Real PostGIS split of the route and the geometry of the OSRM answer; the points are not stored."""
+    user = register(client)
+    client.post(
+        "/api/v1/vehicles",
+        headers=user["headers"],
+        json={"name": "Octavia", "fuel_type": "petrol95", "consumption_l100": "7.0", "tank_l": "50"},
+    )
+    created = client.post("/api/v1/trips", headers=user["headers"], json={**TRIP, "daily_limit_h": "4"})
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["nights"] >= 1 and len(body["overnight_stops"]) == body["nights"]
+    for stop in body["overnight_stops"]:  # the route of the OSRM mock runs from Vilnius to Warsaw
+        assert 52.2 <= stop["lat"] <= 54.9 and 21.0 <= stop["lon"] <= 25.3
+        assert stop["country"] in {"LT", "PL"} and 0 < float(stop["km_from_start"]) < 460
+    assert client.get(f"/api/v1/trips/{body['id']}", headers=user["headers"]).json()["overnight_stops"] == []
+
+
 def test_default_vehicle_switches_by_database_trigger(client):
     user = register(client)
     first = client.post(

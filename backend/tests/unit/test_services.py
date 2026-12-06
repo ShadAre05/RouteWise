@@ -145,7 +145,7 @@ def test_trip_is_calculated_and_saved():
     assert trip.destination_country == "PL" and trip.vehicle_name == "Octavia"
     assert trip.price_date.isoformat() == "2026-11-02"  # the oldest bulletin of the countries used
     assert trip.refuel_saving_eur is not None
-    assert service.get(trip.id) is trip
+    assert service.get(trip.id) == trip
     assert service.list(uid, 10, 0)[1] == 1
 
 
@@ -179,6 +179,29 @@ def test_long_trip_has_nights_and_lodging_line():
     trip = service.calculate_and_save(uid, request(title="Long one", lodging_entered_eur=D("120")))
     assert trip.nights >= 1 and trip.title == "Long one"
     assert any(line.kind == "lodging" and line.status == "user_entered" for line in trip.lines)
+
+
+def test_every_night_has_a_point_on_the_route_and_the_points_are_not_stored():
+    routing = fakes.FakeRouting(distance="1400.0", duration="1000.0")
+    service, vehicles = make_trip_service(geo=fakes.FakeGeo([L("LT", D("500")), L("PL", D("900"))]), routing=routing)
+    uid = uuid.uuid4()
+    add_vehicle(vehicles, uid)
+    trip = service.calculate_and_save(uid, request())
+    assert trip.nights >= 1
+    assert [s.night for s in trip.overnight_stops] == list(range(1, trip.nights + 1))
+    kms = [s.km_from_start for s in trip.overnight_stops]
+    assert kms == sorted(kms) and 0 < kms[0] and kms[-1] < D("1400")
+    for stop in trip.overnight_stops:  # between the start and the end of the route line
+        assert 52.23 <= stop.lat <= 54.69 and 21.01 <= stop.lon <= 25.28
+        assert stop.country in {"LT", "PL"}
+    assert service.get(trip.id).overnight_stops == []  # the history does not carry them
+
+
+def test_a_trip_without_nights_has_no_overnight_points():
+    service, vehicles = make_trip_service()
+    uid = uuid.uuid4()
+    add_vehicle(vehicles, uid)
+    assert service.calculate_and_save(uid, request()).overnight_stops == []
 
 
 def test_refuel_stops_add_time_to_the_trip():

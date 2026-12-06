@@ -86,6 +86,16 @@ data class RefuelStopDto(
     @SerialName("price_eur_l") val priceEurL: String,
 )
 
+/** A point of the real route where the daily driving limit is reached; only the answer of POST /trips has it. */
+@Serializable
+data class OvernightStopDto(
+    val night: Int,
+    @SerialName("km_from_start") val kmFromStart: String,
+    val lat: Double,
+    val lon: Double,
+    val country: String,
+)
+
 @Serializable
 data class TripDto(
     val id: String,
@@ -110,6 +120,7 @@ data class TripDto(
     @SerialName("created_at") val createdAt: String? = null,
     val lines: List<CostLineDto> = emptyList(),
     @SerialName("refuel_stops") val refuelStops: List<RefuelStopDto> = emptyList(),
+    @SerialName("overnight_stops") val overnightStops: List<OvernightStopDto> = emptyList(),
 )
 
 @Serializable

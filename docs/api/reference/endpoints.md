@@ -816,7 +816,8 @@ Example, status 200:
           "status": "user_entered"
         }
       ],
-      "refuel_stops": []
+      "refuel_stops": [],
+      "overnight_stops": []
     },
     {
       "id": "6a1d0a76-0929-4e21-8aab-57a495838da8",
@@ -866,7 +867,8 @@ Example, status 200:
           "liters": "14.5",
           "price_eur_l": "1.400"
         }
-      ]
+      ],
+      "overnight_stops": []
     }
   ],
   "total": 2,
@@ -1031,11 +1033,12 @@ Example, status 201:
       "liters": "14.5",
       "price_eur_l": "1.400"
     }
-  ]
+  ],
+  "overnight_stops": []
 }
 ```
 
-*Warsaw - Berlin with one night and the user's own price*
+*Warsaw - Berlin with one night, its point on the route and the user's own price*
 
 ```json
 {
@@ -1086,7 +1089,16 @@ Example, status 201:
       "status": "user_entered"
     }
   ],
-  "refuel_stops": []
+  "refuel_stops": [],
+  "overnight_stops": [
+    {
+      "night": 1,
+      "km_from_start": "340.5",
+      "lat": 52.33,
+      "lon": 15.55,
+      "country": "PL"
+    }
+  ]
 }
 ```
 
@@ -1200,7 +1212,8 @@ Example, status 200:
       "liters": "14.5",
       "price_eur_l": "1.400"
     }
-  ]
+  ],
+  "overnight_stops": []
 }
 ```
 
@@ -1322,7 +1335,8 @@ Example, status 200:
       "liters": "14.5",
       "price_eur_l": "1.400"
     }
-  ]
+  ],
+  "overnight_stops": []
 }
 ```
 

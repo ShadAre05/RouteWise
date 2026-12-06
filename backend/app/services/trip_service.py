@@ -3,10 +3,11 @@
 import logging
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from app.core.constants import DEFAULT_DAILY_LIMIT_H, START_FUEL_FRACTION
+from app.core.constants import DEFAULT_DAILY_LIMIT_H, MINUTES_PER_HOUR, START_FUEL_FRACTION
 from app.core.errors import NotFound, ValidationFailed
 from app.domain.models import CostLine, Trip, Vehicle
 from app.repositories.interfaces import (
@@ -18,10 +19,11 @@ from app.repositories.interfaces import (
 )
 from app.services import cost_calculator as calc
 from app.services.country_split import normalize_legs
+from app.services.overnight import overnight_stops
 from app.services.refuel_planner import plan_refuel
 from app.services.schedule import plan_schedule, season_for
 from app.services.stop_time import total_stop_minutes
-from app.services.travel_time import driving_minutes
+from app.services.travel_time import driving_minutes, leg_minutes
 
 log = logging.getLogger(__name__)
 
@@ -97,7 +99,9 @@ class TripService:
             )
 
         profiles = self._ref.speed_profiles(season_for(departed.date()))
-        minutes = driving_minutes(legs, {c: p for c, p in profiles.items() if c in countries}, route.duration_min)
+        country_profiles = {c: p for c, p in profiles.items() if c in countries}
+        minutes = driving_minutes(legs, country_profiles, route.duration_min)
+        minutes_per_leg = leg_minutes(legs, country_profiles, route.duration_min)
         if plan:  # the time on the road includes the refuel stops: 15 minutes by day, 5 at night
             minutes += total_stop_minutes(
                 plan.stops,
@@ -107,6 +111,9 @@ class TripService:
                 daily_limit_h=req.daily_limit_h,
             )
         schedule = plan_schedule(minutes, req.daily_limit_h, departed)
+        stops = overnight_stops(
+            route.coordinates, legs, minutes_per_leg, minutes, req.daily_limit_h * MINUTES_PER_HOUR, schedule.nights
+        )
 
         destination_country = legs[-1].country
         lines: list[CostLine] = [
@@ -152,7 +159,8 @@ class TripService:
             "trip calculated",
             extra={"trip_id": str(saved.id), "distance_km": str(saved.distance_km), "total_eur": str(saved.total_eur)},
         )
-        return saved
+        # The stops are not stored (the history never shows them): they belong to the answer of this calculation.
+        return replace(saved, overnight_stops=stops)
 
     def list(self, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[Trip], int]:
         return self._trips.list(user_id, limit, offset)

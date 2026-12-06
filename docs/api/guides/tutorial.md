@@ -88,7 +88,7 @@ How to read it:
 - `total_eur` is exactly the sum of the `amount_eur` of all `lines` (the database enforces this).
 - Each line has a `status`: `ok` (from the data), `eu_average` (no price for that country, the average of the
   others was used), `estimate` (typical value), `user_entered` (you gave it), `no_data` (unknown).
-- `nights` is the number of overnight stops that `daily_limit_h` forces; for them a `lodging` line is added.
+- `nights` is the number of overnight stops that `daily_limit_h` forces; for them a `lodging` line is added. `overnight_stops` lists, for every night, the point of the route where the daily limit is reached (`lat`, `lon`, `km_from_start`, `country`); it is returned only by `POST /trips`, the history returns an empty list.
   Pass `lodging_entered_eur` to replace the estimate with your own price per night.
 - `refuel_stops` is advice and is not part of the total. It appears when the vehicle has `tank_l` and the request
   has `start_fuel`.

@@ -319,7 +319,16 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("stop_dates$suffix"),
                     )
-                    Text("The city is estimated on the straight line to the destination.", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (stop.onRoad) {
+                            "The point where the daily limit is reached is on your route; this is the nearest city of the list " +
+                                "(about ${stop.awayKm} km from it)."
+                        } else {
+                            "The city is estimated on the straight line to the destination."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("stop_note$suffix"),
+                    )
                 }
                 OutlinedButton(
                     onClick = {

@@ -161,6 +161,21 @@ def test_trip_lifecycle(client, headers):
     assert client.delete(f"/api/v1/trips/{trip['id']}", headers=headers).status_code == 404
 
 
+def test_two_day_trip_returns_the_overnight_point_but_history_does_not(client, headers):
+    client.post(
+        "/api/v1/vehicles",
+        json={"name": "Car", "fuel_type": "petrol95", "consumption_l100": "7.0", "tank_l": "50"},
+        headers=headers,
+    )
+    created = client.post("/api/v1/trips", json={**TRIP_BODY, "daily_limit_h": "4"}, headers=headers).json()
+    assert created["nights"] == 1
+    (stop,) = created["overnight_stops"]
+    assert stop["night"] == 1 and 52.23 <= stop["lat"] <= 54.69 and 21.01 <= stop["lon"] <= 25.28
+    assert stop["country"] in {"LT", "PL"} and float(stop["km_from_start"]) > 0
+    assert client.get(f"/api/v1/trips/{created['id']}", headers=headers).json()["overnight_stops"] == []
+    assert client.get("/api/v1/trips", headers=headers).json()["items"][0]["overnight_stops"] == []
+
+
 @pytest.mark.parametrize(
     "change",
     [

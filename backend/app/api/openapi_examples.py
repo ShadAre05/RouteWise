@@ -87,6 +87,12 @@ TRIP_TWO_DAYS = {
         },
     ],
     "refuel_stops": [],
+    "overnight_stops": [],
+}
+# The answer of POST /trips carries the overnight points; the same trip read from the history does not.
+TRIP_TWO_DAYS_CREATED = {
+    **TRIP_TWO_DAYS,
+    "overnight_stops": [{"night": 1, "km_from_start": "340.5", "lat": 52.33, "lon": 15.55, "country": "PL"}],
 }
 TRIP_REQUEST = {
     "origin_label": "Vilnius",
@@ -234,7 +240,10 @@ RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Example]] = {
     ("delete_vehicle", "404"): one("Unknown vehicle or one of another user", error("not_found", "vehicle not found")),
     ("create_trip", "201"): named(
         typical=("Vilnius - Warsaw in one day with a refuel stop", TRIP_EXAMPLE),
-        two_days=("Warsaw - Berlin with one night and the user's own price", TRIP_TWO_DAYS),
+        two_days=(
+            "Warsaw - Berlin with one night, its point on the route and the user's own price",
+            TRIP_TWO_DAYS_CREATED,
+        ),
     ),
     ("create_trip", "401"): UNAUTHORIZED_TOKEN,
     ("create_trip", "422"): named(

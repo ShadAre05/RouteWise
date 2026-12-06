@@ -4,6 +4,14 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 `v1`, breaking changes need `v2`. The version of the specification is `info.version` in
 [`openapi.yaml`](openapi.yaml).
 
+## 1.1.0 - 2026-12-06
+Compatible change inside `v1`.
+
+**Trips:** the answer of `POST /trips` has a new field `overnight_stops`: for every night one point on the route line
+of the routing engine (`night`, `km_from_start`, `lat`, `lon`, `country`), where the daily driving limit is reached.
+The points are not stored, so `GET /trips` and `GET /trips/{trip_id}` return an empty list. Clients that do not know the
+field can ignore it.
+
 ## 1.0.0 - 2026-11-23
 First published version of the specification.
 

@@ -74,6 +74,18 @@ The single error format of the whole API.
 | `email` | string (email) | yes | Example: `"driver@example.com"`. |
 | `password` | string | yes | Min length 1; max length 128 Example: `"correct-horse-battery"`. |
 
+## OvernightStopOut
+
+Where the daily driving limit is reached after a night, on the route line of the routing engine.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `night` | integer | yes | Number of the night, starting at 1 (min 1.0) Example: `1`. |
+| `km_from_start` | string | yes | Kilometres from the start along the route Example: `"340.5"`. |
+| `lat` | number | yes | Min -90.0; max 90.0 Example: `52.33`. |
+| `lon` | number | yes | Min -180.0; max 180.0 Example: `15.55`. |
+| `country` | string | yes | ISO code of the country of the point Example: `"PL"`. |
+
 ## Point
 
 A WGS84 coordinate. Longitude comes first (GeoJSON order).
@@ -180,6 +192,7 @@ A saved calculation. Vehicle data is a snapshot, so old trips never change.
 | `created_at` | string (date-time), nullable | yes |  |
 | `lines` | array of [CostLineOut](data-models.md#costlineout) | yes |  |
 | `refuel_stops` | array of [RefuelStopOut](data-models.md#refuelstopout) | yes |  |
+| `overnight_stops` | array of [OvernightStopOut](data-models.md#overnightstopout) | yes | One point per night, in driving order. Calculated by POST /trips and returned only in its answer; the history (GET /trips, GET /trips/{id}) returns an empty list, because the points are not stored |
 
 ## TripPage
 
