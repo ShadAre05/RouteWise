@@ -39,7 +39,7 @@ class PhotonClient:
         places: list[Place] = []
         for feature in features:
             place = parse_place(feature)
-            if place and place not in places:
+            if place and all((place.name, place.country) != (p.name, p.country) for p in places):
                 places.append(place)
         return places[:limit]
 
@@ -122,7 +122,7 @@ class NominatimClient:
         places: list[Place] = []
         for entry in body if isinstance(body, list) else []:
             place = parse_nominatim(entry) if isinstance(entry, dict) else None
-            if place and place not in places:
+            if place and all((place.name, place.country) != (p.name, p.country) for p in places):
                 places.append(place)
         return places[:limit]
 

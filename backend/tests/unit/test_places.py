@@ -285,3 +285,9 @@ def test_nominatim_nearest_town_uses_town_village_or_nothing():
 def test_nominatim_failure_is_upstream_unavailable():
     with pytest.raises(UpstreamUnavailable):
         nominatim(lambda r: httpx.Response(503)).search("Kaunas", 3)
+
+
+def test_nominatim_search_keeps_one_place_per_name_even_when_osm_has_several_objects():
+    near = {**NOM_ADDRESS, "lon": "23.9160", "lat": "54.8974"}  # a second building object of the same address
+    found = nominatim(lambda r: httpx.Response(200, json=[NOM_ADDRESS, near])).search("Laisves 50", 5)
+    assert [p.name for p in found] == ["Laisvės alėja 50, Kaunas"]
