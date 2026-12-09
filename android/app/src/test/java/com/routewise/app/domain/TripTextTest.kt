@@ -38,6 +38,13 @@ class TripTextTest {
         assertFalse(TripText.isLateArrival(trip()))
     }
 
+    @Test fun lodgingEstimateNamesTheCityButRoadEstimateDoesNot() {
+        val lodging = CostLineDto("lodging", null, null, null, "120.00", "estimate")
+        val road = CostLineDto("road", "PL", "663.0", null, "37.13", "estimate")
+        assertEquals("Estimate · Prague", TripText.lineDetail(lodging, "Prague, Czechia"))
+        assertEquals("Estimate", TripText.lineDetail(road, "Prague, Czechia"))
+    }
+
     @Test fun fuelDetailShowsDistanceAndPrice() = assertEquals("150 km × 1.78 €/l", TripText.lineDetail(fuelLithuania, "Prague, Czechia"))
 
     @Test fun missingDataIsLabelledNotZero() {

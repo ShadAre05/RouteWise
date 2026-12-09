@@ -60,7 +60,7 @@ object Formatting {
         }
 
     fun variantName(variant: String): String = when (variant) {
-        "fastest" -> "Fastest"
+        "fastest" -> "Recommended"
         "shortest" -> "Shortest"
         "no_tolls" -> "No tolls"
         else -> variant

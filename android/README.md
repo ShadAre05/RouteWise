@@ -330,8 +330,13 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
 - **Alternatives:** the API returns one route per request. To compare three variants the app sends three requests,
   keeps the selected one in the history and deletes the others (`data/TripCalculator.kt`). If a deletion fails the
   user may see an extra entry in the history. "No tolls is not available" is shown when the server answers
-  `no_route` for that variant; if the server fails for another reason (for example the routing engine does not support
-  excluding toll roads, as the public OSRM demo server does not), the banner says it could not be calculated right now.
+  `no_route` for that variant; if the server fails for another reason (for example the routing engine is temporarily unreachable),
+  the banner says it could not be calculated right now. The production server runs its own OSRM, which excludes toll
+  roads; the public OSRM demo server does not support this and would always give the "could not be calculated" banner.
+- **Variant names and time:** the reference variant (`fastest` in the API: the fastest route according to the routing
+  engine) is shown as "Recommended". The travel time is calculated from the average speed of each country and season
+  (US-26), not taken from the engine, so a shorter route (for example "Shortest" or "No tolls") may show a shorter
+  time than the reference even though the engine rated it slower.
 - **Lodging line:** the API does not return the lodging class or the city of the stop, so the row says "Estimate ·
   <destination city>".
 - Demo mode produces approximate figures from straight-line distance. Real figures need the back-end with a routing

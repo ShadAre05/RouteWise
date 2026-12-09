@@ -19,6 +19,6 @@ class FormattingTest {
 
     @Test fun variantNames() {
         assertEquals("No tolls", Formatting.variantName("no_tolls"))
-        assertEquals("Fastest", Formatting.variantName("fastest"))
+        assertEquals("Recommended", Formatting.variantName("fastest"))
     }
 }

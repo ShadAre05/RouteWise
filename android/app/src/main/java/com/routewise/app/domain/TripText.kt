@@ -75,7 +75,8 @@ object TripText {
         "no_data" -> "No data for this country"
         "eu_average" -> "EU average used (no price)"
         "user_entered" -> "Entered by you"
-        "estimate" -> "Estimate · ${city(destinationLabel)}"
+        // The city belongs only to lodging (the price is for the destination); a road charge estimate has no city.
+        "estimate" -> if (line.kind == "lodging") "Estimate · ${city(destinationLabel)}" else "Estimate"
         else -> when (line.kind) {
             "fuel" -> {
                 val km = line.distanceKm?.toBigDecimalOrNull()?.setScale(0, RoundingMode.HALF_UP)?.toPlainString()

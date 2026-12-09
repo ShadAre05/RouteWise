@@ -104,7 +104,7 @@ private fun VariantChips(current: Calculation, disabled: Boolean, onSelect: (Str
                         Text(Formatting.variantName(summary.variant))
                         Text(Formatting.eur(summary.totalEur.toPlainString()), style = MaterialTheme.typography.bodySmall)
                         if (summary.variant == Calculation.FASTEST) {
-                            Text("fastest = reference", style = MaterialTheme.typography.bodySmall)
+                            Text("reference", style = MaterialTheme.typography.bodySmall)
                         } else if (deltaEur != null && deltaMin != null) {
                             Text("${Formatting.signedAmount(deltaEur)} · ${Formatting.signedMinutes(deltaMin)}", style = MaterialTheme.typography.bodySmall)
                         }

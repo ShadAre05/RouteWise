@@ -66,7 +66,7 @@ Pure business rules (no I/O, easy to test): `services/cost_calculator.py`, `sche
 | `DATABASE_URL` | SQLAlchemy URL, role `rw_app` | required |
 | `JWT_SECRET` | HMAC secret, at least 32 characters | required |
 | `OSRM_BASE_URL` | routing engine | `http://localhost:5000` |
-| `OSRM_TIMEOUT_SECONDS` | timeout of one routing request | `10` |
+| `OSRM_TIMEOUT_SECONDS` | timeout of one routing request (`docker-compose.yml` passes `30`: the first long route after a restart of the own OSRM reads the map from disk, about 7 s on the 4 GB server) | `10` |
 | `ACCESS_TOKEN_TTL_MINUTES` / `REFRESH_TOKEN_TTL_DAYS` | token lifetimes | `15` / `30` |
 | `LOG_LEVEL` | `DEBUG` … `ERROR` | `INFO` |
 | `CORS_ORIGINS` | JSON list of allowed origins | none |
@@ -86,7 +86,7 @@ Open `http://localhost:8000/docs`. For a demo add `SEED_FLAG=--test-data` to `.e
 
 The `db-init` container creates the roles, applies `database/db/migrations` and loads `database/db/seed` on every start (all idempotent).
 
-**Routing engine.** The trip calculation needs OSRM with map data. The optional compose profile starts it: download an extract of your region (for example from download.geofabrik.de), prepare it once with `osrm-extract`, `osrm-partition` and `osrm-customize` into `./osrm-data/region.osrm`, then `docker compose --profile routing up -d`. All other endpoints work without it; `POST /trips` answers `502 upstream_unavailable` while the engine is not reachable. For a quick look without map data set `OSRM_BASE_URL=https://router.project-osrm.org` in `.env` (the public demo server of the OSRM project: not for production, and its support for alternative routes and toll exclusion is not guaranteed) and run `docker compose up -d`.
+**Routing engine.** The trip calculation needs OSRM with map data. The optional compose profile starts it: download an extract of your region (for example from download.geofabrik.de), prepare it once with `osrm-extract`, `osrm-partition` and `osrm-customize` into `./osrm-data/region.osrm`, then `docker compose --profile routing up -d` (set `OSRM_BASE_URL=http://osrm:5000`; the OSRM image must be the version that prepared the data, `v5.27.1` by default). `deploy/osrm/prepare.sh` does the whole preparation for the eight countries of the project and prints the memory and size of every step; `deploy/osrm/warmup.sh` reads the map into the cache after a start. All other endpoints work without it; `POST /trips` answers `502 upstream_unavailable` while the engine is not reachable. For a quick look without map data set `OSRM_BASE_URL=https://router.project-osrm.org` in `.env` (the public demo server of the OSRM project: not for production, and its support for alternative routes and toll exclusion is not guaranteed) and run `docker compose up -d`.
 
 ### Locally (development)
 ```bash
@@ -140,6 +140,7 @@ Errors always look like `{"error": {"code": "not_found", "message": "...", "deta
 
 ## Known limitations (stated openly)
 - The routing engine is a separate service that needs map data; a hosted instance is not part of this repository.
+- `no_tolls` excludes the roads that OpenStreetMap tags as toll roads (`exclude=toll` of OSRM). How completely a country is tagged is not checked for every country; in countries that charge by vignette the variant may differ little from the fastest one.
 - Vignettes are charged once for every country the route enters (except with `no_tolls`); per-kilometre tolls use the kilometres on charged roads reported by OSRM and are shared between the countries that have a per-km tariff. The city of an overnight stop is not determined; lodging is priced in the destination country. For every night the answer of `POST /trips` carries a point on the route line (`overnight_stops`: where the daily driving limit is reached, calculated from the route geometry of OSRM and the speed of each country; `backend/app/services/overnight.py`). The points are not stored, so the history returns an empty list.
 - Fuel prices come from the EC Weekly Oil Bulletin ("Prices with taxes" workbook) through `python -m app.importers.run` (see [Fuel price import](#fuel-price-import)). It finds the file link on the bulletin page itself and can be started by hand or by the cron file `deploy/routewise.cron` of the production setup (daily; a bulletin that is already stored is ignored). Without an import the prices come from the SQL seed and test-data files (`seed.sh --test-data` loads a 12-week synthetic history).
 - Administration of reference data (tariffs, lodging, speed profiles) is done in the database with the `rw_admin_user` role; there is no admin HTTP endpoint yet.

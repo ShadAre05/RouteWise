@@ -51,7 +51,7 @@ after the first start, remove the old database volume first: `docker compose dow
 |---|---|
 | Database | `database/README.md`: tables, roles, 97 tests; the stack above creates it from the migrations |
 | Back-end API | `http://localhost:8000/docs`: `POST /api/v1/auth/register`, copy `access_token` from **your** response into **Authorize**, then try the endpoints. Public data (`/countries`, `/fuel-prices`) needs no token. Details: `backend/README.md` |
-| Trip calculation | needs a routing engine (OSRM). For a quick look put `OSRM_BASE_URL=https://router.project-osrm.org` into `.env` (public demo server, not for production) and run `docker compose up -d`; the self-hosted OSRM with map data is part of the deployment stage (`backend/README.md`, "Routing engine") |
+| Trip calculation | needs a routing engine (OSRM). For a quick look put `OSRM_BASE_URL=https://router.project-osrm.org` into `.env` (public demo server, not for production) and run `docker compose up -d`; the self-hosted OSRM with map data is described in `backend/README.md`, "Routing engine" |
 | Real fuel prices | `docker compose --profile import run --rm fuel-import` downloads the EC Weekly Oil Bulletin and stores the prices (`backend/README.md`, "Fuel price import") |
 | API documentation | `docs/api/README.md` (guides, reference, `openapi.yaml`); a mock server needs no database |
 | Containerization | `docs/containerization.md`: a table "what is claimed, where it is, how to check it"; live API documentation: `https://2-31-252-56.sslip.io/docs` |
@@ -59,8 +59,9 @@ after the first start, remove the old database volume first: `docker compose dow
 
 ## Status
 The database, the back-end, the Android client and the containerized deployment are implemented and tested. A production
-instance runs on a Hetzner server behind HTTPS (`docs/deployment.md`, `docs/containerization.md`). Not done yet: an own
-routing engine (production uses the public OSRM demo server until then) and automatic deployment after a push.
+instance runs on a Hetzner server behind HTTPS (`docs/deployment.md`, `docs/containerization.md`). The production server
+uses its own OSRM with the map data of eight countries (LT, LV, EE, PL, CZ, SK, DE, DK). Not done yet: automatic
+deployment after a push and address search (places are chosen from a built-in list of 45 cities).
 
 ## Security note
 No keys or passwords are stored in this repository. Credentials are read from environment variables (see `.env.example`, `backend/.env.example`, `database/.env.example`).

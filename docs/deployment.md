@@ -45,7 +45,8 @@ chmod 600 .env
 ```
 Then add these lines to `.env` (replace the address with the one of your server):
 ```
-OSRM_BASE_URL=https://router.project-osrm.org
+OSRM_BASE_URL=http://osrm:5000
+OSRM_IMAGE=ghcr.io/project-osrm/osrm-backend:v5.27.1
 SITE_ADDRESS=2-31-252-56.sslip.io
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
 ```
@@ -77,13 +78,20 @@ The trip calculation needs OSRM with map data. Two ways:
 
 - **Public demo server** (`OSRM_BASE_URL=https://router.project-osrm.org`): works without preparation, but it is shared,
   has no availability promise, and is not meant for production use.
-- **Own OSRM** (compose profile `routing`): prepare the map data once, see "Routing engine" in
-  [`backend/README.md`](../backend/README.md). The preparation (`osrm-extract`) needs much more memory than the
-  running service; do it on a temporary larger machine and copy `osrm-data/` to the server.
+- **Own OSRM** (compose profile `routing`, used in production): prepare the map data once, see "Routing engine" in
+  [`backend/README.md`](../backend/README.md). The preparation needs much more memory than the running service, so it
+  is done on a temporary larger machine and the result is copied to the server. Measured for the eight countries
+  (LT, LV, EE, PL, CZ, SK, DE, DK; 155 million edges): peak memory 14.6 GB at `osrm-partition`, 10.5 GB at
+  `osrm-customize`, 14 GB of prepared files, about two hours including the downloads, on a 32 GB machine (Hetzner
+  CCX33, deleted afterwards). The running service uses `--mmap on` and fits the 4 GB server (about 1.6 GB of cache after
+  the first requests, swap unused). With a cold cache the first long route takes about 7 s, later ones under 0.1 s;
+  `deploy/osrm/warmup.sh` warms the cache after a start.
+  Steps: `bash deploy/osrm/prepare.sh` on the temporary machine, copy `osrm-data/region.osrm*` to `~/RouteWise/osrm-data/`
+  (for example with `rsync`), then `docker compose --profile routing up -d` and `bash deploy/osrm/warmup.sh`.
 
 ## 5. Updates
 ```bash
-cd ~/RouteWise && git pull && docker compose up -d --build
+cd ~/RouteWise && git pull && docker compose --profile routing up -d --build
 ```
 The database setup (`db-init`) is idempotent and runs on every start, so new migrations are applied automatically.
 `docker compose logs -f api` shows the JSON log lines (every line has the `request_id` that the API returns).
