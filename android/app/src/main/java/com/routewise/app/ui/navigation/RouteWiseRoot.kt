@@ -188,7 +188,9 @@ private fun MainApp(container: AppContainer) {
                     ) {
                         composable(Routes.PLAN) {
                             val vm: PlanViewModel = viewModel(factory = factoryOf {
-                                PlanViewModel(container.vehicles, container.calculator, container.errors, container.currentCalculation)
+                                PlanViewModel(
+                                    container.vehicles, container.calculator, container.errors, container.currentCalculation, container.places,
+                                )
                             })
                             PlanScreen(vm, onCalculated = { nav.navigate(Routes.BUDGET) }, onAddCar = { switchTab(nav, Routes.VEHICLES) })
                         }

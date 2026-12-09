@@ -11,6 +11,10 @@ import com.routewise.app.data.api.VehicleDto
 import com.routewise.app.data.api.VehicleRequest
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
+import com.routewise.app.domain.Place
+import com.routewise.app.domain.PlaceCatalog
+import com.routewise.app.domain.PlaceSearch
+import kotlinx.coroutines.CancellationException
 
 class AuthRepository(private val api: RouteWiseApi, private val session: Session) {
     suspend fun register(email: String, password: String) {
@@ -60,6 +64,24 @@ class VehicleRepository(private val api: RouteWiseApi) {
     suspend fun setDefault(id: String): VehicleDto = api.updateVehicle(id, VehicleRequest(isDefault = true))
 
     suspend fun delete(id: String) = api.deleteVehicle(id)
+}
+
+/**
+ * Place search through the server (cities, addresses, any town of the eight countries). Without an answer of the
+ * server (offline, rate limit, geocoder down) or when it finds nothing, the built-in list of cities is used, so the
+ * search never stops working; the list also knows a few places outside the area, to explain the rule.
+ */
+class PlaceRepository(private val api: RouteWiseApi) : PlaceSearch {
+    override suspend fun search(query: String): List<Place> {
+        val found = try {
+            api.searchPlaces(query.trim()).map { Place(it.name, it.country, it.lon, it.lat) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiException) {
+            emptyList()
+        }
+        return found.ifEmpty { PlaceCatalog.search(query) }
+    }
 }
 
 class TripRepository(private val api: RouteWiseApi, private val cache: TripCache = InMemoryTripCache()) {

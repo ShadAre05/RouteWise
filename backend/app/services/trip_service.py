@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from app.core.constants import DEFAULT_DAILY_LIMIT_H, MINUTES_PER_HOUR, START_FUEL_FRACTION
 from app.core.errors import NotFound, ValidationFailed
-from app.domain.models import CostLine, Trip, Vehicle
+from app.domain.models import CostLine, OvernightStop, Trip, Vehicle
 from app.repositories.interfaces import (
     GeoRepository,
     ReferenceRepository,
@@ -20,6 +20,7 @@ from app.repositories.interfaces import (
 from app.services import cost_calculator as calc
 from app.services.country_split import normalize_legs
 from app.services.overnight import overnight_stops
+from app.services.place_service import PlaceService
 from app.services.refuel_planner import plan_refuel
 from app.services.schedule import plan_schedule, season_for
 from app.services.stop_time import total_stop_minutes
@@ -62,6 +63,7 @@ class TripService:
         geo: GeoRepository,
         routing: RoutingClient,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        places: PlaceService | None = None,
     ) -> None:
         self._trips, self._vehicles, self._ref, self._geo, self._routing, self._clock = (
             trips,
@@ -71,6 +73,7 @@ class TripService:
             routing,
             clock,
         )
+        self._places = places
 
     def calculate_and_save(self, user_id: uuid.UUID, req: TripRequest) -> Trip:
         vehicle = self._pick_vehicle(user_id, req.vehicle_id)
@@ -160,7 +163,13 @@ class TripService:
             extra={"trip_id": str(saved.id), "distance_km": str(saved.distance_km), "total_eur": str(saved.total_eur)},
         )
         # The stops are not stored (the history never shows them): they belong to the answer of this calculation.
-        return replace(saved, overnight_stops=stops)
+        return replace(saved, overnight_stops=self._with_towns(stops))
+
+    def _with_towns(self, stops: list[OvernightStop]) -> list[OvernightStop]:
+        """Adds the name of the nearest town to every stop; a stop without an answer keeps city=None."""
+        if not self._places:
+            return stops
+        return [replace(stop, city=self._places.town_at(stop.lon, stop.lat)) for stop in stops]
 
     def list(self, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[Trip], int]:
         return self._trips.list(user_id, limit, offset)

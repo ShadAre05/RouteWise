@@ -354,7 +354,9 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                         modifier = Modifier.testTag("stop_dates$suffix"),
                     )
                     Text(
-                        if (stop.onRoad) {
+                        if (stop.named) {
+                            "The point where the daily limit is reached is on your route; this is the nearest town on the map."
+                        } else if (stop.onRoad) {
                             "The point where the daily limit is reached is on your route; this is the nearest city of the list " +
                                 "(about ${stop.awayKm} km from it)."
                         } else {

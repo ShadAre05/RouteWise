@@ -85,6 +85,19 @@ Where the daily driving limit is reached after a night, on the route line of the
 | `lat` | number | yes | Min -90.0; max 90.0 Example: `52.33`. |
 | `lon` | number | yes | Min -180.0; max 180.0 Example: `15.55`. |
 | `country` | string | yes | ISO code of the country of the point Example: `"PL"`. |
+| `city` | string, nullable | no | Name of the nearest town from the geocoder, for the hotel search; null when it could not be found Example: `"Poznan"`. |
+
+## PlaceOut
+
+A place found by the search, inside one of the eight supported countries.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | yes | Display name; an address or a district includes the city Example: `"Laisves al. 50, Kaunas"`. |
+| `country` | string | yes | ISO code of the country Example: `"LT"`. |
+| `lon` | number | yes | Min -180.0; max 180.0 Example: `23.9`. |
+| `lat` | number | yes | Min -90.0; max 90.0 Example: `54.9`. |
+| `kind` | one of `city`, `address`, `other` | yes | What was found Example: `"address"`. |
 
 ## Point
 

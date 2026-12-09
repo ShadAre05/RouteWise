@@ -1,6 +1,7 @@
 """End-to-end tests against a real PostgreSQL + PostGIS database prepared by database/scripts (migrations + seeds).
 Run with INTEGRATION_DATABASE_URL pointing at the application role; skipped when it is not set.
-Only the external routing engine is replaced (an HTTP mock in OSRM format); everything else is real."""
+Only the external services are replaced (the routing engine and the geocoder: HTTP mocks in their formats); everything
+else is real."""
 
 import os
 import uuid
@@ -8,9 +9,11 @@ import uuid
 import httpx
 import pytest
 
+from app.clients.geocoder import PhotonClient
 from app.clients.osrm import OsrmClient
 from app.core.config import Settings
 from app.main import create_app
+from app.services.place_service import PlaceService
 from tests.contract import ContractClient
 
 URL = os.environ.get("INTEGRATION_DATABASE_URL")
@@ -44,12 +47,26 @@ def fake_osrm(request: httpx.Request) -> httpx.Response:
     )
 
 
+def fake_photon(request: httpx.Request) -> httpx.Response:
+    """Stands for the geocoder: every search and every reverse search finds the same town."""
+    town = {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [23.17, 53.13]},
+        "properties": {"name": "Bialystok", "type": "city", "countrycode": "PL"},
+    }
+    return httpx.Response(200, json={"type": "FeatureCollection", "features": [town]})
+
+
 @pytest.fixture(scope="module")
 def client():
     settings = Settings(database_url=URL, jwt_secret="integration-secret-integration-secret-01")
     app = create_app(settings)
     with ContractClient(app) as c:
         app.state.routing = OsrmClient("http://osrm.test", 1.0, httpx.Client(transport=httpx.MockTransport(fake_osrm)))
+        photon = PhotonClient(
+            "http://photon.test", 1.0, "test", httpx.Client(transport=httpx.MockTransport(fake_photon))
+        )
+        app.state.places = PlaceService(photon)
         yield c
 
 
@@ -170,6 +187,7 @@ def test_two_day_trip_returns_an_overnight_point_on_the_route_line(client):
     for stop in body["overnight_stops"]:  # the route of the OSRM mock runs from Vilnius to Warsaw
         assert 52.2 <= stop["lat"] <= 54.9 and 21.0 <= stop["lon"] <= 25.3
         assert stop["country"] in {"LT", "PL"} and 0 < float(stop["km_from_start"]) < 460
+        assert stop["city"] == "Bialystok"  # named by the (mocked) geocoder
     assert client.get(f"/api/v1/trips/{body['id']}", headers=user["headers"]).json()["overnight_stops"] == []
 
 
@@ -208,3 +226,11 @@ def test_routing_engine_failure_is_a_clean_502(client):
     finally:
         client.app.state.routing = working
     assert r.status_code == 502 and r.json()["error"]["code"] == "upstream_unavailable"
+
+
+def test_place_search_needs_a_token_and_returns_places_of_the_supported_countries(client):
+    assert client.get("/api/v1/places/search", params={"q": "bialystok"}).status_code == 401
+    user = register(client)
+    found = client.get("/api/v1/places/search", params={"q": "bialystok"}, headers=user["headers"])
+    assert found.status_code == 200, found.text
+    assert found.json() == [{"name": "Bialystok", "country": "PL", "lon": 23.17, "lat": 53.13, "kind": "city"}]

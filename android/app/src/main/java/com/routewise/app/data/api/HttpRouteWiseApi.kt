@@ -3,6 +3,7 @@ package com.routewise.app.data.api
 import com.routewise.app.core.Logger
 import com.routewise.app.data.session.Session
 import java.io.IOException
+import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -76,6 +77,11 @@ class HttpRouteWiseApi(
     override suspend fun deleteVehicle(id: String) {
         call("DELETE", "vehicles/$id", null, true)
     }
+
+    // ---- places ---------------------------------------------------------------------------------------------
+
+    override suspend fun searchPlaces(query: String, limit: Int): List<PlaceDto> =
+        decode(call("GET", "places/search?q=${URLEncoder.encode(query, "UTF-8")}&limit=$limit", null, true))
 
     // ---- trips ----------------------------------------------------------------------------------------------
 

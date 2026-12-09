@@ -38,6 +38,12 @@ class TripTextTest {
         assertFalse(TripText.isLateArrival(trip()))
     }
 
+    @Test fun routeTitleOfAnAddressUsesTheCityNotTheStreet() {
+        val address = trip().copy(originLabel = "Laisves al. 50, Kaunas, Lithuania", destinationLabel = "Zirmunai, Vilnius, Lithuania")
+        assertEquals("Kaunas → Vilnius", TripText.routeTitle(address))
+        assertEquals("Vilnius → Prague", TripText.routeTitle(trip().copy(originLabel = "Vilnius")))
+    }
+
     @Test fun lodgingEstimateNamesTheCityButRoadEstimateDoesNot() {
         val lodging = CostLineDto("lodging", null, null, null, "120.00", "estimate")
         val road = CostLineDto("road", "PL", "663.0", null, "37.13", "estimate")

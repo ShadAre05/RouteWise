@@ -94,6 +94,18 @@ data class OvernightStopDto(
     val lat: Double,
     val lon: Double,
     val country: String,
+    /** Nearest town found by the server's geocoder; null when it could not name one. */
+    val city: String? = null,
+)
+
+/** A result of the place search (`GET /places/search`): a city, an address or another place. */
+@Serializable
+data class PlaceDto(
+    val name: String,
+    val country: String,
+    val lon: Double,
+    val lat: Double,
+    val kind: String = "city",
 )
 
 @Serializable

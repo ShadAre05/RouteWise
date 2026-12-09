@@ -25,7 +25,7 @@ info:
     url: https://github.com/ShadAre05/RouteWise
   license:
     name: See the repository
-  version: 1.1.0
+  version: 1.2.0
 servers:
 - url: /
   description: The server that shows this page
@@ -862,6 +862,7 @@ paths:
                       lat: 52.33
                       lon: 15.55
                       country: PL
+                      city: Zielona Gora
         '401':
           content:
             application/json:
@@ -909,7 +910,7 @@ paths:
                       message: routing engine is not available
                       details: null
                       request_id: fb956027107b4a219803813b9a854540
-          description: The routing engine is not reachable
+          description: The routing engine or the geocoder is not reachable
     get:
       tags:
       - trips
@@ -1200,6 +1201,117 @@ paths:
                       details: null
                       request_id: fb956027107b4a219803813b9a854540
           description: The resource does not exist or belongs to another user
+        '422':
+          description: Invalid input (`details` lists the fields) or no route between the points
+          content:
+            application/json:
+              schema: *id002
+              example:
+                error:
+                  code: validation_failed
+                  message: request validation failed
+                  details: null
+                  request_id: fb956027107b4a219803813b9a854540
+  /api/v1/places/search:
+    get:
+      tags:
+      - places
+      summary: Search a city or an address (US-05, US-06)
+      description: |
+        Finds cities, addresses and other places by text, only in the eight supported countries. The data comes from
+        OpenStreetMap through the Photon geocoder. Answers are cached for 24 hours and the number of searches is limited
+        (a user may send about one per second, the service about one per second in total): 429 `rate_limited` when the
+        limit is used up, 502 `upstream_unavailable` when the geocoder does not answer. The app then falls back to its
+        built-in list of cities.
+      operationId: search_places
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 100
+          description: Text typed by the user, at least 3 characters
+          title: Q
+        description: Text typed by the user, at least 3 characters
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10
+          minimum: 1
+          default: 5
+          title: Limit
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlaceOut'
+                title: Response Search Places
+              examples:
+                default:
+                  summary: Two places for the text "kaunas"
+                  value:
+                  - name: Kaunas
+                    country: LT
+                    lon: 23.9036
+                    lat: 54.8985
+                    kind: city
+                  - name: Laisves al. 50, Kaunas
+                    country: LT
+                    lon: 23.9057
+                    lat: 54.8996
+                    kind: address
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: unauthorized
+                  message: missing bearer token
+                  details: null
+                  request_id: fb956027107b4a219803813b9a854540
+          description: Missing, malformed or expired access token, or wrong login credentials
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  summary: Too many searches
+                  value:
+                    error:
+                      code: rate_limited
+                      message: too many place searches, wait a moment
+                      details: null
+                      request_id: fb956027107b4a219803813b9a854540
+          description: 'Too many requests: the limit of the place search is used up, try again in a moment'
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  summary: The geocoder does not answer
+                  value:
+                    error:
+                      code: upstream_unavailable
+                      message: geocoder is not available
+                      details: null
+                      request_id: fb956027107b4a219803813b9a854540
+          description: The routing engine or the geocoder is not reachable
         '422':
           description: Invalid input (`details` lists the fields) or no route between the points
           content:
@@ -1683,6 +1795,15 @@ components:
           description: ISO code of the country of the point
           examples:
           - PL
+        city:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City
+          description: Name of the nearest town from the geocoder, for the hotel search; null when it could not
+            be found
+          examples:
+          - Poznan
       type: object
       required:
       - night
@@ -1692,6 +1813,53 @@ components:
       - country
       title: OvernightStopOut
       description: Where the daily driving limit is reached after a night, on the route line of the routing engine.
+    PlaceOut:
+      properties:
+        name:
+          type: string
+          title: Name
+          description: Display name; an address or a district includes the city
+          examples:
+          - Laisves al. 50, Kaunas
+        country:
+          type: string
+          title: Country
+          description: ISO code of the country
+          examples:
+          - LT
+        lon:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Lon
+          examples:
+          - 23.9
+        lat:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Lat
+          examples:
+          - 54.9
+        kind:
+          type: string
+          enum:
+          - city
+          - address
+          - other
+          title: Kind
+          description: What was found
+          examples:
+          - address
+      type: object
+      required:
+      - name
+      - country
+      - lon
+      - lat
+      - kind
+      title: PlaceOut
+      description: A place found by the search, inside one of the eight supported countries.
     Point:
       properties:
         lon:
@@ -2367,5 +2535,7 @@ tags:
   description: The user's vehicles (consumption, tank, default).
 - name: trips
   description: Cost calculation and the history of saved trips.
+- name: places
+  description: Search of cities and addresses (geocoder, cached and rate limited).
 - name: reference data
   description: 'Public data: countries, fuel prices, speed profiles, lodging rates.'

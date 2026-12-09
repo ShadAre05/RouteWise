@@ -166,7 +166,7 @@ private fun PlaceInput(
     Box(Modifier.fillMaxWidth().onSizeChanged { fieldWidthPx = it.width }) {
         FormField(
             field.query, onQuery, label, field.error, tag = tag,
-            placeholder = if (tag == "origin") "Search a city" else "Search a city (at least 3 characters)",
+            placeholder = if (tag == "origin") "Search a city or an address" else "Search a city or an address (at least 3 characters)",
         )
         val options = if (field.selected == null) field.suggestions.take(5) else emptyList()
         if (options.isNotEmpty()) {

@@ -48,3 +48,10 @@ class UpstreamUnavailable(AppError):
 class NoRouteFound(AppError):
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "no_route"
+
+
+class RateLimited(AppError):
+    """Too many requests: the user's own limit or the shared budget of the place search is used up."""
+
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
+    code = "rate_limited"

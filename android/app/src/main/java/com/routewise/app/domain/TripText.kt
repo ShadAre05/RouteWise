@@ -16,7 +16,18 @@ import java.util.Locale
 object TripText {
     private val arrivalFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH)
 
-    private fun city(label: String) = label.substringBefore(",").trim()
+    /**
+     * The city of a label such as "Prague, Czechia" or "Laisves al. 50, Kaunas, Lithuania": the part before the
+     * country, and for an address the one after the street.
+     */
+    private fun city(label: String): String {
+        val parts = label.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        return when {
+            parts.size >= 2 -> parts[parts.size - 2]
+            parts.size == 1 -> parts[0]
+            else -> label.trim()
+        }
+    }
 
     /** "Vilnius → Prague" from the stored labels. */
     fun routeTitle(trip: TripDto): String = "${city(trip.originLabel)} → ${city(trip.destinationLabel)}"

@@ -56,6 +56,21 @@ class HttpRouteWiseApiTest {
         assertEquals("Bearer old-access", server.takeRequest().getHeader("Authorization"))
     }
 
+    @Test fun placeSearchEncodesTheTextSendsTheTokenAndParsesThePlaces() = runBlocking {
+        server.enqueue(MockResponse().setBody("""[{"name":"Laisves al. 50, Kaunas","country":"LT","lon":23.9,"lat":54.9,"kind":"address"}]"""))
+        val found = api.searchPlaces("Laisvės al. 50", 3)
+        assertEquals("Laisves al. 50, Kaunas", found.single().name)
+        assertEquals("address", found.single().kind)
+        val request = server.takeRequest()
+        assertEquals("Bearer old-access", request.getHeader("Authorization"))
+        assertEquals("/api/v1/places/search?q=Laisv%C4%97s+al.+50&limit=3", request.path)
+    }
+
+    @Test fun rateLimitedPlaceSearchIsAnApiException() {
+        server.enqueue(MockResponse().setResponseCode(429).setBody(error("rate_limited")))
+        assertEquals(ApiErrorKind.UNKNOWN, kindOfFailure { api.searchPlaces("kaunas") })
+    }
+
     @Test fun loginSendsNoAuthorizationHeader() = runBlocking {
         server.enqueue(MockResponse().setBody(tokenJson))
         api.login("a@b.co", "password-1234")

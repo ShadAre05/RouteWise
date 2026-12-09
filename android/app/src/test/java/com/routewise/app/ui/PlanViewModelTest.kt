@@ -9,7 +9,9 @@ import com.routewise.app.data.VehicleRepository
 import com.routewise.app.data.api.FakeRouteWiseApi
 import com.routewise.app.data.session.InMemoryTokenStore
 import com.routewise.app.data.session.Session
+import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
+import com.routewise.app.domain.PlaceSearch
 import com.routewise.app.ui.plan.PlanViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,9 +66,71 @@ class PlanViewModelTest {
 
     @Test fun searchNeedsThreeCharactersAndReportsUnknownPlaces() = runTest {
         vm.onOriginQuery("Vi")
+        advanceUntilIdle()
         assertTrue(vm.state.value.origin.suggestions.isEmpty())
+        assertNull(vm.state.value.origin.error)
         vm.onOriginQuery("Zzzz")
+        assertNull(vm.state.value.origin.error) // not before the search has answered
+        advanceUntilIdle()
         assertEquals(Messages.noPlaces("Zzzz"), vm.state.value.origin.error)
+    }
+
+    private val kaunasAddress = Place("Laisves al. 50, Kaunas", "LT", 23.9057, 54.8996)
+
+    private fun searching(block: suspend (String) -> List<Place>) = object : PlaceSearch {
+        override suspend fun search(query: String): List<Place> = block(query)
+    }
+
+    private fun viewModelWith(search: PlaceSearch): PlanViewModel {
+        val api = FakeRouteWiseApi(Session(InMemoryTokenStore()), latencyMs = 0)
+        return PlanViewModel(VehicleRepository(api), TripCalculator(api, SilentLogger), ErrorHandler(SilentLogger), MutableStateFlow(null), search)
+    }
+
+    @Test fun listOfTheBuiltInCitiesIsShownAtOnceAndTheServerAnswerReplacesIt() = runTest {
+        val searched = mutableListOf<String>()
+        val model = viewModelWith(
+            searching { query ->
+                searched += query
+                listOf(kaunasAddress)
+            },
+        )
+        model.onOriginQuery("Kaunas")
+        assertEquals(listOf("Kaunas"), model.state.value.origin.suggestions.map { it.name }) // the built-in list, no waiting
+        advanceUntilIdle()
+        assertEquals(listOf(kaunasAddress), model.state.value.origin.suggestions)
+        assertEquals(listOf("Kaunas"), searched)
+        model.pickOrigin(model.state.value.origin.suggestions.single())
+        assertEquals(kaunasAddress, model.state.value.origin.selected)
+    }
+
+    @Test fun onlyTheLastTextIsSearchedAfterAPauseInTyping() = runTest {
+        val searched = mutableListOf<String>()
+        val model = viewModelWith(
+            searching { query ->
+                searched += query
+                emptyList()
+            },
+        )
+        listOf("Kau", "Kaun", "Kauna").forEach { model.onOriginQuery(it) }
+        advanceUntilIdle()
+        assertEquals(listOf("Kauna"), searched)
+    }
+
+    @Test fun aLateAnswerIsDroppedWhenAPlaceWasPickedInTheMeantime() = runTest {
+        val model = viewModelWith(searching { listOf(kaunasAddress) })
+        model.onDestinationQuery("Kaunas")
+        model.pickDestination(place("Vilnius"))
+        advanceUntilIdle()
+        assertEquals(place("Vilnius"), model.state.value.destination.selected)
+        assertTrue(model.state.value.destination.suggestions.isEmpty())
+    }
+
+    @Test fun aFailingSearchKeepsTheBuiltInSuggestions() = runTest {
+        val model = viewModelWith(searching { throw IllegalStateException("boom") })
+        model.onOriginQuery("Kaunas")
+        advanceUntilIdle()
+        assertEquals(listOf("Kaunas"), model.state.value.origin.suggestions.map { it.name })
+        assertNull(model.state.value.origin.error)
     }
 
     @Test fun dailyLimitStopsAtFourAndTenHours() = runTest {

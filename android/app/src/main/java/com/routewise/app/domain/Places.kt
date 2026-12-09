@@ -5,9 +5,14 @@ data class Place(val name: String, val countryCode: String, val lon: Double, val
     val label: String get() = "$name, ${Formatting.countryName(countryCode)}"
 }
 
+/** Finds places by the text typed by the user. The server search and the built-in list both implement it. */
+interface PlaceSearch {
+    suspend fun search(query: String): List<Place>
+}
+
 /**
- * Built-in list of cities of the eight supported countries. It replaces the map and address search of the UX
- * specification (SCR-03): a point is chosen by typing at least three characters of a city name.
+ * Built-in list of cities of the eight supported countries. It is the fallback of the place search of the server
+ * (SCR-03): when the server cannot be reached, a point is chosen by typing at least three characters of a city name.
  */
 object PlaceCatalog {
     val all: List<Place> = listOf(
@@ -65,6 +70,11 @@ object PlaceCatalog {
         Place("Vienna", "AT", 16.3738, 48.2082),
         Place("Paris", "FR", 2.3522, 48.8566),
     )
+
+    /** The search that works without a server: the built-in list. */
+    val localSearch: PlaceSearch = object : PlaceSearch {
+        override suspend fun search(query: String): List<Place> = this@PlaceCatalog.search(query)
+    }
 
     fun isSupported(place: Place): Boolean = all.any { it.countryCode == place.countryCode }
 

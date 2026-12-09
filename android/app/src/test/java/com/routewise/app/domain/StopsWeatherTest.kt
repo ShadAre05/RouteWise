@@ -80,6 +80,26 @@ class StopsWeatherTest {
         assertEquals(LocalDate.of(2026, 11, 12), stops[1].checkIn)
     }
 
+    @Test fun theTownNamedByTheServerIsUsedForTheStopAndTheHotelSearch() {
+        val named = twoNights.copy(
+            overnightStops = listOf(
+                OvernightStopDto(1, "640.5", 52.40, 16.90, "PL", city = "Szamotuly"),
+                OvernightStopDto(2, "1190.2", 54.12, 22.95, "PL"), // no name: the nearest city of the list
+            ),
+        )
+        val stops = Stops.stops(nurembergRiga, named)
+        assertEquals(listOf("Szamotuly", "Suwalki"), stops.map { it.place.name })
+        assertEquals(listOf(true, false), stops.map { it.named })
+        assertTrue(stops.all { it.onRoad })
+        assertEquals(0, stops[0].awayKm)
+        assertTrue(Stops.bookingUrl(stops[0], 2).contains("ss=Szamotuly%2C+Poland"))
+    }
+
+    @Test fun aBlankTownNameIsIgnored() {
+        val blank = twoNights.copy(overnightStops = listOf(OvernightStopDto(1, "640.5", 52.40, 16.90, "PL", city = "  ")))
+        assertEquals("Poznan", Stops.stops(nurembergRiga, blank).first().place.name)
+    }
+
     @Test fun anEstimatedStopIsMarkedAndKeepsWorkingWhenTheServerSendsNoPoint() {
         val onlyFirst = twoNights.copy(overnightStops = listOf(OvernightStopDto(1, "640.5", 52.40, 16.90, "PL")))
         val stops = Stops.stops(nurembergRiga, onlyFirst)
@@ -98,6 +118,11 @@ class StopsWeatherTest {
         )
         assertEquals(listOf(OvernightStopDto(1, "640.5", 52.4, 16.9, "PL")), withPoints.overnightStops)
         assertTrue(ApiJson.decodeFromString<TripDto>("{$base}").overnightStops.isEmpty())
+        val named = ApiJson.decodeFromString<TripDto>(
+            "{$base,\"overnight_stops\":[{\"night\":1,\"km_from_start\":\"640.5\",\"lat\":52.4,\"lon\":16.9,\"country\":\"PL\",\"city\":\"Szamotuly\"}]}",
+        )
+        assertEquals("Szamotuly", named.overnightStops.single().city)
+        assertNull(withPoints.overnightStops.single().city)
     }
 
     @Test fun noNightsMeansNoStops() = assertTrue(Stops.stops(request, trip(nights = 0)).isEmpty())

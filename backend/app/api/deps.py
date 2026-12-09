@@ -15,6 +15,7 @@ from app.core.security import TokenClaims, decode_access_token
 from app.db.session import transactional_session
 from app.repositories import sql_repositories as sql
 from app.services.auth_service import AuthService
+from app.services.place_service import PlaceService
 from app.services.reference_service import ReferenceService
 from app.services.trip_service import TripService
 from app.services.vehicle_service import VehicleService
@@ -64,6 +65,10 @@ def vehicle_service(session: Session = Depends(user_session)) -> VehicleService:
     return VehicleService(sql.SqlVehicleRepository(session))
 
 
+def place_service(request: Request) -> PlaceService:
+    return request.app.state.places
+
+
 def trip_service(
     request: Request, session: Session = Depends(user_session), settings: Settings = Depends(settings_dep)
 ) -> TripService:
@@ -76,6 +81,7 @@ def trip_service(
         sql.SqlReferenceRepository(session),
         sql.PostgisGeoRepository(session),
         routing,
+        places=getattr(request.app.state, "places", None),
     )
 
 

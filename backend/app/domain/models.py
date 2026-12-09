@@ -40,6 +40,18 @@ class OvernightStop:
     lat: float
     lon: float
     country: str
+    city: str | None = None  # name of the nearest town from the geocoder; None when it could not be found
+
+
+@dataclass(frozen=True)
+class Place:
+    """A result of the place search: a city, an address or another named place in one of the supported countries."""
+
+    name: str
+    country: str
+    lon: float
+    lat: float
+    kind: str  # "city", "address" or "other"
 
 
 @dataclass(frozen=True)

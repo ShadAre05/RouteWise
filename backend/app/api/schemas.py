@@ -298,6 +298,11 @@ class OvernightStopOut(ORMModel):
     lat: float = Field(ge=-90, le=90, examples=[52.33])
     lon: float = Field(ge=-180, le=180, examples=[15.55])
     country: str = Field(description="ISO code of the country of the point", examples=["PL"])
+    city: str | None = Field(
+        default=None,
+        description="Name of the nearest town from the geocoder, for the hotel search; null when it could not be found",
+        examples=["Poznan"],
+    )
 
 
 class TripOut(ORMModel):
@@ -343,6 +348,19 @@ class TripPage(BaseModel):
     total: int = Field(description="All trips of the user, regardless of the page")
     limit: int
     offset: int
+
+
+# ---------- places
+class PlaceOut(BaseModel):
+    """A place found by the search, inside one of the eight supported countries."""
+
+    name: str = Field(
+        description="Display name; an address or a district includes the city", examples=["Laisves al. 50, Kaunas"]
+    )
+    country: str = Field(description="ISO code of the country", examples=["LT"])
+    lon: float = Field(ge=-180, le=180, examples=[23.9])
+    lat: float = Field(ge=-90, le=90, examples=[54.9])
+    kind: Literal["city", "address", "other"] = Field(description="What was found", examples=["address"])
 
 
 # ---------- reference data

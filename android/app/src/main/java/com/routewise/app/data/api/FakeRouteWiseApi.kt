@@ -4,6 +4,7 @@ import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.RefuelTime
+import com.routewise.app.domain.Validators
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.OffsetDateTime
@@ -122,6 +123,17 @@ class FakeRouteWiseApi(
         pause()
         requireSignedIn()
         if (!vehicles.removeAll { it.id == id }) throw ApiException(ApiErrorKind.NOT_FOUND, "vehicle not found")
+    }
+
+    // ---- places ---------------------------------------------------------------------------------------------
+
+    /** Demo mode: the built-in cities (no addresses); the real server also finds addresses and any town. */
+    override suspend fun searchPlaces(query: String, limit: Int): List<PlaceDto> {
+        pause()
+        val text = query.trim()
+        if (text.length < Validators.MIN_SEARCH_LENGTH) return emptyList()
+        return PlaceCatalog.all.filter { it.name.contains(text, ignoreCase = true) }.take(limit)
+            .map { PlaceDto(it.name, it.countryCode, it.lon, it.lat) }
     }
 
     // ---- trips ----------------------------------------------------------------------------------------------

@@ -27,12 +27,15 @@ data class OvernightStop(
     val night: Int = 1,
     val onRoad: Boolean = false,
     val awayKm: Int = 0,
+    /** True when the city is the town the server's geocoder named for the point (not the nearest one of the list). */
+    val named: Boolean = false,
 )
 
 object Stops {
     /**
      * One stop per night, in driving order. The server returns the point of the real route where the daily limit is
-     * reached after each night (`overnight_stops`); the nearest city of the built-in list is used for the search.
+     * reached after each night (`overnight_stops`) and, when its geocoder could name it, the nearest town (`city`);
+     * without a name the nearest city of the built-in list is used for the search.
      * Without such a point (demo mode, or a server that does not send it) the point is estimated on the straight line
      * between start and destination, and the screen says so.
      */
@@ -52,8 +55,16 @@ object Stops {
             val lat = road?.lat ?: (request.origin.lat + (request.destination.lat - request.origin.lat) * fraction)
             val lon = road?.lon ?: (request.origin.lon + (request.destination.lon - request.origin.lon) * fraction)
             val km = road?.kmFromStart?.toDoubleOrNull()?.roundToInt() ?: (distance * fraction).roundToInt()
-            val place = PlaceCatalog.all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) } ?: return@mapNotNull null
+            val town = road?.city?.takeIf { it.isNotBlank() }
             val checkIn = day.plusDays(night - 1L)
+            if (road != null && town != null) {
+                // the name comes from the map next to the point of the route: the point stands for the town
+                return@mapNotNull OvernightStop(
+                    Place(town, road.country, lon, lat), km, limitMin * night, checkIn, checkIn.plusDays(1), night,
+                    onRoad = true, awayKm = 0, named = true,
+                )
+            }
+            val place = PlaceCatalog.all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) } ?: return@mapNotNull null
             OvernightStop(
                 place, km, limitMin * night, checkIn, checkIn.plusDays(1), night,
                 onRoad = road != null, awayKm = distanceKm(lat, lon, place.lat, place.lon).roundToInt(),

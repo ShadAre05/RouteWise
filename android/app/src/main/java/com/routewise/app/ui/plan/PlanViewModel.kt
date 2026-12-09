@@ -14,8 +14,10 @@ import com.routewise.app.data.api.TripRequest
 import com.routewise.app.data.api.VehicleDto
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
+import com.routewise.app.domain.PlaceSearch
 import com.routewise.app.domain.Validators
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,10 +71,13 @@ class PlanViewModel(
     private val calculator: TripCalculator,
     private val errors: ErrorHandler,
     private val result: MutableStateFlow<Calculation?>,
+    private val places: PlaceSearch = PlaceCatalog.localSearch,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PlanState())
     val state: StateFlow<PlanState> = _state
+    private var originSearch: Job? = null
+    private var destinationSearch: Job? = null
 
     /** Called when the screen is shown: the user may have added a car on the other tab. */
     fun refreshVehicles() {
@@ -88,8 +93,15 @@ class PlanViewModel(
         }
     }
 
-    fun onOriginQuery(text: String) = _state.update { it.copy(origin = typed(text), formError = null, failure = null) }
-    fun onDestinationQuery(text: String) = _state.update { it.copy(destination = typed(text), formError = null, failure = null) }
+    fun onOriginQuery(text: String) {
+        _state.update { it.copy(origin = typed(text), formError = null, failure = null) }
+        originSearch = search(originSearch, text) { change -> _state.update { it.copy(origin = change(it.origin)) } }
+    }
+
+    fun onDestinationQuery(text: String) {
+        _state.update { it.copy(destination = typed(text), formError = null, failure = null) }
+        destinationSearch = search(destinationSearch, text) { change -> _state.update { it.copy(destination = change(it.destination)) } }
+    }
 
     fun pickOrigin(place: Place) = _state.update {
         it.copy(origin = if (PlaceCatalog.isSupported(place)) PlaceField(place.label, place)
@@ -111,15 +123,36 @@ class PlanViewModel(
     fun onVehicle(id: String) = _state.update { it.copy(vehicleId = id) }
     fun dismissFailure() = _state.update { it.copy(failure = null) }
 
+    /** At once: the cities of the built-in list that match, so the list never waits for the network. */
     private fun typed(text: String): PlaceField {
         val query = text.trim()
         val matches = if (query.length >= Validators.MIN_SEARCH_LENGTH) PlaceCatalog.search(query) else emptyList()
-        val error = when {
-            query.length < Validators.MIN_SEARCH_LENGTH -> null
-            matches.isEmpty() -> Messages.noPlaces(query)
-            else -> null
+        return PlaceField(text, null, matches, null)
+    }
+
+    /**
+     * After a short pause in typing: the search of [places] (the server, with the built-in list as fallback) replaces
+     * the suggestions. An older search is cancelled, and an answer is dropped when the text changed or a place was
+     * picked in the meantime. "No place found" is shown only when this search found nothing.
+     */
+    private fun search(previous: Job?, text: String, modify: ((PlaceField) -> PlaceField) -> Unit): Job? {
+        previous?.cancel()
+        val query = text.trim()
+        if (query.length < Validators.MIN_SEARCH_LENGTH) return null
+        return viewModelScope.launch {
+            delay(SEARCH_PAUSE_MS)
+            val found = try {
+                places.search(query)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PlaceCatalog.search(query)
+            }
+            modify { field ->
+                if (field.query != text || field.selected != null) field
+                else field.copy(suggestions = found, error = if (found.isEmpty()) Messages.noPlaces(query) else null)
+            }
         }
-        return PlaceField(text, null, matches, error)
     }
 
     fun calculate(onDone: () -> Unit) {
@@ -181,5 +214,6 @@ class PlanViewModel(
 
     companion object {
         const val SLOW_AFTER_MS = 5_000L
+        const val SEARCH_PAUSE_MS = 350L
     }
 }

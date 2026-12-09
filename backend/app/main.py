@@ -10,11 +10,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.error_handlers import register_error_handlers
 from app.api.openapi_docs import build_openapi
-from app.api.routers import auth, health, reference, trips, vehicles
+from app.api.routers import auth, health, places, reference, trips, vehicles
+from app.clients.geocoder import PhotonClient
 from app.core.config import Settings, get_settings
 from app.core.constants import API_PREFIX, REQUEST_ID_HEADER
 from app.core.logging import configure_logging, request_id_var
 from app.db.session import make_engine, make_session_factory
+from app.services.place_service import PlaceService
 
 log = logging.getLogger("app.request")
 
@@ -44,6 +46,7 @@ TAGS = [
     {"name": "auth", "description": "Accounts, tokens and password."},
     {"name": "vehicles", "description": "The user's vehicles (consumption, tank, default)."},
     {"name": "trips", "description": "Cost calculation and the history of saved trips."},
+    {"name": "places", "description": "Search of cities and addresses (geocoder, cached and rate limited)."},
     {"name": "reference data", "description": "Public data: countries, fuel prices, speed profiles, lodging rates."},
 ]
 
@@ -62,7 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="RouteWise API",
-        version="1.1.0",
+        version="1.2.0",
         description=API_DESCRIPTION,
         contact={"name": "RouteWise (EHU diploma project)", "url": "https://github.com/ShadAre05/RouteWise"},
         license_info={"name": "See the repository"},
@@ -103,9 +106,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request_id_var.reset(token)
         return response
 
+    # one instance for the whole process: the cache and the rate limits live in it
+    app.state.places = PlaceService(
+        PhotonClient(settings.photon_base_url, settings.photon_timeout_seconds, settings.geocoder_user_agent)
+    )
     register_error_handlers(app)
     app.include_router(health.router)
-    for router in (auth.router, vehicles.router, trips.router, reference.router):
+    for router in (auth.router, vehicles.router, trips.router, places.router, reference.router):
         app.include_router(router, prefix=API_PREFIX)
     app.openapi = lambda: build_openapi(app)
     return app

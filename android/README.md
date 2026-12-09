@@ -171,7 +171,7 @@ flowchart LR
    (name, fuel type, consumption 2.0–30.0 l/100 km with a helper text, tank 20–120 l or empty, "Use as default car").
    An invalid form shows the banner "The car was not saved. Fix the N fields marked above." The first car explains
    why it is needed and returns to Plan after saving. Delete is in the edit form and asks for confirmation.
-3. **Plan (SCR-03).** From / To by city name (at least three letters), daily limit stepper 4–10 h, *Fuel at start*
+3. **Plan (SCR-03).** From / To by the name of a city or an address (at least three letters; suggestions appear after a short pause), daily limit stepper 4–10 h, *Fuel at start*
    (Full, ¾, ½, ¼; only for a car with a tank size), overnight class, car selector. **Calculate** is disabled and
    says why ("Set the destination to calculate"). Places outside the eight countries are refused with the message of
    the specification. Without a car a banner leads to *Vehicles*.
@@ -303,16 +303,21 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pdf`):
 
 - **Not implemented:** the map (long-press, locate-me, "my location" prefill) and SCR-09 *Reference data (admin)*
-  (the API has no admin endpoints). Places are chosen from a built-in list of 45 cities and towns in LT, LV, EE, PL, DE, DK, CZ,
-  SK (`domain/Places.kt`) plus three cities outside the area that exist to show the "outside the supported countries"
-  message. The API accepts any coordinates; only the picker is limited.
+  (the API has no admin endpoints). **Place search (API 1.2.0):** the suggestions come from `GET /places/search` (cities and
+  addresses of the eight countries, OpenStreetMap data through the Photon geocoder; `data/Repositories.kt`,
+  `PlaceRepository`). The cities of the built-in list (45 cities and towns, `domain/Places.kt`) are shown at once while
+  the typing pauses, and they replace the server answer when the server cannot be reached, is rate limited, or finds
+  nothing (also three cities outside the area that exist to show the "outside the supported countries" message). Demo
+  mode searches only the built-in list. A picked place is a point; there is no map yet, so a place cannot be chosen by
+  touching a map. The history and the titles show the city of an address ("Kaunas → Vilnius").
 - **Weather:** the client calls Open-Meteo directly (the RouteWise API has no weather endpoint). A backend proxy would
   be cleaner and is a future step. The service is free for non-commercial use and requires attribution, which the
   budget shows. Without a forecast (offline, more than about 16 days ahead) the line is simply not shown.
-- **Overnight stop (SCR-05):** the API returns no city, but for every night the point of the real route where the daily
-  limit is reached (`overnight_stops` in the answer of `POST /trips`, API 1.1.0). The app takes the nearest city of the
-  built-in list and shows how far it is from that point; the list is short, so the city can be tens of kilometres
-  away. Without such a point (demo mode, an older server) the point is estimated on the straight line start →
+- **Overnight stop (SCR-05):** for every night the API returns the point of the real route where the daily limit is
+  reached (`overnight_stops` in the answer of `POST /trips`, API 1.1.0) and, since API 1.2.0, the nearest town found by
+  its geocoder (`city`). The app uses that name for the card and the Booking.com search. When the server gives no name
+  (the geocoder did not answer, an older server) the app takes the nearest city of the built-in list and shows how far
+  it is from that point; the list is short, so the city can be tens of kilometres away. Without such a point (demo mode, an older server) the point is estimated on the straight line start →
   destination and the screen says so. The points are not stored: the lodging screen is opened from the calculation that
   was just made, not from the history. Every night gets its own stop and its own search button; Booking.com is opened
   with the city, dates and guests, and the price of each night is entered by the user.

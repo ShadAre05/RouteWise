@@ -92,7 +92,9 @@ TRIP_TWO_DAYS = {
 # The answer of POST /trips carries the overnight points; the same trip read from the history does not.
 TRIP_TWO_DAYS_CREATED = {
     **TRIP_TWO_DAYS,
-    "overnight_stops": [{"night": 1, "km_from_start": "340.5", "lat": 52.33, "lon": 15.55, "country": "PL"}],
+    "overnight_stops": [
+        {"night": 1, "km_from_start": "340.5", "lat": 52.33, "lon": 15.55, "country": "PL", "city": "Zielona Gora"}
+    ],
 }
 TRIP_REQUEST = {
     "origin_label": "Vilnius",
@@ -170,7 +172,16 @@ REQUEST_EXAMPLES: dict[str, dict[str, Example]] = {
 }
 
 # (operation, status code) -> named response examples; used instead of the generic error example
+PLACES_FOUND = [
+    {"name": "Kaunas", "country": "LT", "lon": 23.9036, "lat": 54.8985, "kind": "city"},
+    {"name": "Laisves al. 50, Kaunas", "country": "LT", "lon": 23.9057, "lat": 54.8996, "kind": "address"},
+]
 RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Example]] = {
+    ("search_places", "200"): one('Two places for the text "kaunas"', PLACES_FOUND),
+    ("search_places", "429"): one("Too many searches", error("rate_limited", "too many place searches, wait a moment")),
+    ("search_places", "502"): one(
+        "The geocoder does not answer", error("upstream_unavailable", "geocoder is not available")
+    ),
     ("health", "200"): one("Process is alive", {"status": "ok"}),
     ("ready", "200"): one("Database answers", {"status": "ready"}),
     ("register", "201"): one("Account created", TOKENS),

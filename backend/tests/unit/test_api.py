@@ -8,7 +8,9 @@ from fastapi.testclient import TestClient
 
 from app.api import deps
 from app.core.config import get_settings
+from app.core.errors import RateLimited, UpstreamUnavailable
 from app.core.security import create_access_token
+from app.domain.models import Place
 from app.main import create_app
 from app.services.auth_service import AuthService
 from app.services.reference_service import ReferenceService
@@ -240,3 +242,60 @@ def test_openapi_documents_the_real_error_format(client):
     ref = schema["paths"]["/api/v1/vehicles"]["post"]["responses"]["422"]["content"]["application/json"]["schema"]
     assert ref == {"$ref": "#/components/schemas/ErrorResponse"}
     assert "401" not in schema["paths"]["/api/v1/auth/register"]["post"]["responses"]
+
+
+# ---------- place search
+class StubPlaces:
+    def __init__(self):
+        self.error = None
+
+    def search(self, user_id, query, limit):
+        if self.error:
+            raise self.error
+        return [
+            Place("Kaunas", "LT", 23.9036, 54.8985, "city"),
+            Place("Laisves al. 50, Kaunas", "LT", 23.9, 54.9, "address"),
+        ][:limit]
+
+    def town_at(self, lon, lat):
+        return None
+
+
+@pytest.fixture
+def places(client):
+    stub = StubPlaces()
+    client.app.dependency_overrides[deps.place_service] = lambda: stub
+    return stub
+
+
+def test_place_search_returns_the_places(client, headers, places):
+    r = client.get("/api/v1/places/search", params={"q": "kaunas"}, headers=headers)
+    assert r.status_code == 200
+    assert [p["name"] for p in r.json()] == ["Kaunas", "Laisves al. 50, Kaunas"]
+    assert r.json()[0] == {"name": "Kaunas", "country": "LT", "lon": 23.9036, "lat": 54.8985, "kind": "city"}
+    assert len(client.get("/api/v1/places/search", params={"q": "kaunas", "limit": 1}, headers=headers).json()) == 1
+
+
+def test_place_search_needs_a_token(client, places):
+    assert client.get("/api/v1/places/search", params={"q": "kaunas"}).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "params", [{}, {"q": "ka"}, {"q": "x" * 101}, {"q": "kaunas", "limit": 0}, {"q": "kaunas", "limit": 11}]
+)
+def test_place_search_validates_the_input(client, headers, places, params):
+    r = client.get("/api/v1/places/search", params=params, headers=headers)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_failed"
+
+
+@pytest.mark.parametrize(
+    "error,status,code",
+    [
+        (RateLimited("too many place searches, wait a moment"), 429, "rate_limited"),
+        (UpstreamUnavailable("geocoder is not available"), 502, "upstream_unavailable"),
+    ],
+)
+def test_place_search_errors_use_the_common_format(client, headers, places, error, status, code):
+    places.error = error
+    r = client.get("/api/v1/places/search", params={"q": "kaunas"}, headers=headers)
+    assert r.status_code == status and r.json()["error"]["code"] == code

@@ -1,0 +1,216 @@
+"""Place search: the Photon client (mocked HTTP), the cache, the rate limits, the endpoint and the town of a stop."""
+
+import uuid
+
+import httpx
+import pytest
+
+from app.clients.geocoder import PhotonClient, parse_place
+from app.core.cache import TtlCache
+from app.core.errors import RateLimited, UpstreamUnavailable
+from app.core.ratelimit import KeyedLimiter, TokenBucket
+from app.domain.models import Place
+from app.services.place_service import PlaceService
+
+
+def feature(**props):
+    lon, lat = props.pop("lon", 23.9), props.pop("lat", 54.9)
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": props}
+
+
+CITY = feature(name="Kaunas", type="city", countrycode="LT")
+ADDRESS = feature(street="Laisves al.", housenumber="50", city="Kaunas", type="house", countrycode="LT")
+OUTSIDE = feature(name="Minsk", type="city", countrycode="BY")
+
+
+def photon(handler):
+    return PhotonClient("https://photon.test", 1, "test-agent", httpx.Client(transport=httpx.MockTransport(handler)))
+
+
+def answering(*features, seen=None):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if seen is not None:
+            seen.append(request)
+        return httpx.Response(200, json={"type": "FeatureCollection", "features": list(features)})
+
+    return handler
+
+
+# ---------- parsing of one feature
+def test_city_address_and_other_are_told_apart():
+    assert parse_place(CITY) == Place("Kaunas", "LT", 23.9, 54.9, "city")
+    assert parse_place(ADDRESS) == Place("Laisves al. 50, Kaunas", "LT", 23.9, 54.9, "address")
+    assert parse_place(feature(name="Vilnius Airport", city="Vilnius", type="other", countrycode="LT")).name == (
+        "Vilnius Airport, Vilnius"
+    )
+
+
+def test_district_name_carries_its_city():
+    place = parse_place(feature(name="Zirmunai", city="Vilnius", type="district", countrycode="LT"))
+    assert place.name == "Zirmunai, Vilnius" and place.kind == "city"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        OUTSIDE,
+        feature(name="Lithuania", type="country", countrycode="LT"),
+        feature(name="Kaunas County", type="county", countrycode="LT"),
+        feature(type="city", countrycode="LT"),  # no name at all
+        {"properties": {"name": "X", "type": "city", "countrycode": "LT"}},  # no geometry
+        {"geometry": {"coordinates": ["a", "b"]}, "properties": {"name": "X", "type": "city", "countrycode": "LT"}},
+        {},
+    ],
+)
+def test_features_that_cannot_be_used_are_skipped(bad):
+    assert parse_place(bad) is None
+
+
+# ---------- client
+def test_search_sends_the_query_the_agent_and_the_region_and_skips_foreign_places():
+    seen: list[httpx.Request] = []
+    client = photon(answering(CITY, OUTSIDE, ADDRESS, CITY, seen=seen))
+    places = client.search("kaunas", 5)
+    assert [p.name for p in places] == [
+        "Kaunas",
+        "Laisves al. 50, Kaunas",
+    ]  # the foreign place and the duplicate are gone
+    request = seen[0]
+    assert request.url.path == "/api" and request.url.params["q"] == "kaunas"
+    assert request.url.params["lang"] == "en" and "bbox" in request.url.params
+    assert request.headers["User-Agent"] == "test-agent"
+
+
+def test_search_respects_the_limit():
+    many = [feature(name=f"Town{i}", type="city", countrycode="PL", lon=20 + i) for i in range(8)]
+    assert len(photon(answering(*many)).search("town", 3)) == 3
+
+
+@pytest.mark.parametrize("failure", ["status", "timeout", "garbage"])
+def test_geocoder_failures_become_upstream_unavailable(failure):
+    def handler(request):
+        if failure == "timeout":
+            raise httpx.ConnectTimeout("slow")
+        if failure == "status":
+            return httpx.Response(503)
+        return httpx.Response(200, text="not json")
+
+    with pytest.raises(UpstreamUnavailable):
+        photon(handler).search("kaunas", 5)
+
+
+def test_unexpected_json_shape_gives_no_places_instead_of_an_error():
+    client = photon(lambda request: httpx.Response(200, json={"features": "nope"}))
+    assert client.search("kaunas", 5) == []
+
+
+def test_nearest_town_tries_city_then_locality():
+    layers: list[str] = []
+
+    def handler(request):
+        layers.append(request.url.params["layer"])
+        found = (
+            [feature(name="Szamotuly", type="city", countrycode="PL")]
+            if request.url.params["layer"] == "locality"
+            else []
+        )
+        return httpx.Response(200, json={"features": found})
+
+    assert photon(handler).nearest_town(16.5, 52.6) == "Szamotuly"
+    assert layers == ["city", "locality"]
+
+
+def test_nearest_town_ignores_foreign_towns_and_empty_answers():
+    assert photon(answering(OUTSIDE)).nearest_town(26.0, 53.9) is None
+    assert photon(answering()).nearest_town(16.5, 52.6) is None
+
+
+# ---------- cache and limits
+def test_cache_expires_and_remembers_a_stored_none():
+    now = [0.0]
+    cache = TtlCache(10, max_entries=2, clock=lambda: now[0])
+    cache.put("a", None)
+    assert cache.get("a") == (True, None)
+    now[0] = 11
+    assert cache.get("a") == (False, None)
+    cache.put("x", 1), cache.put("y", 2), cache.put("z", 3)
+    assert cache.get("x") == (False, None) and cache.get("z") == (True, 3)  # the oldest one was dropped
+
+
+def test_token_bucket_allows_a_burst_and_refills():
+    now = [0.0]
+    bucket = TokenBucket(rate_per_s=1, burst=2, clock=lambda: now[0])
+    assert [bucket.try_take() for _ in range(3)] == [True, True, False]
+    now[0] = 1.5
+    assert bucket.try_take() and not bucket.try_take()
+
+
+def test_keyed_limiter_keeps_users_apart():
+    limiter = KeyedLimiter(rate_per_s=0.001, burst=1, clock=lambda: 0.0)
+    assert limiter.try_take("a") and not limiter.try_take("a") and limiter.try_take("b")
+
+
+# ---------- service
+class CountingGeocoder:
+    def __init__(self):
+        self.searches = 0
+        self.towns = 0
+        self.fail = False
+
+    def search(self, query, limit):
+        self.searches += 1
+        if self.fail:
+            raise UpstreamUnavailable("down")
+        return [Place("Kaunas", "LT", 23.9, 54.9, "city")]
+
+    def nearest_town(self, lon, lat):
+        self.towns += 1
+        if self.fail:
+            raise UpstreamUnavailable("down")
+        return "Poznan"
+
+
+USER = uuid.uuid4()
+
+
+def test_same_search_is_served_from_the_cache():
+    geocoder = CountingGeocoder()
+    service = PlaceService(geocoder)
+    service.search(USER, "Kaunas", 5)
+    service.search(USER, "  kaunas ", 5)  # same text after trimming and lower-casing
+    assert geocoder.searches == 1
+    service.search(USER, "kaunas", 3)  # another limit is another question
+    assert geocoder.searches == 2
+
+
+def test_user_limit_and_shared_budget_answer_rate_limited():
+    service = PlaceService(CountingGeocoder(), per_user=KeyedLimiter(0.001, 2), upstream=TokenBucket(0.001, 100))
+    service.search(USER, "aaa", 5), service.search(USER, "bbb", 5)
+    with pytest.raises(RateLimited):
+        service.search(USER, "ccc", 5)
+    busy = PlaceService(CountingGeocoder(), upstream=TokenBucket(0.001, 1))
+    busy.search(USER, "aaa", 5)
+    with pytest.raises(RateLimited):
+        busy.search(USER, "bbb", 5)
+    busy.search(USER, "aaa", 5)  # a cached answer does not use the shared budget
+
+
+def test_geocoder_failure_is_not_cached():
+    geocoder = CountingGeocoder()
+    service = PlaceService(geocoder)
+    geocoder.fail = True
+    with pytest.raises(UpstreamUnavailable):
+        service.search(USER, "kaunas", 5)
+    geocoder.fail = False
+    assert service.search(USER, "kaunas", 5)
+
+
+def test_town_lookup_is_cached_by_grid_and_never_fails():
+    geocoder = CountingGeocoder()
+    service = PlaceService(geocoder)
+    assert service.town_at(16.501, 52.601) == "Poznan"
+    assert service.town_at(16.504, 52.604) == "Poznan"  # the same cell of about 1 km
+    assert geocoder.towns == 1
+    geocoder.fail = True
+    assert service.town_at(10.0, 50.0) is None  # an unavailable geocoder only means "no name"
+    assert PlaceService(geocoder, upstream=TokenBucket(0.001, 0)).town_at(11.0, 51.0) is None

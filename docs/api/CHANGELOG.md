@@ -4,6 +4,17 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 `v1`, breaking changes need `v2`. The version of the specification is `info.version` in
 [`openapi.yaml`](openapi.yaml).
 
+## 1.2.0 - 2026-12-09
+Compatible change inside `v1`.
+
+**Places:** new `GET /places/search?q=&limit=` (token needed): cities, addresses and other places by text, only in the
+eight supported countries, from OpenStreetMap through the Photon geocoder. Answers are cached for 24 hours. The
+number of searches is limited: 429 `rate_limited` (new status and error code) when the limit of the user or of the
+service is used up, 502 `upstream_unavailable` when the geocoder does not answer.
+
+**Trips:** every item of `overnight_stops` has a new optional field `city`, the name of the nearest town for the hotel
+search; it is `null` when the geocoder could not name one. Clients that do not know the field can ignore it.
+
 ## 1.1.0 - 2026-12-06
 Compatible change inside `v1`.
 

@@ -978,7 +978,7 @@ Authentication: `Authorization: Bearer <access token>` required.
 | 201 | Created | [TripOut](data-models.md#tripout) |
 | 401 | Missing, malformed or expired access token, or wrong login credentials | [ErrorResponse](data-models.md#errorresponse) |
 | 422 | Invalid input (`details` lists the fields) or no route between the points | [ErrorResponse](data-models.md#errorresponse) |
-| 502 | The routing engine is not reachable | [ErrorResponse](data-models.md#errorresponse) |
+| 502 | The routing engine or the geocoder is not reachable | [ErrorResponse](data-models.md#errorresponse) |
 
 Example, status 201:
 
@@ -1096,7 +1096,8 @@ Example, status 201:
       "km_from_start": "340.5",
       "lat": 52.33,
       "lon": 15.55,
-      "country": "PL"
+      "country": "PL",
+      "city": "Zielona Gora"
     }
   ]
 }
@@ -1411,6 +1412,92 @@ Example, status 404:
 
 ```json
 {"error": {"code": "not_found", "message": "trip not found", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+Example, status 422:
+
+*Example*
+
+```json
+{"error": {"code": "validation_failed", "message": "request validation failed", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+## places
+
+Search of cities and addresses (geocoder, cached and rate limited).
+
+### GET /api/v1/places/search
+
+**Search a city or an address (US-05, US-06)**
+
+Finds cities, addresses and other places by text, only in the eight supported countries. The data comes from
+OpenStreetMap through the Photon geocoder. Answers are cached for 24 hours and the number of searches is limited
+(a user may send about one per second, the service about one per second in total): 429 `rate_limited` when the
+limit is used up, 502 `upstream_unavailable` when the geocoder does not answer. The app then falls back to its
+built-in list of cities.
+
+Authentication: `Authorization: Bearer <access token>` required.
+
+| Parameter | In | Required | Type | Description |
+|---|---|---|---|---|
+| `q` | query | yes | string | Text typed by the user, at least 3 characters (min length 3; max length 100) |
+| `limit` | query | no | integer |  (min 1; max 10; default 5) |
+
+**Responses**
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Success | array of [PlaceOut](data-models.md#placeout) |
+| 401 | Missing, malformed or expired access token, or wrong login credentials | [ErrorResponse](data-models.md#errorresponse) |
+| 429 | Too many requests: the limit of the place search is used up, try again in a moment | [ErrorResponse](data-models.md#errorresponse) |
+| 502 | The routing engine or the geocoder is not reachable | [ErrorResponse](data-models.md#errorresponse) |
+| 422 | Invalid input (`details` lists the fields) or no route between the points | [ErrorResponse](data-models.md#errorresponse) |
+
+Example, status 200:
+
+*Two places for the text "kaunas"*
+
+```json
+[
+  {
+    "name": "Kaunas",
+    "country": "LT",
+    "lon": 23.9036,
+    "lat": 54.8985,
+    "kind": "city"
+  },
+  {
+    "name": "Laisves al. 50, Kaunas",
+    "country": "LT",
+    "lon": 23.9057,
+    "lat": 54.8996,
+    "kind": "address"
+  }
+]
+```
+
+Example, status 401:
+
+*Example*
+
+```json
+{"error": {"code": "unauthorized", "message": "missing bearer token", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+Example, status 429:
+
+*Too many searches*
+
+```json
+{"error": {"code": "rate_limited", "message": "too many place searches, wait a moment", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+Example, status 502:
+
+*The geocoder does not answer*
+
+```json
+{"error": {"code": "upstream_unavailable", "message": "geocoder is not available", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
 ```
 
 Example, status 422:

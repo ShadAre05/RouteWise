@@ -12,6 +12,7 @@ import com.routewise.app.data.FileTripCache
 import com.routewise.app.data.InMemoryThemeStore
 import com.routewise.app.data.InMemoryTripCache
 import com.routewise.app.data.OpenMeteoWeather
+import com.routewise.app.data.PlaceRepository
 import com.routewise.app.data.PreferencesThemeStore
 import com.routewise.app.data.ReferenceRepository
 import com.routewise.app.data.ThemeStore
@@ -51,6 +52,7 @@ class AppContainer(
 
     val auth = AuthRepository(api, session)
     val vehicles = VehicleRepository(api)
+    val places = PlaceRepository(api)
     val trips = TripRepository(api, tripCache)
     val reference = ReferenceRepository(api)
     val calculator = TripCalculator(api, logger)

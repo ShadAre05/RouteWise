@@ -12,6 +12,7 @@ ERROR_EXAMPLES = {
     "404": ("not_found", "trip not found"),
     "409": ("conflict", "this e-mail is already registered"),
     "422": ("validation_failed", "request validation failed"),
+    "429": ("rate_limited", "too many place searches, wait a moment"),
     "502": ("upstream_unavailable", "routing engine is not available"),
 }
 
@@ -23,7 +24,8 @@ STATUS_DESCRIPTIONS = {
     "404": "The resource does not exist or belongs to another user",
     "409": "Conflict with existing data (for example the e-mail is already registered)",
     "422": "Invalid input (`details` lists the fields) or no route between the points",
-    "502": "The routing engine is not reachable",
+    "429": "Too many requests: the limit of the place search is used up, try again in a moment",
+    "502": "The routing engine or the geocoder is not reachable",
 }
 
 

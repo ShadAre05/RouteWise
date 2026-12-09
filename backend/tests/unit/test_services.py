@@ -102,7 +102,7 @@ def test_reference_service():
 
 
 # ---------- trips
-def make_trip_service(vehicles=None, geo=None, routing=None):
+def make_trip_service(vehicles=None, geo=None, routing=None, places=None):
     vehicles = vehicles or fakes.FakeVehicles()
     return TripService(
         fakes.FakeTrips(),
@@ -111,6 +111,7 @@ def make_trip_service(vehicles=None, geo=None, routing=None):
         geo or fakes.FakeGeo(),
         routing or fakes.FakeRouting(),
         clock=lambda: NOW,
+        places=places,
     ), vehicles
 
 
@@ -195,6 +196,42 @@ def test_every_night_has_a_point_on_the_route_and_the_points_are_not_stored():
         assert 52.23 <= stop.lat <= 54.69 and 21.01 <= stop.lon <= 25.28
         assert stop.country in {"LT", "PL"}
     assert service.get(trip.id).overnight_stops == []  # the history does not carry them
+
+
+class TownsByLongitude:
+    """Stands for the place service: names a town for each point, or knows nothing."""
+
+    def __init__(self, name="Poznan"):
+        self.name, self.asked = name, []
+
+    def town_at(self, lon, lat):
+        self.asked.append((lon, lat))
+        return self.name
+
+
+def test_every_overnight_point_gets_the_name_of_the_nearest_town():
+    routing = fakes.FakeRouting(distance="1400.0", duration="1000.0")
+    places = TownsByLongitude()
+    service, vehicles = make_trip_service(
+        geo=fakes.FakeGeo([L("LT", D("500")), L("PL", D("900"))]), routing=routing, places=places
+    )
+    uid = uuid.uuid4()
+    add_vehicle(vehicles, uid)
+    trip = service.calculate_and_save(uid, request())
+    assert [s.city for s in trip.overnight_stops] == ["Poznan"] * trip.nights
+    assert places.asked == [(s.lon, s.lat) for s in trip.overnight_stops]
+    assert service.get(trip.id).overnight_stops == []
+
+
+def test_without_a_place_service_or_an_answer_the_town_stays_empty():
+    routing = fakes.FakeRouting(distance="1400.0", duration="1000.0")
+    for places in (None, TownsByLongitude(name=None)):
+        service, vehicles = make_trip_service(
+            geo=fakes.FakeGeo([L("LT", D("500")), L("PL", D("900"))]), routing=routing, places=places
+        )
+        uid = uuid.uuid4()
+        add_vehicle(vehicles, uid)
+        assert {s.city for s in service.calculate_and_save(uid, request()).overnight_stops} == {None}
 
 
 def test_a_trip_without_nights_has_no_overnight_points():
