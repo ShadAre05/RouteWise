@@ -109,13 +109,13 @@ services:
     restart: "no"
 
   osrm:              # optional: docker compose --profile routing up -d   (needs prepared map data, see backend/README.md)
-    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:latest}   # pin a version in .env for production
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v5.27.1}   # must be the version that prepared the map data (deploy/osrm/prepare.sh)
     profiles: ["routing"]
     command: osrm-routed --algorithm mld --mmap on /data/region.osrm   # mmap: the data is read from disk on demand, RAM is not enough for all of it
     volumes:
       - ./osrm-data:/data:ro
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"   # only for checks on the server itself; the API reaches OSRM through the internal network
     networks: [edge]
     logging: *logging
     restart: unless-stopped
