@@ -214,3 +214,74 @@ def test_town_lookup_is_cached_by_grid_and_never_fails():
     geocoder.fail = True
     assert service.town_at(10.0, 50.0) is None  # an unavailable geocoder only means "no name"
     assert PlaceService(geocoder, upstream=TokenBucket(0.001, 0)).town_at(11.0, 51.0) is None
+
+
+# ---- Nominatim ----
+
+from app.clients.geocoder import NominatimClient, parse_nominatim  # noqa: E402
+
+
+def nominatim(handler) -> NominatimClient:
+    return NominatimClient("http://nominatim.test", 1.0, "test", httpx.Client(transport=httpx.MockTransport(handler)))
+
+
+NOM_ADDRESS = {
+    "lat": "54.8996",
+    "lon": "23.9057",
+    "category": "building",
+    "addresstype": "building",
+    "name": "",
+    "address": {"house_number": "50", "road": "Laisvės alėja", "city": "Kaunas", "country_code": "lt"},
+}
+NOM_CITY = {
+    "lat": "55.7127",
+    "lon": "21.1350",
+    "category": "boundary",
+    "addresstype": "city",
+    "name": "Klaipėda",
+    "address": {"city": "Klaipėda", "state": "Klaipėda County", "country_code": "lt"},
+}
+
+
+def test_nominatim_address_and_city_are_parsed():
+    address, city = parse_nominatim(NOM_ADDRESS), parse_nominatim(NOM_CITY)
+    assert (address.name, address.kind, address.country) == ("Laisvės alėja 50, Kaunas", "address", "LT")
+    assert (address.lon, address.lat) == (23.9057, 54.8996)
+    assert (city.name, city.kind) == ("Klaipėda", "city")
+
+
+def test_nominatim_skips_other_countries_states_and_broken_entries():
+    assert parse_nominatim({**NOM_CITY, "address": {"city": "Minsk", "country_code": "by"}}) is None
+    assert (
+        parse_nominatim({**NOM_CITY, "addresstype": "state", "address": {"state": "X", "country_code": "lt"}}) is None
+    )
+    assert parse_nominatim({**NOM_CITY, "lat": "x"}) is None
+    assert parse_nominatim({**NOM_CITY, "name": "", "address": {"country_code": "lt"}}) is None
+
+
+def test_nominatim_search_sends_the_documented_parameters_and_drops_duplicates():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(request.url.params)
+        return httpx.Response(200, json=[NOM_CITY, NOM_CITY, NOM_ADDRESS])
+
+    found = nominatim(handler).search("Klaipeda", 5)
+    assert [p.name for p in found] == ["Klaipėda", "Laisvės alėja 50, Kaunas"]
+    assert seen["q"] == "Klaipeda" and seen["format"] == "jsonv2" and "lt" in seen["countrycodes"].split(",")
+
+
+def test_nominatim_nearest_town_uses_town_village_or_nothing():
+    def reverse(address):
+        return nominatim(lambda r: httpx.Response(200, json={"address": address})).nearest_town(16.6, 52.6)
+
+    assert reverse({"village": "Obrzycko", "country_code": "pl"}) == "Obrzycko"
+    assert reverse({"town": "Szamotuly", "country_code": "pl"}) == "Szamotuly"
+    assert reverse({"town": "Brest", "country_code": "by"}) is None
+    assert reverse({"road": "A2", "country_code": "pl"}) is None
+    assert nominatim(lambda r: httpx.Response(200, json={"error": "Unable to geocode"})).nearest_town(1, 1) is None
+
+
+def test_nominatim_failure_is_upstream_unavailable():
+    with pytest.raises(UpstreamUnavailable):
+        nominatim(lambda r: httpx.Response(503)).search("Kaunas", 3)

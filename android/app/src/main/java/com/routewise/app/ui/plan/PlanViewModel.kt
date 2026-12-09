@@ -214,6 +214,6 @@ class PlanViewModel(
 
     companion object {
         const val SLOW_AFTER_MS = 5_000L
-        const val SEARCH_PAUSE_MS = 350L
+        const val SEARCH_PAUSE_MS = 600L
     }
 }

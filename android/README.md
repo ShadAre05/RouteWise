@@ -304,7 +304,7 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
 
 - **Not implemented:** the map (long-press, locate-me, "my location" prefill) and SCR-09 *Reference data (admin)*
   (the API has no admin endpoints). **Place search (API 1.2.0):** the suggestions come from `GET /places/search` (cities and
-  addresses of the eight countries, OpenStreetMap data through the Photon geocoder; `data/Repositories.kt`,
+  addresses of the eight countries, OpenStreetMap data through the Nominatim geocoder; `data/Repositories.kt`,
   `PlaceRepository`). The cities of the built-in list (45 cities and towns, `domain/Places.kt`) are shown at once while
   the typing pauses, and they replace the server answer when the server cannot be reached, is rate limited, or finds
   nothing (also three cities outside the area that exist to show the "outside the supported countries" message). Demo

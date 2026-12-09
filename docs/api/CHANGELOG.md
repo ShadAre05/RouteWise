@@ -8,7 +8,7 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 Compatible change inside `v1`.
 
 **Places:** new `GET /places/search?q=&limit=` (token needed): cities, addresses and other places by text, only in the
-eight supported countries, from OpenStreetMap through the Photon geocoder. Answers are cached for 24 hours. The
+eight supported countries, from OpenStreetMap through the Nominatim geocoder. Answers are cached for 24 hours. The
 number of searches is limited: 429 `rate_limited` (new status and error code) when the limit of the user or of the
 service is used up, 502 `upstream_unavailable` when the geocoder does not answer.
 

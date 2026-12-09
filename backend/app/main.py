@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.error_handlers import register_error_handlers
 from app.api.openapi_docs import build_openapi
 from app.api.routers import auth, health, places, reference, trips, vehicles
-from app.clients.geocoder import PhotonClient
+from app.clients.geocoder import NominatimClient, PhotonClient
 from app.core.config import Settings, get_settings
 from app.core.constants import API_PREFIX, REQUEST_ID_HEADER
 from app.core.logging import configure_logging, request_id_var
@@ -107,8 +107,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     # one instance for the whole process: the cache and the rate limits live in it
+    geocoder_class, geocoder_url = (
+        (NominatimClient, settings.nominatim_base_url)
+        if settings.geocoder_provider == "nominatim"
+        else (PhotonClient, settings.photon_base_url)
+    )
     app.state.places = PlaceService(
-        PhotonClient(settings.photon_base_url, settings.photon_timeout_seconds, settings.geocoder_user_agent)
+        geocoder_class(geocoder_url, settings.photon_timeout_seconds, settings.geocoder_user_agent)
     )
     register_error_handlers(app)
     app.include_router(health.router)

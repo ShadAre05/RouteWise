@@ -1,4 +1,6 @@
-"""Client of the Photon geocoder (https://photon.komoot.io, OpenStreetMap data): place search and the nearest town.
+"""Clients of the Photon and Nominatim geocoders (OpenStreetMap data): place search and the nearest town.
+
+Photon: https://photon.komoot.io (busy, answers can take a minute); Nominatim: https://nominatim.openstreetmap.org.
 
 The public instance is free but shared and has no availability promise, so the callers cache the answers and limit
 the rate (`PlaceService`). The response format (GeoJSON features with `properties.type`, `name`, `street`,
@@ -89,4 +91,89 @@ def parse_place(feature: dict) -> Place | None:
     if not main:
         return None
     name = f"{main}, {city}" if city and city != main else str(main)
+    return Place(name=name, country=country, lon=lon, lat=lat, kind=kind)
+
+
+TOWN_KEYS = ("city", "town", "village", "municipality", "hamlet", "suburb")
+
+
+class NominatimClient:
+    """Client of Nominatim (https://nominatim.openstreetmap.org, OpenStreetMap data): place search and the nearest town.
+
+    The public instance asks for at most one request per second, a real User-Agent and cached answers (`PlaceService`
+    does all three). Format of `jsonv2` with `addressdetails=1`, taken from the documentation; every entry that
+    does not look as expected is skipped instead of failing the request."""
+
+    def __init__(self, base_url: str, timeout: float, user_agent: str, http: httpx.Client | None = None) -> None:
+        self._base = base_url.rstrip("/")
+        self._http = http or httpx.Client(timeout=timeout)
+        self._headers = {"User-Agent": user_agent}
+
+    def search(self, query: str, limit: int) -> list[Place]:
+        params = {
+            "q": query,
+            "format": "jsonv2",
+            "addressdetails": 1,
+            "limit": min(limit * 2, 20),
+            "countrycodes": ",".join(sorted(c.lower() for c in SUPPORTED_COUNTRIES)),
+            "accept-language": LANGUAGE,
+        }
+        body = self._get("/search", params)
+        places: list[Place] = []
+        for entry in body if isinstance(body, list) else []:
+            place = parse_nominatim(entry) if isinstance(entry, dict) else None
+            if place and place not in places:
+                places.append(place)
+        return places[:limit]
+
+    def nearest_town(self, lon: float, lat: float) -> str | None:
+        """Name of the town or village the point belongs to (zoom 10 = city level); None when there is none."""
+        params = {
+            "lon": lon,
+            "lat": lat,
+            "format": "jsonv2",
+            "zoom": 10,
+            "addressdetails": 1,
+            "accept-language": LANGUAGE,
+        }
+        body = self._get("/reverse", params)
+        address = body.get("address") if isinstance(body, dict) else None
+        if not isinstance(address, dict) or str(address.get("country_code", "")).upper() not in SUPPORTED_COUNTRIES:
+            return None
+        return next((str(address[k]) for k in TOWN_KEYS if address.get(k)), None)
+
+    def _get(self, path: str, params: dict):
+        try:
+            response = self._http.get(f"{self._base}{path}", params=params, headers=self._headers)
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            log.error("geocoder unavailable", extra={"error": str(exc)})
+            raise UpstreamUnavailable("geocoder is not available") from exc
+
+
+def parse_nominatim(entry: dict) -> Place | None:
+    """One result of Nominatim `jsonv2` as a Place; None outside the supported countries or without a point."""
+    address = entry.get("address") if isinstance(entry.get("address"), dict) else {}
+    country = str(address.get("country_code") or "").upper()
+    if country not in SUPPORTED_COUNTRIES:
+        return None
+    try:
+        lon, lat = float(entry["lon"]), float(entry["lat"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    town = next((str(address[k]) for k in TOWN_KEYS if address.get(k)), None)
+    category, addresstype = entry.get("category"), entry.get("addresstype")
+    if category == "boundary" and addresstype in {"country", "state", "region", "county", "province"}:
+        return None  # not a place to drive to
+    if address.get("road") and (address.get("house_number") or addresstype in {"road", "building", "house"}):
+        street = " ".join(str(x) for x in (address.get("road"), address.get("house_number")) if x)
+        main, kind = street, "address"
+    elif addresstype in {"city", "town", "village", "municipality", "hamlet", "suburb"} or category == "place":
+        main, kind = entry.get("name") or town, "city"
+    else:
+        main, kind = entry.get("name") or town, "other"
+    if not main:
+        return None
+    name = f"{main}, {town}" if town and town != main else str(main)
     return Place(name=name, country=country, lon=lon, lat=lat, kind=kind)
