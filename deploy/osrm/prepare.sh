@@ -25,10 +25,10 @@ ls -lh ./*.osm.pbf | tee measure.txt
 [ -f region.osm.pbf ] || osmium merge -o region.osm.pbf "${COUNTRIES[@]/%/-latest.osm.pbf}"
 ls -lh region.osm.pbf | tee -a measure.txt
 
-run() {   # $1 = step name, the rest = osrm command; prints peak resident memory of the step
+run() {   # $1 = step name, the rest = osrm command; prints the peak memory that OSRM itself reports for the step
   local name="$1"; shift
-  /usr/bin/time -v -o "time-$name.txt" docker run --rm -v "$WORK:/data" "$IMAGE" "$@"
-  echo "$name: peak $(awk '/Maximum resident/ {printf "%.1f GB", $6/1048576}' "time-$name.txt"), $(awk '/Elapsed/ {print $8}' "time-$name.txt")" | tee -a measure.txt
+  docker run --rm -v "$WORK:/data" "$IMAGE" "$@" 2>&1 | tee "log-$name.txt"
+  echo "$name: $(grep -h 'peak bytes used' "log-$name.txt" | tail -1 | awk '{printf "peak %.1f GB", $NF/1073741824}')" | tee -a measure.txt
 }
 
 run extract osrm-extract -p /opt/car.lua /data/region.osm.pbf

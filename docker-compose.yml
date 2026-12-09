@@ -76,6 +76,7 @@ services:
       DATABASE_URL: postgresql+psycopg://rw_app:${RW_APP_PASSWORD}@db:5432/${PGDATABASE}
       JWT_SECRET: ${JWT_SECRET}
       OSRM_BASE_URL: ${OSRM_BASE_URL}
+      OSRM_TIMEOUT_SECONDS: ${OSRM_TIMEOUT_SECONDS:-30}   # the first long route after a restart reads the map from disk (about 7 s on the 4 GB server)
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "${API_PORT:-8000}:8000"
@@ -110,7 +111,7 @@ services:
   osrm:              # optional: docker compose --profile routing up -d   (needs prepared map data, see backend/README.md)
     image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:latest}   # pin a version in .env for production
     profiles: ["routing"]
-    command: osrm-routed --algorithm mld /data/region.osrm
+    command: osrm-routed --algorithm mld --mmap on /data/region.osrm   # mmap: the data is read from disk on demand, RAM is not enough for all of it
     volumes:
       - ./osrm-data:/data:ro
     ports:
