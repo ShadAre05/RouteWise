@@ -88,6 +88,22 @@ The trip calculation needs OSRM with map data. Two ways:
   `deploy/osrm/warmup.sh` warms the cache after a start.
   Steps: `bash deploy/osrm/prepare.sh` on the temporary machine, copy `osrm-data/region.osrm*` to `~/RouteWise/osrm-data/`
   (for example with `rsync`), then `docker compose --profile routing up -d` and `bash deploy/osrm/warmup.sh`.
+  After a reboot of the server the containers start by themselves (`restart: unless-stopped`) and the line `@reboot` of
+  `deploy/routewise.cron` warms the cache again (log: `/var/log/routewise-warmup.log`); copy the cron file again after
+  an update of this repository (section 3).
+
+  **Backup and restore of the map data.** `osrm-data/` (14 GB) is not in Git and exists once, on the server; the
+  database backups of section 3 do not contain it. It can always be rebuilt, so losing it costs time, not data:
+  1. *Rebuild* (about two hours and a few euros): create a temporary 32 GB machine and run `prepare.sh` as above.
+  2. *Snapshot* (fast restore): before the defense take a snapshot of the server in the Hetzner console (Snapshots → Create
+     snapshot; billed by the gigabyte per month, delete it with the server afterwards). A new server created from the
+     snapshot already has `osrm-data/`, the database and `.env`; only the address has to be moved (floating IP or the
+     new `*.sslip.io` address in the app and in `SITE_ADDRESS`).
+  3. *Copy to a computer* (optional, needs about 14 GB and a good connection):
+     `rsync -avP root@<server>:~/RouteWise/osrm-data/ ./osrm-data-backup/`; to restore, `rsync` it back with the
+     arguments reversed and run `docker compose --profile routing up -d` and `bash deploy/osrm/warmup.sh`.
+  The file names must stay as they are (`region.osrm*`), and the image version must match the data
+  (`OSRM_IMAGE=ghcr.io/project-osrm/osrm-backend:v5.27.1`), otherwise OSRM stops with "Datatype size does not match".
 
 ## 5. Updates
 ```bash
