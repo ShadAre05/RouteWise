@@ -302,14 +302,21 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 
 Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pdf`):
 
-- **Not implemented:** the map (long-press, locate-me, "my location" prefill) and SCR-09 *Reference data (admin)*
+- **Map (API 1.3.0, osmdroid with the tiles of OpenStreetMap):** under each place field *Choose on map* opens a map; a long
+  press puts a marker, the server names the point (`GET /places/reverse`) and *Use this place* fills the field.
+  *My location* moves the map to the phone's position and names it (permission asked only then; without it the app
+  works as before). *Route on the map* in the trip budget draws the line of the chosen route (`route_line`, at most 400
+  points), the start, the destination and the night stops. The map needs the network for tiles (the tile cache is in
+  the cache folder of the app), the line exists only for the calculation just made, not for a trip opened from the
+  history. The tile servers of OpenStreetMap are meant for light use; a heavier use would need another tile provider.
+  Not done: a *My location* button next to the *From* field (the position is used on the map only).
+- **Not implemented:** SCR-09 *Reference data (admin)*
   (the API has no admin endpoints). **Place search (API 1.2.0):** the suggestions come from `GET /places/search` (cities and
   addresses of the eight countries, OpenStreetMap data through the Nominatim geocoder; `data/Repositories.kt`,
   `PlaceRepository`). The cities of the built-in list (45 cities and towns, `domain/Places.kt`) are shown at once while
   the typing pauses, and they replace the server answer when the server cannot be reached, is rate limited, or finds
   nothing (also three cities outside the area that exist to show the "outside the supported countries" message). Demo
-  mode searches only the built-in list. A picked place is a point; there is no map yet, so a place cannot be chosen by
-  touching a map. The history and the titles show the city of an address ("Kaunas → Vilnius").
+  mode searches only the built-in list. A picked place is a point. The history and the titles show the city of an address ("Kaunas → Vilnius").
 - **Weather:** the client calls Open-Meteo directly (the RouteWise API has no weather endpoint). A backend proxy would
   be cleaner and is a future step. The service is free for non-commercial use and requires attribution, which the
   budget shows. Without a forecast (offline, more than about 16 days ahead) the line is simply not shown.

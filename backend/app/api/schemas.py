@@ -59,6 +59,7 @@ TRIP_EXAMPLE = {
     ],
     "refuel_stops": [{"seq": 1, "country": "PL", "km_from_start": "187.5", "liters": "14.5", "price_eur_l": "1.400"}],
     "overnight_stops": [],
+    "route_line": [],
 }
 
 
@@ -340,6 +341,11 @@ class TripOut(ORMModel):
     overnight_stops: list[OvernightStopOut] = Field(
         description="One point per night, in driving order. Calculated by POST /trips and returned only in its answer; "
         "the history (GET /trips, GET /trips/{id}) returns an empty list, because the points are not stored"
+    )
+    route_line: list[list[float]] = Field(
+        description="The line of the route for the map as [lon, lat] points, reduced to at most 400 points. Returned "
+        "only in the answer to POST /trips; the history returns an empty list, because the line is not stored",
+        examples=[[[25.28, 54.69], [21.01, 52.23]]],
     )
 
 

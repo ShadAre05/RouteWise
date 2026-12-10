@@ -133,6 +133,8 @@ data class TripDto(
     val lines: List<CostLineDto> = emptyList(),
     @SerialName("refuel_stops") val refuelStops: List<RefuelStopDto> = emptyList(),
     @SerialName("overnight_stops") val overnightStops: List<OvernightStopDto> = emptyList(),
+    /** The route for the map as [lon, lat] points (API 1.3.0); only in the answer of the calculation, empty in the history. */
+    @SerialName("route_line") val routeLine: List<List<Double>> = emptyList(),
 )
 
 @Serializable

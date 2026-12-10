@@ -15,6 +15,7 @@ SEARCH_TTL_S = 24 * 3600
 TOWN_TTL_S = 7 * 24 * 3600
 TOWN_GRID_DECIMALS = 2  # about 1 km: route points that close share a town name
 PER_USER_RATE_PER_S, PER_USER_BURST = 1.0, 20  # one user typing quickly
+REVERSE_GRID_DECIMALS = 4  # about 10 m: a finger on the map is not more exact
 UPSTREAM_RATE_PER_S, UPSTREAM_BURST = 1.0, 5  # the shared public geocoder: about one request per second in total
 
 
@@ -22,6 +23,8 @@ class Geocoder(Protocol):
     def search(self, query: str, limit: int) -> list[Place]: ...
 
     def nearest_town(self, lon: float, lat: float) -> str | None: ...
+
+    def reverse_place(self, lon: float, lat: float) -> Place | None: ...
 
 
 class PlaceService:
@@ -51,6 +54,20 @@ class PlaceService:
         places = self._geocoder.search(query, limit)
         self._search_cache.put(key, places)
         return places
+
+    def reverse(self, user_id: uuid.UUID, lon: float, lat: float) -> Place | None:
+        """The place at a point of the map (long press); None when there is nothing in the supported countries."""
+        if not self._per_user.try_take(user_id):
+            raise RateLimited("too many place searches, wait a moment")
+        key = ("reverse", round(lon, REVERSE_GRID_DECIMALS), round(lat, REVERSE_GRID_DECIMALS))
+        found, cached = self._search_cache.get(key)
+        if found:
+            return cached
+        if not self._upstream.try_take():
+            raise RateLimited("the place search is busy, try again in a moment")
+        place = self._geocoder.reverse_place(lon, lat)
+        self._search_cache.put(key, place)
+        return place
 
     def town_at(self, lon: float, lat: float) -> str | None:
         """Nearest town for a point of the route. Never fails: without an answer the caller uses its own list."""

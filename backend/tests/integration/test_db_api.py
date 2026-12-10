@@ -188,7 +188,9 @@ def test_two_day_trip_returns_an_overnight_point_on_the_route_line(client):
         assert 52.2 <= stop["lat"] <= 54.9 and 21.0 <= stop["lon"] <= 25.3
         assert stop["country"] in {"LT", "PL"} and 0 < float(stop["km_from_start"]) < 460
         assert stop["city"] == "Bialystok"  # named by the (mocked) geocoder
-    assert client.get(f"/api/v1/trips/{body['id']}", headers=user["headers"]).json()["overnight_stops"] == []
+    assert body["route_line"][0] == [25.28, 54.69] and body["route_line"][-1] == [21.01, 52.23]
+    history = client.get(f"/api/v1/trips/{body['id']}", headers=user["headers"]).json()
+    assert history["overnight_stops"] == [] and history["route_line"] == []
 
 
 def test_default_vehicle_switches_by_database_trigger(client):
@@ -234,3 +236,10 @@ def test_place_search_needs_a_token_and_returns_places_of_the_supported_countrie
     found = client.get("/api/v1/places/search", params={"q": "bialystok"}, headers=user["headers"])
     assert found.status_code == 200, found.text
     assert found.json() == [{"name": "Bialystok", "country": "PL", "lon": 23.17, "lat": 53.13, "kind": "city"}]
+
+
+def test_reverse_place_returns_the_touched_point_with_the_name(client):
+    user = register(client)
+    found = client.get("/api/v1/places/reverse", params={"lat": 53.0, "lon": 23.0}, headers=user["headers"])
+    assert found.status_code == 200, found.text
+    assert found.json() == {"name": "Bialystok", "country": "PL", "lon": 23.0, "lat": 53.0, "kind": "city"}

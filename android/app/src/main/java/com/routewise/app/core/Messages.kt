@@ -42,6 +42,10 @@ object Messages {
 
     fun passwordShort(length: Int) = "Use at least 10 characters (now $length)"
 
+    const val PICK_NOTHING_HERE = "Nothing is known at this point. Choose a point in LT, LV, EE, PL, DE, DK, CZ or SK."
+    const val LOCATION_DENIED = "Location permission was not given. Long-press the map to choose a point."
+    const val LOCATION_UNAVAILABLE = "Your location is not available right now. Long-press the map to choose a point."
+
     fun noPlaces(query: String) = "No places found for “$query”. Check the spelling."
 
     const val LODGING_AMOUNT = "Enter an amount greater than 0"

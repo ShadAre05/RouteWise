@@ -22,6 +22,7 @@ from app.services.country_split import normalize_legs
 from app.services.overnight import overnight_stops
 from app.services.place_service import PlaceService
 from app.services.refuel_planner import plan_refuel
+from app.services.route_line import simplify
 from app.services.schedule import plan_schedule, season_for
 from app.services.stop_time import total_stop_minutes
 from app.services.travel_time import driving_minutes, leg_minutes
@@ -163,7 +164,7 @@ class TripService:
             extra={"trip_id": str(saved.id), "distance_km": str(saved.distance_km), "total_eur": str(saved.total_eur)},
         )
         # The stops are not stored (the history never shows them): they belong to the answer of this calculation.
-        return replace(saved, overnight_stops=self._with_towns(stops))
+        return replace(saved, overnight_stops=self._with_towns(stops), route_line=simplify(route.coordinates))
 
     def _with_towns(self, stops: list[OvernightStop]) -> list[OvernightStop]:
         """Adds the name of the nearest town to every stop; a stop without an answer keeps city=None."""

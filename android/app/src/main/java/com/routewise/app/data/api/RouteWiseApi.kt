@@ -19,6 +19,9 @@ interface RouteWiseApi {
     /** Cities and addresses by text (needs a token). Throws [ApiException]; the caller falls back to the built-in list. */
     suspend fun searchPlaces(query: String, limit: Int = 5): List<PlaceDto>
 
+    /** The place at a point of the map (needs a token); null when nothing is known there. Throws [ApiException]. */
+    suspend fun reversePlace(lat: Double, lon: Double): PlaceDto?
+
     suspend fun createTrip(request: TripRequest): TripDto
     suspend fun listTrips(limit: Int, offset: Int): TripPageDto
     suspend fun getTrip(id: String): TripDto

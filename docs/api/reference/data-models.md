@@ -206,6 +206,7 @@ A saved calculation. Vehicle data is a snapshot, so old trips never change.
 | `lines` | array of [CostLineOut](data-models.md#costlineout) | yes |  |
 | `refuel_stops` | array of [RefuelStopOut](data-models.md#refuelstopout) | yes |  |
 | `overnight_stops` | array of [OvernightStopOut](data-models.md#overnightstopout) | yes | One point per night, in driving order. Calculated by POST /trips and returned only in its answer; the history (GET /trips, GET /trips/{id}) returns an empty list, because the points are not stored |
+| `route_line` | array of array of number | yes | The line of the route for the map as [lon, lat] points, reduced to at most 400 points. Returned only in the answer to POST /trips; the history returns an empty list, because the line is not stored Example: `[[25.28, 54.69], [21.01, 52.23]]`. |
 
 ## TripPage
 

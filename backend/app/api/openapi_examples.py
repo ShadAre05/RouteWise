@@ -88,6 +88,7 @@ TRIP_TWO_DAYS = {
     ],
     "refuel_stops": [],
     "overnight_stops": [],
+    "route_line": [],
 }
 # The answer of POST /trips carries the overnight points; the same trip read from the history does not.
 TRIP_TWO_DAYS_CREATED = {
@@ -95,6 +96,7 @@ TRIP_TWO_DAYS_CREATED = {
     "overnight_stops": [
         {"night": 1, "km_from_start": "340.5", "lat": 52.33, "lon": 15.55, "country": "PL", "city": "Zielona Gora"}
     ],
+    "route_line": [[25.28, 54.69], [23.9, 54.9], [21.01, 52.23], [15.55, 52.33], [13.4, 52.52]],
 }
 TRIP_REQUEST = {
     "origin_label": "Vilnius",
@@ -178,6 +180,12 @@ PLACES_FOUND = [
 ]
 RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Example]] = {
     ("search_places", "200"): one('Two places for the text "kaunas"', PLACES_FOUND),
+    ("reverse_place", "200"): one("The address at the touched point", PLACES_FOUND[1]),
+    ("reverse_place", "404"): one("Nothing known at this point", error("not_found", "no place known at this point")),
+    ("reverse_place", "429"): one("Too many searches", error("rate_limited", "too many place searches, wait a moment")),
+    ("reverse_place", "502"): one(
+        "The geocoder does not answer", error("upstream_unavailable", "geocoder is not available")
+    ),
     ("search_places", "429"): one("Too many searches", error("rate_limited", "too many place searches, wait a moment")),
     ("search_places", "502"): one(
         "The geocoder does not answer", error("upstream_unavailable", "geocoder is not available")

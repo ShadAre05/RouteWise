@@ -21,3 +21,6 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
+
+# osmdroid (map) mentions optional classes that are not in the APK
+-dontwarn org.osmdroid.**

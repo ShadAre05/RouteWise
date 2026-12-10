@@ -28,6 +28,7 @@ import com.routewise.app.data.session.InMemoryTokenStore
 import com.routewise.app.data.session.SecureTokenStore
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.TokenStore
+import com.routewise.app.domain.PickedPlace
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
@@ -49,6 +50,9 @@ class AppContainer(
 
     /** The calculation shown on the Budget screen; set by the Plan screen. */
     val currentCalculation = MutableStateFlow<Calculation?>(null)
+
+    /** A place chosen on the map; the plan screen takes it and clears it. */
+    val pickedPlace = MutableStateFlow<PickedPlace?>(null)
 
     val auth = AuthRepository(api, session)
     val vehicles = VehicleRepository(api)

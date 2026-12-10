@@ -8,6 +8,7 @@ import com.routewise.app.data.session.InMemoryTokenStore
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.decodeFromString
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -69,6 +70,31 @@ class HttpRouteWiseApiTest {
     @Test fun rateLimitedPlaceSearchIsAnApiException() {
         server.enqueue(MockResponse().setResponseCode(429).setBody(error("rate_limited")))
         assertEquals(ApiErrorKind.UNKNOWN, kindOfFailure { api.searchPlaces("kaunas") })
+    }
+
+    @Test fun reversePlaceAsksForThePointAndParsesTheName() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"name":"Laisves al. 50, Kaunas","country":"LT","lon":23.9057,"lat":54.8996,"kind":"address"}"""))
+        val place = api.reversePlace(54.8996, 23.9057)!!
+        assertEquals("Laisves al. 50, Kaunas", place.name)
+        val request = server.takeRequest()
+        assertEquals("Bearer old-access", request.getHeader("Authorization"))
+        assertEquals("/api/v1/places/reverse?lat=54.8996&lon=23.9057", request.path)
+    }
+
+    @Test fun reversePlaceIsNullWhereNothingIsKnownAndFailsOtherwise() {
+        server.enqueue(MockResponse().setResponseCode(404).setBody(error("not_found")))
+        assertNull(runBlocking { api.reversePlace(40.0, -3.7) })
+        server.enqueue(MockResponse().setResponseCode(502).setBody(error("upstream_unavailable")))
+        assertEquals(ApiErrorKind.UPSTREAM, kindOfFailure { api.reversePlace(54.8, 23.9) })
+    }
+
+    @Test fun theRouteLineOfATripIsReadAsLonLatPairs() {
+        val trip = com.routewise.app.data.api.ApiJson.decodeFromString<com.routewise.app.data.api.TripDto>(
+            """{"id":"1","title":"t","origin_label":"a","destination_label":"b","departed_at":"x","variant":"fastest",""" +
+                """"distance_km":"1.0","duration_min":1,"vehicle_name":"c","fuel_type":"diesel","consumption_l100":"5.8",""" +
+                """"price_date":"2026-11-03","total_eur":"1.00","route_line":[[25.28,54.69],[23.9,54.9]]}""",
+        )
+        assertEquals(listOf(listOf(25.28, 54.69), listOf(23.9, 54.9)), trip.routeLine)
     }
 
     @Test fun loginSendsNoAuthorizationHeader() = runBlocking {

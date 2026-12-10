@@ -54,6 +54,14 @@ class PhotonClient:
                     return str(name)
         return None
 
+    def reverse_place(self, lon: float, lat: float) -> Place | None:
+        """The address or place at a point touched on the map; None when there is nothing in the supported countries."""
+        for feature in self._get("/reverse", {"lon": lon, "lat": lat, "limit": 1, "lang": LANGUAGE}):
+            place = parse_place(feature)
+            if place:
+                return Place(place.name, place.country, lon, lat, place.kind)
+        return None
+
     def _get(self, path: str, params: dict) -> list[dict]:
         try:
             response = self._http.get(f"{self._base}{path}", params=params, headers=self._headers)
@@ -141,6 +149,20 @@ class NominatimClient:
         if not isinstance(address, dict) or str(address.get("country_code", "")).upper() not in SUPPORTED_COUNTRIES:
             return None
         return next((str(address[k]) for k in TOWN_KEYS if address.get(k)), None)
+
+    def reverse_place(self, lon: float, lat: float) -> Place | None:
+        """The address or place at a point touched on the map; None when there is nothing in the supported countries."""
+        params = {
+            "lon": lon,
+            "lat": lat,
+            "format": "jsonv2",
+            "zoom": 18,
+            "addressdetails": 1,
+            "accept-language": LANGUAGE,
+        }
+        body = self._get("/reverse", params)
+        place = parse_nominatim(body) if isinstance(body, dict) and "error" not in body else None
+        return Place(place.name, place.country, lon, lat, place.kind) if place else None
 
     def _get(self, path: str, params: dict):
         try:

@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,13 +47,14 @@ import com.routewise.app.R
 import com.routewise.app.core.Messages
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.Place
+import com.routewise.app.domain.PlanField
 import com.routewise.app.domain.Validators
 import com.routewise.app.ui.components.FormField
 import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.LoadingButton
 
 @Composable
-fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () -> Unit) {
+fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () -> Unit, onChooseOnMap: (PlanField) -> Unit = {}) {
     val s by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.refreshVehicles() }
 
@@ -65,7 +67,9 @@ fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () 
             InfoBanner(Messages.NO_CAR, actionLabel = "Add car", onAction = onAddCar, tag = "no_car")
         }
         PlaceInput("From", s.origin, "origin", viewModel::onOriginQuery, viewModel::pickOrigin)
+        MapButton("map_origin") { onChooseOnMap(PlanField.ORIGIN) }
         PlaceInput("To", s.destination, "destination", viewModel::onDestinationQuery, viewModel::pickDestination)
+        MapButton("map_destination") { onChooseOnMap(PlanField.DESTINATION) }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Daily driving limit", style = MaterialTheme.typography.titleSmall)
@@ -127,6 +131,14 @@ fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () 
         } else {
             s.hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("calculate_hint")) }
         }
+    }
+}
+
+/** "Choose on map" under a place field: the point is chosen by a long press instead of typing. */
+@Composable
+private fun MapButton(tag: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        TextButton(onClick = onClick, modifier = Modifier.testTag(tag)) { Text("Choose on map") }
     }
 }
 

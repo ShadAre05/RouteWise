@@ -61,7 +61,7 @@ after the first start, remove the old database volume first: `docker compose dow
 The database, the back-end, the Android client and the containerized deployment are implemented and tested. A production
 instance runs on a Hetzner server behind HTTPS (`docs/deployment.md`, `docs/containerization.md`). The production server
 uses its own OSRM with the map data of eight countries (LT, LV, EE, PL, CZ, SK, DE, DK). Not done yet: automatic
-deployment after a push and a map for choosing a point (cities and addresses are searched by text).
+deployment after a push. Cities and addresses are searched by text or chosen on a map (OpenStreetMap).
 
 ## Security note
 No keys or passwords are stored in this repository. Credentials are read from environment variables (see `.env.example`, `backend/.env.example`, `database/.env.example`).

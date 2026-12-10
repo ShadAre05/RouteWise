@@ -163,6 +163,12 @@ class CountingGeocoder:
             raise UpstreamUnavailable("down")
         return [Place("Kaunas", "LT", 23.9, 54.9, "city")]
 
+    def reverse_place(self, lon, lat):
+        self.reverses = getattr(self, "reverses", 0) + 1
+        if self.fail:
+            raise UpstreamUnavailable("down")
+        return Place("Laisves al. 50, Kaunas", "LT", lon, lat, "address") if lon > 20 else None
+
     def nearest_town(self, lon, lat):
         self.towns += 1
         if self.fail:
@@ -291,3 +297,63 @@ def test_nominatim_search_keeps_one_place_per_name_even_when_osm_has_several_obj
     near = {**NOM_ADDRESS, "lon": "23.9160", "lat": "54.8974"}  # a second building object of the same address
     found = nominatim(lambda r: httpx.Response(200, json=[NOM_ADDRESS, near])).search("Laisves 50", 5)
     assert [p.name for p in found] == ["Laisvės alėja 50, Kaunas"]
+
+
+# ---- reverse geocoding (a touch on the map)
+def test_reverse_returns_the_touched_point_with_the_name_and_uses_the_cache():
+    geocoder = CountingGeocoder()
+    service = PlaceService(geocoder)
+    place = service.reverse(USER, 23.90571, 54.89961)
+    assert (place.name, place.lon, place.lat) == ("Laisves al. 50, Kaunas", 23.90571, 54.89961)
+    service.reverse(USER, 23.90572, 54.89962)  # a few metres away: the same cell of the grid
+    assert geocoder.reverses == 1
+    assert service.reverse(USER, 10.0, 10.0) is None  # nothing known: also cached, also None
+
+
+def test_reverse_is_rate_limited_and_a_failure_is_not_cached():
+    busy = PlaceService(CountingGeocoder(), upstream=TokenBucket(0.001, 1))
+    busy.reverse(USER, 23.9, 54.9)
+    with pytest.raises(RateLimited):
+        busy.reverse(USER, 21.0, 52.2)
+    geocoder = CountingGeocoder()
+    geocoder.fail = True
+    service = PlaceService(geocoder)
+    with pytest.raises(UpstreamUnavailable):
+        service.reverse(USER, 23.9, 54.9)
+    geocoder.fail = False
+    assert service.reverse(USER, 23.9, 54.9) is not None
+
+
+def test_nominatim_reverse_names_the_point_and_keeps_the_touched_coordinates():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(request.url.params)
+        return httpx.Response(200, json=NOM_ADDRESS)
+
+    place = nominatim(handler).reverse_place(23.9, 54.9)
+    assert (place.name, place.kind, place.lon, place.lat) == ("Laisvės alėja 50, Kaunas", "address", 23.9, 54.9)
+    assert seen["zoom"] == "18" and seen["format"] == "jsonv2"
+
+
+def test_nominatim_reverse_without_an_answer_or_outside_the_area_is_none():
+    assert nominatim(lambda r: httpx.Response(200, json={"error": "Unable to geocode"})).reverse_place(1, 1) is None
+    outside = {**NOM_ADDRESS, "address": {"road": "X", "city": "Minsk", "country_code": "by"}}
+    assert nominatim(lambda r: httpx.Response(200, json=outside)).reverse_place(27.5, 53.9) is None
+
+
+def test_photon_reverse_takes_the_first_feature_of_the_area():
+    feature = {
+        "geometry": {"coordinates": [23.9161, 54.8974]},
+        "properties": {
+            "type": "house",
+            "street": "Laisves al.",
+            "housenumber": "50",
+            "city": "Kaunas",
+            "countrycode": "LT",
+        },
+    }
+    client = photon(lambda r: httpx.Response(200, json={"features": [feature]}))
+    place = client.reverse_place(23.9, 54.9)
+    assert (place.name, place.country, place.lon, place.lat) == ("Laisves al. 50, Kaunas", "LT", 23.9, 54.9)
+    assert photon(lambda r: httpx.Response(200, json={"features": []})).reverse_place(1, 1) is None

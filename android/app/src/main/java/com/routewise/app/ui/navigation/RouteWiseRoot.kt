@@ -48,6 +48,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.routewise.app.AppContainer
+import com.routewise.app.domain.PickedPlace
+import com.routewise.app.domain.PlanField
 import com.routewise.app.ui.adaptive.ContentMaxWidth
 import com.routewise.app.ui.adaptive.isWide
 import com.routewise.app.ui.adaptive.rememberWidthClass
@@ -68,6 +70,9 @@ import com.routewise.app.ui.history.HistoryTwoPane
 import com.routewise.app.ui.history.HistoryViewModel
 import com.routewise.app.ui.history.TripDetailScreen
 import com.routewise.app.ui.history.TripDetailViewModel
+import com.routewise.app.ui.map.PickPlaceScreen
+import com.routewise.app.ui.map.PickPlaceViewModel
+import com.routewise.app.ui.map.RouteMapScreen
 import com.routewise.app.ui.plan.PlanScreen
 import com.routewise.app.ui.plan.PlanViewModel
 import com.routewise.app.ui.profile.ProfileScreen
@@ -86,7 +91,10 @@ object Routes {
     const val REFUEL = "refuel"
     const val TREND = "trend"
     const val LODGING = "lodging"
+    const val ROUTE_MAP = "routemap"
+    const val PICK = "pick/{field}"
     fun trip(id: String) = "trip/$id"
+    fun pick(field: PlanField) = "pick/${field.name.lowercase()}"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -192,7 +200,19 @@ private fun MainApp(container: AppContainer) {
                                     container.vehicles, container.calculator, container.errors, container.currentCalculation, container.places,
                                 )
                             })
-                            PlanScreen(vm, onCalculated = { nav.navigate(Routes.BUDGET) }, onAddCar = { switchTab(nav, Routes.VEHICLES) })
+                            val picked by container.pickedPlace.collectAsState()
+                            LaunchedEffect(picked) {
+                                picked?.let {
+                                    if (it.field == PlanField.ORIGIN) vm.pickOrigin(it.place) else vm.pickDestination(it.place)
+                                    container.pickedPlace.value = null
+                                }
+                            }
+                            PlanScreen(
+                                vm,
+                                onCalculated = { nav.navigate(Routes.BUDGET) },
+                                onAddCar = { switchTab(nav, Routes.VEHICLES) },
+                                onChooseOnMap = { nav.navigate(Routes.pick(it)) },
+                            )
                         }
                         composable(Routes.BUDGET) {
                             val vm: BudgetViewModel = viewModel(factory = factoryOf {
@@ -203,7 +223,20 @@ private fun MainApp(container: AppContainer) {
                                 onPlan = { nav.popBackStack() },
                                 onDetails = { nav.navigate(Routes.DETAILS) },
                                 onLodging = { nav.navigate(Routes.LODGING) },
+                                onMap = { nav.navigate(Routes.ROUTE_MAP) },
                             )
+                        }
+                        composable(Routes.ROUTE_MAP) {
+                            val calculation by container.currentCalculation.collectAsState()
+                            RouteMapScreen(calculation)
+                        }
+                        composable(Routes.PICK) { backStack ->
+                            val field = if (backStack.arguments?.getString("field") == "destination") PlanField.DESTINATION else PlanField.ORIGIN
+                            val vm: PickPlaceViewModel = viewModel(factory = factoryOf { PickPlaceViewModel(container.places, container.errors) })
+                            PickPlaceScreen(field, vm, onPicked = { place ->
+                                container.pickedPlace.value = PickedPlace(field, place)
+                                nav.popBackStack()
+                            })
                         }
                         composable(Routes.DETAILS) {
                             val vm: RouteDetailsViewModel = viewModel(factory = factoryOf {

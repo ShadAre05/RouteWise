@@ -134,3 +134,4 @@ class Trip:
     refuel_stops: list[RefuelStop] = field(default_factory=list)
     # Not stored: calculated together with the trip and returned only in the answer to POST /trips.
     overnight_stops: list[OvernightStop] = field(default_factory=list)
+    route_line: list[tuple[float, float]] = field(default_factory=list)  # (lon, lat), reduced for the map; not stored

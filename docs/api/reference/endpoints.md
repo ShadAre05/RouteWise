@@ -817,7 +817,8 @@ Example, status 200:
         }
       ],
       "refuel_stops": [],
-      "overnight_stops": []
+      "overnight_stops": [],
+      "route_line": []
     },
     {
       "id": "6a1d0a76-0929-4e21-8aab-57a495838da8",
@@ -868,7 +869,8 @@ Example, status 200:
           "price_eur_l": "1.400"
         }
       ],
-      "overnight_stops": []
+      "overnight_stops": [],
+      "route_line": []
     }
   ],
   "total": 2,
@@ -1034,7 +1036,8 @@ Example, status 201:
       "price_eur_l": "1.400"
     }
   ],
-  "overnight_stops": []
+  "overnight_stops": [],
+  "route_line": []
 }
 ```
 
@@ -1099,6 +1102,28 @@ Example, status 201:
       "country": "PL",
       "city": "Zielona Gora"
     }
+  ],
+  "route_line": [
+    [
+      25.28,
+      54.69
+    ],
+    [
+      23.9,
+      54.9
+    ],
+    [
+      21.01,
+      52.23
+    ],
+    [
+      15.55,
+      52.33
+    ],
+    [
+      13.4,
+      52.52
+    ]
   ]
 }
 ```
@@ -1214,7 +1239,8 @@ Example, status 200:
       "price_eur_l": "1.400"
     }
   ],
-  "overnight_stops": []
+  "overnight_stops": [],
+  "route_line": []
 }
 ```
 
@@ -1337,7 +1363,8 @@ Example, status 200:
       "price_eur_l": "1.400"
     }
   ],
-  "overnight_stops": []
+  "overnight_stops": [],
+  "route_line": []
 }
 ```
 
@@ -1425,6 +1452,86 @@ Example, status 422:
 ## places
 
 Search of cities and addresses (geocoder, cached and rate limited).
+
+### GET /api/v1/places/reverse
+
+**The place at a point of the map (US-05)**
+
+Names the point that the user touched on the map: the address if there is one, otherwise the town or the nearest
+named place. The returned point is the touched one. 404 `not_found` when the point is outside the eight supported
+countries or nothing is known there. The limits and the 429 and 502 answers are the same as for the search.
+
+Authentication: `Authorization: Bearer <access token>` required.
+
+| Parameter | In | Required | Type | Description |
+|---|---|---|---|---|
+| `lat` | query | yes | number | Latitude of the touched point (min -90; max 90) |
+| `lon` | query | yes | number | Longitude of the touched point (min -180; max 180) |
+
+**Responses**
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Success | [PlaceOut](data-models.md#placeout) |
+| 401 | Missing, malformed or expired access token, or wrong login credentials | [ErrorResponse](data-models.md#errorresponse) |
+| 404 | The resource does not exist or belongs to another user | [ErrorResponse](data-models.md#errorresponse) |
+| 429 | Too many requests: the limit of the place search is used up, try again in a moment | [ErrorResponse](data-models.md#errorresponse) |
+| 502 | The routing engine or the geocoder is not reachable | [ErrorResponse](data-models.md#errorresponse) |
+| 422 | Invalid input (`details` lists the fields) or no route between the points | [ErrorResponse](data-models.md#errorresponse) |
+
+Example, status 200:
+
+*The address at the touched point*
+
+```json
+{
+  "name": "Laisves al. 50, Kaunas",
+  "country": "LT",
+  "lon": 23.9057,
+  "lat": 54.8996,
+  "kind": "address"
+}
+```
+
+Example, status 401:
+
+*Example*
+
+```json
+{"error": {"code": "unauthorized", "message": "missing bearer token", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+Example, status 404:
+
+*Nothing known at this point*
+
+```json
+{"error": {"code": "not_found", "message": "no place known at this point", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+Example, status 429:
+
+*Too many searches*
+
+```json
+{"error": {"code": "rate_limited", "message": "too many place searches, wait a moment", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+Example, status 502:
+
+*The geocoder does not answer*
+
+```json
+{"error": {"code": "upstream_unavailable", "message": "geocoder is not available", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
+
+Example, status 422:
+
+*Example*
+
+```json
+{"error": {"code": "validation_failed", "message": "request validation failed", "details": null, "request_id": "fb956027107b4a219803813b9a854540"}}
+```
 
 ### GET /api/v1/places/search
 

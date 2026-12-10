@@ -257,6 +257,11 @@ class StubPlaces:
             Place("Laisves al. 50, Kaunas", "LT", 23.9, 54.9, "address"),
         ][:limit]
 
+    def reverse(self, user_id, lon, lat):
+        if self.error:
+            raise self.error
+        return None if lon < 0 else Place("Laisves al. 50, Kaunas", "LT", lon, lat, "address")
+
     def town_at(self, lon, lat):
         return None
 
@@ -298,4 +303,40 @@ def test_place_search_validates_the_input(client, headers, places, params):
 def test_place_search_errors_use_the_common_format(client, headers, places, error, status, code):
     places.error = error
     r = client.get("/api/v1/places/search", params={"q": "kaunas"}, headers=headers)
+    assert r.status_code == status and r.json()["error"]["code"] == code
+
+
+def test_reverse_place_names_the_touched_point(client, headers, places):
+    r = client.get("/api/v1/places/reverse", params={"lat": 54.8996, "lon": 23.9057}, headers=headers)
+    assert r.status_code == 200
+    assert r.json() == {
+        "name": "Laisves al. 50, Kaunas",
+        "country": "LT",
+        "lon": 23.9057,
+        "lat": 54.8996,
+        "kind": "address",
+    }
+
+
+def test_reverse_place_has_no_answer_outside_the_area_and_needs_a_token(client, headers, places):
+    r = client.get("/api/v1/places/reverse", params={"lat": 40.0, "lon": -3.7}, headers=headers)
+    assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+    assert client.get("/api/v1/places/reverse", params={"lat": 54.8, "lon": 23.9}).status_code == 401
+
+
+@pytest.mark.parametrize("params", [{}, {"lat": 54.8}, {"lat": 91, "lon": 23.9}, {"lat": 54.8, "lon": 181}])
+def test_reverse_place_validates_the_input(client, headers, places, params):
+    assert client.get("/api/v1/places/reverse", params=params, headers=headers).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "error,status,code",
+    [
+        (RateLimited("too many place searches, wait a moment"), 429, "rate_limited"),
+        (UpstreamUnavailable("geocoder is not available"), 502, "upstream_unavailable"),
+    ],
+)
+def test_reverse_place_errors_use_the_common_format(client, headers, places, error, status, code):
+    places.error = error
+    r = client.get("/api/v1/places/reverse", params={"lat": 54.8, "lon": 23.9}, headers=headers)
     assert r.status_code == status and r.json()["error"]["code"] == code

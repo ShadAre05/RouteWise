@@ -10,6 +10,17 @@ interface PlaceSearch {
     suspend fun search(query: String): List<Place>
 }
 
+/** Names the point touched on the map (the server's reverse geocoder). Null: nothing is known there. */
+interface PlaceNamer {
+    suspend fun nameAt(lat: Double, lon: Double): Place?
+}
+
+/** Which field of the plan a place chosen on the map is meant for. */
+enum class PlanField { ORIGIN, DESTINATION }
+
+/** A place chosen on the map, waiting for the plan screen to take it. */
+data class PickedPlace(val field: PlanField, val place: Place)
+
 /**
  * Built-in list of cities of the eight supported countries. It is the fallback of the place search of the server
  * (SCR-03): when the server cannot be reached, a point is chosen by typing at least three characters of a city name.

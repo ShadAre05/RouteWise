@@ -9,6 +9,7 @@ import com.routewise.app.data.session.InMemoryTokenStore
 import com.routewise.app.data.session.Session
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,6 +40,32 @@ class PlaceRepositoryTest {
         val found = repository { emptyList() }.search("Minsk")
         assertEquals(listOf("Minsk"), found.map { it.name })
         assertTrue(repository { emptyList() }.search("Zzzz").isEmpty())
+    }
+
+    @Test fun theNameOfAMapPointComesFromTheServerAndAMissingOneIsNull() = runBlocking {
+        val named = object : RouteWiseApi by fake {
+            override suspend fun reversePlace(lat: Double, lon: Double): PlaceDto? = PlaceDto("Laisves al. 50, Kaunas", "LT", lon, lat, "address")
+        }
+        val place = PlaceRepository(named).nameAt(54.8996, 23.9057)!!
+        assertEquals("Laisves al. 50, Kaunas", place.name)
+        assertEquals(23.9057, place.lon, 0.0)
+        val none = object : RouteWiseApi by fake {
+            override suspend fun reversePlace(lat: Double, lon: Double): PlaceDto? = null
+        }
+        assertNull(PlaceRepository(none).nameAt(40.0, -3.7))
+    }
+
+    @Test fun anErrorWhileNamingAPointIsNotHidden() {
+        val broken = object : RouteWiseApi by fake {
+            override suspend fun reversePlace(lat: Double, lon: Double): PlaceDto? = throw ApiException(ApiErrorKind.UPSTREAM)
+        }
+        val thrown = runCatching { runBlocking { PlaceRepository(broken).nameAt(54.8, 23.9) } }.exceptionOrNull()
+        assertEquals(ApiErrorKind.UPSTREAM, (thrown as ApiException).kind)
+    }
+
+    @Test fun demoServerNamesAPointNearACityAndNothingFarAway() = runBlocking {
+        assertEquals("Kaunas", PlaceRepository(fake).nameAt(54.90, 23.91)?.name)
+        assertNull(PlaceRepository(fake).nameAt(40.0, -3.7))
     }
 
     @Test fun demoServerSearchesTheBuiltInCities() = runBlocking {

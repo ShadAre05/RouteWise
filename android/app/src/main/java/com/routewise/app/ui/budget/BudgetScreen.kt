@@ -34,6 +34,7 @@ fun BudgetScreen(
     onPlan: () -> Unit,
     onDetails: () -> Unit = {},
     onLodging: () -> Unit = {},
+    onMap: () -> Unit = {},
     today: LocalDate = LocalDate.now(),
 ) {
     val calculation by viewModel.calculation.collectAsState()
@@ -83,6 +84,7 @@ fun BudgetScreen(
                 CostCard(trip)
                 RefuelCard(trip)
                 NavRow("Route details", "Speed and limit of each country", "open_details", onDetails)
+                if (trip.routeLine.size >= 2) NavRow("Route on the map", "The line of the route and the night stops", "open_map", onMap)
                 if (trip.nights > 0) NavRow("Overnight stop", "Choose a lodging class or enter the price you found", "open_lodging", onLodging)
             }
         }

@@ -83,6 +83,12 @@ class HttpRouteWiseApi(
     override suspend fun searchPlaces(query: String, limit: Int): List<PlaceDto> =
         decode(call("GET", "places/search?q=${URLEncoder.encode(query, "UTF-8")}&limit=$limit", null, true))
 
+    override suspend fun reversePlace(lat: Double, lon: Double): PlaceDto? = try {
+        decode<PlaceDto>(call("GET", "places/reverse?lat=$lat&lon=$lon", null, true))
+    } catch (e: ApiException) {
+        if (e.kind == ApiErrorKind.NOT_FOUND) null else throw e
+    }
+
     // ---- trips ----------------------------------------------------------------------------------------------
 
     override suspend fun createTrip(request: TripRequest): TripDto =

@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal as D
 
@@ -146,7 +147,7 @@ def test_trip_is_calculated_and_saved():
     assert trip.destination_country == "PL" and trip.vehicle_name == "Octavia"
     assert trip.price_date.isoformat() == "2026-11-02"  # the oldest bulletin of the countries used
     assert trip.refuel_saving_eur is not None
-    assert service.get(trip.id) == trip
+    assert service.get(trip.id) == replace(trip, route_line=[])  # the line of the map is not stored
     assert service.list(uid, 10, 0)[1] == 1
 
 

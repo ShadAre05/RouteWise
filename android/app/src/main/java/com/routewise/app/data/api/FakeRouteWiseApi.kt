@@ -4,6 +4,7 @@ import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.RefuelTime
+import com.routewise.app.domain.Stops
 import com.routewise.app.domain.Validators
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -134,6 +135,17 @@ class FakeRouteWiseApi(
         if (text.length < Validators.MIN_SEARCH_LENGTH) return emptyList()
         return PlaceCatalog.all.filter { it.name.contains(text, ignoreCase = true) }.take(limit)
             .map { PlaceDto(it.name, it.countryCode, it.lon, it.lat) }
+    }
+
+    /** Demo mode: the nearest built-in city, if it is within 60 km; the real server names any address. */
+    override suspend fun reversePlace(lat: Double, lon: Double): PlaceDto? {
+        pause()
+        val nearest = PlaceCatalog.all.minByOrNull { Stops.distanceKm(lat, lon, it.lat, it.lon) } ?: return null
+        return if (Stops.distanceKm(lat, lon, nearest.lat, nearest.lon) <= DEMO_NAMING_RADIUS_KM) {
+            PlaceDto(nearest.name, nearest.countryCode, lon, lat)
+        } else {
+            null
+        }
     }
 
     // ---- trips ----------------------------------------------------------------------------------------------
@@ -291,6 +303,11 @@ class FakeRouteWiseApi(
             createdAt = start.toString(),
             lines = lines,
             refuelStops = stops.orEmpty(),
+            routeLine = listOf(
+                listOf(request.origin.lon, request.origin.lat),
+                listOf((request.origin.lon + request.destination.lon) / 2, (request.origin.lat + request.destination.lat) / 2),
+                listOf(request.destination.lon, request.destination.lat),
+            ),
         )
     }
 
@@ -311,6 +328,7 @@ class FakeRouteWiseApi(
     }
 
     companion object {
+        private const val DEMO_NAMING_RADIUS_KM = 60.0
         const val DEMO_EMAIL = "demo@routewise.app"
         const val DEMO_PASSWORD = "demo-password-1"
 

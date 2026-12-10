@@ -13,6 +13,7 @@ import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
+import com.routewise.app.domain.PlaceNamer
 import com.routewise.app.domain.PlaceSearch
 import kotlinx.coroutines.CancellationException
 
@@ -71,7 +72,7 @@ class VehicleRepository(private val api: RouteWiseApi) {
  * server (offline, rate limit, geocoder down) or when it finds nothing, the built-in list of cities is used, so the
  * search never stops working; the list also knows a few places outside the area, to explain the rule.
  */
-class PlaceRepository(private val api: RouteWiseApi) : PlaceSearch {
+class PlaceRepository(private val api: RouteWiseApi) : PlaceSearch, PlaceNamer {
     override suspend fun search(query: String): List<Place> {
         val found = try {
             api.searchPlaces(query.trim()).map { Place(it.name, it.country, it.lon, it.lat) }
@@ -82,6 +83,10 @@ class PlaceRepository(private val api: RouteWiseApi) : PlaceSearch {
         }
         return found.ifEmpty { PlaceCatalog.search(query) }
     }
+
+    /** The place at a point of the map. Errors are not hidden: the map screen tells the user why there is no name. */
+    override suspend fun nameAt(lat: Double, lon: Double): Place? =
+        api.reversePlace(lat, lon)?.let { Place(it.name, it.country, it.lon, it.lat) }
 }
 
 class TripRepository(private val api: RouteWiseApi, private val cache: TripCache = InMemoryTripCache()) {

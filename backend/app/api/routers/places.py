@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api import deps, schemas
 from app.api.schemas import ErrorResponse
+from app.core.errors import NotFound
 from app.services.place_service import PlaceService
 
 router = APIRouter(prefix="/places", tags=["places"], responses={401: {"model": ErrorResponse}})
@@ -32,3 +33,26 @@ def search_places(
         schemas.PlaceOut(name=p.name, country=p.country, lon=p.lon, lat=p.lat, kind=p.kind)
         for p in service.search(user_id, q, limit)
     ]
+
+
+@router.get(
+    "/reverse",
+    response_model=schemas.PlaceOut,
+    summary="The place at a point of the map (US-05)",
+    responses={404: {"model": ErrorResponse}, 429: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+)
+def reverse_place(
+    lat: float = Query(ge=-90, le=90, description="Latitude of the touched point", examples=[54.8996]),
+    lon: float = Query(ge=-180, le=180, description="Longitude of the touched point", examples=[23.9057]),
+    user_id: uuid.UUID = Depends(deps.user_id_of),
+    service: PlaceService = Depends(deps.place_service),
+):
+    """
+    Names the point that the user touched on the map: the address if there is one, otherwise the town or the nearest
+    named place. The returned point is the touched one. 404 `not_found` when the point is outside the eight supported
+    countries or nothing is known there. The limits and the 429 and 502 answers are the same as for the search.
+    """
+    place = service.reverse(user_id, lon, lat)
+    if place is None:
+        raise NotFound("no place known at this point")
+    return schemas.PlaceOut(name=place.name, country=place.country, lon=place.lon, lat=place.lat, kind=place.kind)

@@ -20,7 +20,7 @@ object TripText {
      * The city of a label such as "Prague, Czechia" or "Laisves al. 50, Kaunas, Lithuania": the part before the
      * country, and for an address the one after the street.
      */
-    private fun city(label: String): String {
+    fun city(label: String): String {
         val parts = label.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         return when {
             parts.size >= 2 -> parts[parts.size - 2]

@@ -4,6 +4,17 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 `v1`, breaking changes need `v2`. The version of the specification is `info.version` in
 [`openapi.yaml`](openapi.yaml).
 
+## 1.3.0 - 2026-12-10
+Compatible change inside `v1`.
+
+**Places:** new `GET /places/reverse?lat=&lon=` (token needed): the address or place at a point that the user touched on
+the map, only in the eight supported countries. The returned point is the touched one. 404 `not_found` when nothing is
+known there; the same limits and the 429 and 502 answers as for the search.
+
+**Trips:** the answer of `POST /trips` has a new field `route_line`: the line of the route for the map as `[lon, lat]`
+points, reduced to at most 400. Like `overnight_stops` it is not stored, so `GET /trips` and `GET /trips/{trip_id}`
+return an empty list. Clients that do not know the field can ignore it.
+
 ## 1.2.0 - 2026-12-09
 Compatible change inside `v1`.
 
