@@ -58,6 +58,13 @@ class TripTextTest {
         assertEquals("No data for this country", TripText.lineDetail(line, "Prague, Czechia"))
     }
 
+    @Test fun aRoadWithoutChargeForCarsIsSaidSoAndAPaidOneStaysIncluded() {
+        val free = CostLineDto("road", "LT", null, "0.000", "0.00", "ok")
+        val vignette = CostLineDto("road", "CZ", null, "12.000", "12.00", "ok")
+        assertEquals("No charge for passenger cars", TripText.lineDetail(free, "Prague, Czechia"))
+        assertEquals("Included in total", TripText.lineDetail(vignette, "Prague, Czechia"))
+    }
+
     @Test fun euAverageIsLabelled() {
         assertEquals("EU average used (no price)", TripText.lineDetail(fuelPoland.copy(status = "eu_average"), "x"))
     }

@@ -32,5 +32,11 @@ ON CONFLICT (country_code, class) DO NOTHING;            -- DEMO values, verify 
 INSERT INTO toll_tariffs (country_code, kind, name, rate_eur, unit, checked_on) VALUES
  ('CZ','vignette','Motorway vignette, 10 days (demo)', 12.000, 'per_trip', current_date),
  ('SK','vignette','Motorway vignette, 10 days (demo)', 12.000, 'per_trip', current_date),
- ('PL','toll',    'Paid motorway section (demo)',      0.100,  'per_km',   current_date)
-ON CONFLICT (country_code, kind, name) DO NOTHING;       -- no row => the app shows "no data" for that country
+ ('PL','toll',    'Paid motorway section (demo)',      0.100,  'per_km',   current_date),
+ -- countries whose roads have no charge for a passenger car (general knowledge, verify before production): a row with
+ -- the rate 0 makes the app say "No charge for passenger cars" instead of "no data"
+ ('LT','toll',    'No charge for passenger cars',      0.000,  'per_trip', current_date),
+ ('LV','toll',    'No charge for passenger cars',      0.000,  'per_trip', current_date),
+ ('EE','toll',    'No charge for passenger cars',      0.000,  'per_trip', current_date),
+ ('DE','toll',    'No charge for passenger cars',      0.000,  'per_trip', current_date)
+ON CONFLICT (country_code, kind, name) DO NOTHING;       -- no row => the app shows "no data" for that country (DK: bridges are paid, not listed)

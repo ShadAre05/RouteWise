@@ -94,7 +94,7 @@ object TripText {
                 val price = line.unitPrice?.toBigDecimalOrNull()?.setScale(2, RoundingMode.HALF_UP)?.toPlainString()
                 if (km != null && price != null) "$km km × $price €/l" else null
             }
-            "road" -> "Included in total"
+            "road" -> if (line.amountEur?.toBigDecimalOrNull()?.signum() == 0) "No charge for passenger cars" else "Included in total"
             else -> null
         }
     }
