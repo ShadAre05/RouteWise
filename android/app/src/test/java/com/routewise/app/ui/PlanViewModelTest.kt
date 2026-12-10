@@ -11,6 +11,8 @@ import com.routewise.app.data.session.InMemoryTokenStore
 import com.routewise.app.data.session.Session
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
+import com.routewise.app.domain.PlaceLookup
+import com.routewise.app.domain.PlaceNamer
 import com.routewise.app.domain.PlaceSearch
 import com.routewise.app.ui.plan.PlanViewModel
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +86,74 @@ class PlanViewModelTest {
     private fun viewModelWith(search: PlaceSearch): PlanViewModel {
         val api = FakeRouteWiseApi(Session(InMemoryTokenStore()), latencyMs = 0)
         return PlanViewModel(VehicleRepository(api), TripCalculator(api, SilentLogger), ErrorHandler(SilentLogger), MutableStateFlow(null), search)
+    }
+
+    private fun offlineSearch(places: List<Place>) = object : PlaceSearch {
+        override suspend fun search(query: String): List<Place> = places
+        override suspend fun lookup(query: String) = PlaceLookup(places, offline = true)
+    }
+
+    @Test fun anUnreachableServerIsNotReportedAsAMisspelledName() = runTest {
+        val model = viewModelWith(offlineSearch(emptyList()))
+        model.onOriginQuery("Zzzz")
+        advanceUntilIdle()
+        assertEquals(Messages.serverOutOfReach("Zzzz"), model.state.value.origin.error)
+    }
+
+    @Test fun suggestionsFromTheBuiltInListCarryANoteThatTheServerIsOutOfReach() = runTest {
+        val model = viewModelWith(offlineSearch(listOf(place("Kaunas"))))
+        model.onOriginQuery("Kaunas")
+        advanceUntilIdle()
+        assertNull(model.state.value.origin.error)
+        assertEquals(Messages.SERVER_OUT_OF_REACH_NOTE, model.state.value.origin.note)
+        assertEquals(listOf(place("Kaunas")), model.state.value.origin.suggestions)
+    }
+
+    private fun locating(namer: PlaceNamer?): PlanViewModel {
+        val api = FakeRouteWiseApi(Session(InMemoryTokenStore()), latencyMs = 0)
+        return PlanViewModel(
+            VehicleRepository(api), TripCalculator(api, SilentLogger), ErrorHandler(SilentLogger), MutableStateFlow(null),
+            PlaceCatalog.localSearch, namer,
+        )
+    }
+
+    @Test fun myLocationBecomesTheStartWhenTheServerNamesIt() = runTest {
+        val model = locating(object : PlaceNamer {
+            override suspend fun nameAt(lat: Double, lon: Double) = kaunasAddress.copy(lon = lon, lat = lat)
+        })
+        model.useMyLocation(54.8996, 23.9057)
+        assertTrue(model.state.value.locating)
+        advanceUntilIdle()
+        assertFalse(model.state.value.locating)
+        assertEquals(kaunasAddress, model.state.value.origin.selected)
+        assertEquals(kaunasAddress.label, model.state.value.origin.query)
+    }
+
+    @Test fun myLocationOutsideTheAreaOrWithoutAnswerLeavesTheStartEmptyAndSaysWhy() = runTest {
+        val nowhere = locating(object : PlaceNamer {
+            override suspend fun nameAt(lat: Double, lon: Double): Place? = null
+        })
+        nowhere.useMyLocation(40.0, -3.7)
+        advanceUntilIdle()
+        assertNull(nowhere.state.value.origin.selected)
+        assertEquals(Messages.PICK_NOTHING_HERE, nowhere.state.value.origin.error)
+        assertFalse(nowhere.state.value.locating)
+
+        val broken = locating(object : PlaceNamer {
+            override suspend fun nameAt(lat: Double, lon: Double): Place? = throw com.routewise.app.data.api.ApiException(com.routewise.app.data.api.ApiErrorKind.NETWORK)
+        })
+        broken.useMyLocation(54.0, 24.0)
+        advanceUntilIdle()
+        assertNull(broken.state.value.origin.selected)
+        assertNotNull(broken.state.value.formError)
+        assertFalse(broken.state.value.locating)
+    }
+
+    @Test fun refusedPermissionShowsAMessageAndKeepsTheTypedStart() = runTest {
+        vm.onOriginQuery("Vilnius")
+        vm.onLocationFailed(Messages.MY_LOCATION_DENIED)
+        assertEquals(Messages.MY_LOCATION_DENIED, vm.state.value.formError)
+        assertEquals("Vilnius", vm.state.value.origin.query)
     }
 
     @Test fun listOfTheBuiltInCitiesIsShownAtOnceAndTheServerAnswerReplacesIt() = runTest {

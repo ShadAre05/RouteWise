@@ -1,5 +1,9 @@
 package com.routewise.app.ui.plan
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,16 +37,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import androidx.core.content.ContextCompat
 import com.routewise.app.R
 import com.routewise.app.core.Messages
 import com.routewise.app.domain.Formatting
@@ -52,11 +59,31 @@ import com.routewise.app.domain.Validators
 import com.routewise.app.ui.components.FormField
 import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.LoadingButton
+import com.routewise.app.ui.map.LocationFinder
+import kotlinx.coroutines.launch
 
 @Composable
 fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () -> Unit, onChooseOnMap: (PlanField) -> Unit = {}) {
     val s by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.refreshVehicles() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    fun locate() {
+        scope.launch {
+            val point = LocationFinder.current(context)
+            if (point == null) viewModel.onLocationFailed(Messages.MY_LOCATION_UNAVAILABLE) else viewModel.useMyLocation(point.lat, point.lon)
+        }
+    }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) locate() else viewModel.onLocationFailed(Messages.MY_LOCATION_DENIED)
+    }
+    val onMyLocation = {
+        val allowed = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+        if (allowed) locate() else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -67,7 +94,12 @@ fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () 
             InfoBanner(Messages.NO_CAR, actionLabel = "Add car", onAction = onAddCar, tag = "no_car")
         }
         PlaceInput("From", s.origin, "origin", viewModel::onOriginQuery, viewModel::pickOrigin)
-        MapButton("map_origin") { onChooseOnMap(PlanField.ORIGIN) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onMyLocation, enabled = !s.locating, modifier = Modifier.testTag("my_location_origin")) {
+                Text(if (s.locating) "Finding…" else "My location")
+            }
+            TextButton(onClick = { onChooseOnMap(PlanField.ORIGIN) }, modifier = Modifier.testTag("map_origin")) { Text("Choose on map") }
+        }
         PlaceInput("To", s.destination, "destination", viewModel::onDestinationQuery, viewModel::pickDestination)
         MapButton("map_destination") { onChooseOnMap(PlanField.DESTINATION) }
 
@@ -177,7 +209,7 @@ private fun PlaceInput(
     var fieldWidthPx by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxWidth().onSizeChanged { fieldWidthPx = it.width }) {
         FormField(
-            field.query, onQuery, label, field.error, tag = tag,
+            field.query, onQuery, label, field.error, tag = tag, supporting = field.note,
             placeholder = if (tag == "origin") "Search a city or an address" else "Search a city or an address (at least 3 characters)",
         )
         val options = if (field.selected == null) field.suggestions.take(5) else emptyList()

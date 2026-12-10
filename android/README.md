@@ -311,7 +311,12 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
   small non-interactive map of the *coarse* copy that the server keeps (API 1.4.0: points rounded to about 1 km, the first and
   last 2 km cut off, night stops as town plus rounded point), so A and B are approximate and the screen says so; trips saved
   before 1.4.0 have no map. The tile servers of OpenStreetMap are meant for light use; a heavier use would need another tile provider.
-  Not done: a *My location* button next to the *From* field (the position is used on the map only).
+  *My location* next to the *From* field finds the phone's position once (the same permission flow), the server names it
+  (`GET /places/reverse`) and the name becomes the start; a refused permission, no position, or a point outside the eight
+  countries shows a message and leaves the field as it was.
+  When the server cannot be reached the place search uses the built-in list and says so: suggestions get the note
+  "The server cannot be reached: only a short list of cities is shown", and an empty result says that the server was out
+  of reach instead of asking to check the spelling. A server that answered with nothing still gives "No places found".
 - **Not implemented:** SCR-09 *Reference data (admin)*
   (the API has no admin endpoints). **Place search (API 1.2.0):** the suggestions come from `GET /places/search` (cities and
   addresses of the eight countries, OpenStreetMap data through the Nominatim geocoder; `data/Repositories.kt`,

@@ -5,9 +5,15 @@ data class Place(val name: String, val countryCode: String, val lon: Double, val
     val label: String get() = "$name, ${Formatting.countryName(countryCode)}"
 }
 
+/** The answer of a place search. [offline] is true when the server could not be asked and [places] come from the built-in list. */
+data class PlaceLookup(val places: List<Place>, val offline: Boolean = false)
+
 /** Finds places by the text typed by the user. The server search and the built-in list both implement it. */
 interface PlaceSearch {
     suspend fun search(query: String): List<Place>
+
+    /** Like [search], but also tells whether the server was out of reach. The default knows nothing about a server. */
+    suspend fun lookup(query: String): PlaceLookup = PlaceLookup(search(query))
 }
 
 /** Names the point touched on the map (the server's reverse geocoder). Null: nothing is known there. */

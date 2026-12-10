@@ -197,7 +197,7 @@ private fun MainApp(container: AppContainer) {
                         composable(Routes.PLAN) {
                             val vm: PlanViewModel = viewModel(factory = factoryOf {
                                 PlanViewModel(
-                                    container.vehicles, container.calculator, container.errors, container.currentCalculation, container.places,
+                                    container.vehicles, container.calculator, container.errors, container.currentCalculation, container.places, container.places,
                                 )
                             })
                             val picked by container.pickedPlace.collectAsState()

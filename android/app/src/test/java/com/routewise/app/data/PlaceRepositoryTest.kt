@@ -36,6 +36,16 @@ class PlaceRepositoryTest {
         }
     }
 
+    @Test fun lookupTellsWhetherTheServerWasOutOfReach() = runBlocking {
+        val down = repository { throw ApiException(ApiErrorKind.NETWORK) }.lookup("Kaunas")
+        assertTrue(down.offline)
+        assertEquals(listOf("Kaunas"), down.places.map { it.name })
+        assertTrue(repository { throw ApiException(ApiErrorKind.NETWORK) }.lookup("Zzzz").offline)
+        val empty = repository { emptyList() }.lookup("Zzzz") // the server answered: nothing is known, not offline
+        assertTrue(!empty.offline && empty.places.isEmpty())
+        assertTrue(!repository { emptyList() }.lookup("Minsk").offline)
+    }
+
     @Test fun whenTheServerFindsNothingTheListStillKnowsThePlacesOutsideTheArea() = runBlocking {
         val found = repository { emptyList() }.search("Minsk")
         assertEquals(listOf("Minsk"), found.map { it.name })

@@ -48,6 +48,14 @@ object Messages {
 
     fun noPlaces(query: String) = "No places found for “$query”. Check the spelling."
 
+    /** The server could not be asked, so only the built-in list of cities was searched. */
+    fun serverOutOfReach(query: String) =
+        "The server cannot be reached, so only a short built-in list of cities was searched: nothing found for “$query”. " +
+            "Check the connection and try again."
+    const val SERVER_OUT_OF_REACH_NOTE = "The server cannot be reached: only a short list of cities is shown."
+    const val MY_LOCATION_DENIED = "Location permission was not given. Type the start or choose it on the map."
+    const val MY_LOCATION_UNAVAILABLE = "Your location is not available right now. Type the start or choose it on the map."
+
     const val LODGING_AMOUNT = "Enter an amount greater than 0"
     const val LODGING_DIGITS = "Use digits only, for example 61.00"
     const val NO_PRICE_HISTORY = "No price history is stored for this country."

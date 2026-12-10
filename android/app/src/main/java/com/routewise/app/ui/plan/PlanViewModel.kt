@@ -14,6 +14,8 @@ import com.routewise.app.data.api.TripRequest
 import com.routewise.app.data.api.VehicleDto
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
+import com.routewise.app.domain.PlaceLookup
+import com.routewise.app.domain.PlaceNamer
 import com.routewise.app.domain.PlaceSearch
 import com.routewise.app.domain.Validators
 import kotlinx.coroutines.CancellationException
@@ -29,6 +31,8 @@ data class PlaceField(
     val selected: Place? = null,
     val suggestions: List<Place> = emptyList(),
     val error: String? = null,
+    /** A note under the field that is not an error (for example: the suggestions come from the built-in list). */
+    val note: String? = null,
 )
 
 /** A failed calculation shown as a panel with "Try again" (UX SCR-08). */
@@ -47,6 +51,8 @@ data class PlanState(
     val slow: Boolean = false,
     val formError: String? = null,
     val failure: PlanFailure? = null,
+    /** The phone's position is being found and named for the start field. */
+    val locating: Boolean = false,
 ) {
     val hasVehicle: Boolean? get() = if (vehiclesLoaded) vehicles.isNotEmpty() else null
     val vehicle: VehicleDto? get() = vehicles.firstOrNull { it.id == vehicleId } ?: vehicles.firstOrNull { it.isDefault } ?: vehicles.firstOrNull()
@@ -72,6 +78,7 @@ class PlanViewModel(
     private val errors: ErrorHandler,
     private val result: MutableStateFlow<Calculation?>,
     private val places: PlaceSearch = PlaceCatalog.localSearch,
+    private val namer: PlaceNamer? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PlanState())
@@ -113,6 +120,34 @@ class PlanViewModel(
         else PlaceField(place.label, null, emptyList(), Messages.OUTSIDE_AREA))
     }
 
+    /** The phone's position was found: the server names it and it becomes the start. */
+    fun useMyLocation(lat: Double, lon: Double) {
+        val namer = namer
+        if (namer == null) {
+            onLocationFailed(Messages.MY_LOCATION_UNAVAILABLE)
+            return
+        }
+        _state.update { it.copy(locating = true, formError = null, failure = null) }
+        viewModelScope.launch {
+            try {
+                val place = namer.nameAt(lat, lon)
+                if (place == null) {
+                    _state.update { it.copy(locating = false, origin = it.origin.copy(error = Messages.PICK_NOTHING_HERE)) }
+                } else {
+                    pickOrigin(place)
+                    _state.update { it.copy(locating = false) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(locating = false, formError = errors.messageFor(e)) }
+            }
+        }
+    }
+
+    /** The position could not be found or the permission was refused: the field stays as it was, the reason is shown. */
+    fun onLocationFailed(message: String) = _state.update { it.copy(locating = false, formError = message) }
+
     /** The stepper of the daily limit: [delta] is +1 or -1 and the value stops at 4 and 10 hours. */
     fun stepLimit(delta: Int) = _state.update {
         it.copy(dailyLimitH = (it.dailyLimitH + delta).coerceIn(Validators.MIN_DAILY_LIMIT_H, Validators.MAX_DAILY_LIMIT_H))
@@ -141,16 +176,28 @@ class PlanViewModel(
         if (query.length < Validators.MIN_SEARCH_LENGTH) return null
         return viewModelScope.launch {
             delay(SEARCH_PAUSE_MS)
-            val found = try {
-                places.search(query)
+            val lookup = try {
+                places.lookup(query)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                PlaceCatalog.search(query)
+                PlaceLookup(PlaceCatalog.search(query), offline = true)
             }
+            val found = lookup.places
             modify { field ->
-                if (field.query != text || field.selected != null) field
-                else field.copy(suggestions = found, error = if (found.isEmpty()) Messages.noPlaces(query) else null)
+                if (field.query != text || field.selected != null) {
+                    field
+                } else {
+                    field.copy(
+                        suggestions = found,
+                        error = when {
+                            found.isNotEmpty() -> null
+                            lookup.offline -> Messages.serverOutOfReach(query)
+                            else -> Messages.noPlaces(query)
+                        },
+                        note = if (lookup.offline && found.isNotEmpty()) Messages.SERVER_OUT_OF_REACH_NOTE else null,
+                    )
+                }
             }
         }
     }
