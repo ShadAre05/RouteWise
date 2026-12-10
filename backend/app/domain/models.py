@@ -132,6 +132,6 @@ class Trip:
     created_at: datetime | None = None
     lines: list[CostLine] = field(default_factory=list)
     refuel_stops: list[RefuelStop] = field(default_factory=list)
-    # Not stored: calculated together with the trip and returned only in the answer to POST /trips.
+    # POST /trips returns them exact; the repository stores a coarse copy (GET /trips/{id}), the list carries none.
     overnight_stops: list[OvernightStop] = field(default_factory=list)
-    route_line: list[tuple[float, float]] = field(default_factory=list)  # (lon, lat), reduced for the map; not stored
+    route_line: list[tuple[float, float]] = field(default_factory=list)  # (lon, lat); stored coarsened

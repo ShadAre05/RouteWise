@@ -1,6 +1,7 @@
 package com.routewise.app.domain
 
 import com.routewise.app.data.Calculation
+import com.routewise.app.data.api.TripDto
 
 /** A point of the map. */
 data class LatLon(val lat: Double, val lon: Double)
@@ -51,6 +52,27 @@ object MapGeometry {
                 add(MapMarker(LatLon(stop.lat, stop.lon), title, MarkerKind.NIGHT, stop.night.toString()))
             }
             add(MapMarker(LatLon(request.destination.lat, request.destination.lon), TripText.city(request.destinationLabel), MarkerKind.DESTINATION, "B"))
+        }
+        val bounds = bounds(line + markers.map { it.position }) ?: return null
+        return RouteMapScene(line, markers, bounds)
+    }
+
+    /**
+     * The map of a trip from the history. The server keeps only a coarse copy of the route (points rounded to about
+     * 1 km, the first and last 2 km cut off), so A and B stand at the ends of that line and are approximate.
+     * Null when the trip has no usable line (a trip saved before API 1.4.0).
+     */
+    fun sceneOfSavedTrip(trip: TripDto): RouteMapScene? {
+        val line = line(trip.routeLine)
+        if (line.size < 2) return null
+        val markers = buildList {
+            add(MapMarker(line.first(), TripText.city(trip.originLabel), MarkerKind.START, "A"))
+            trip.overnightStops.forEach { stop ->
+                val town = stop.city?.takeIf { it.isNotBlank() }
+                val title = if (town != null) "Night ${stop.night} · $town" else "Night ${stop.night}"
+                add(MapMarker(LatLon(stop.lat, stop.lon), title, MarkerKind.NIGHT, stop.night.toString()))
+            }
+            add(MapMarker(line.last(), TripText.city(trip.destinationLabel), MarkerKind.DESTINATION, "B"))
         }
         val bounds = bounds(line + markers.map { it.position }) ?: return null
         return RouteMapScene(line, markers, bounds)

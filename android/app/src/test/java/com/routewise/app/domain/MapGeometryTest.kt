@@ -57,4 +57,18 @@ class MapGeometryTest {
         assertNull(MapGeometry.scene(calculation(trip(listOf(listOf(25.28, 54.69))))))
         assertNotNull(MapGeometry.scene(calculation(trip(listOf(listOf(25.28, 54.69), listOf(23.9, 54.9))))))
     }
+
+    @Test fun savedTripHasItsEndsOnTheCoarseLineAndTheNightsFromTheServer() {
+        val stops = listOf(OvernightStopDto(night = 1, kmFromStart = "480.0", lat = 53.18, lon = 22.08, country = "PL", city = "Lomza"))
+        val scene = MapGeometry.sceneOfSavedTrip(trip(listOf(listOf(25.26, 54.68), listOf(22.0, 53.2), listOf(21.03, 52.24)), stops))!!
+        assertEquals(listOf("A", "1", "B"), scene.markers.map { it.label })
+        assertEquals(LatLon(54.68, 25.26), scene.markers.first().position)
+        assertEquals(LatLon(52.24, 21.03), scene.markers.last().position)
+        assertEquals("Night 1 · Lomza", scene.markers[1].title)
+    }
+
+    @Test fun savedTripWithoutALineHasNoMap() {
+        assertNull(MapGeometry.sceneOfSavedTrip(trip(emptyList())))
+        assertNull(MapGeometry.sceneOfSavedTrip(trip(listOf(listOf(25.26, 54.68)))))
+    }
 }

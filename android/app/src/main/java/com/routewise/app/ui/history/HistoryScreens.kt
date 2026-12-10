@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.routewise.app.data.api.TripDto
 import com.routewise.app.domain.Formatting
+import com.routewise.app.domain.MapGeometry
 import com.routewise.app.domain.TripFilter
 import com.routewise.app.domain.TripSort
 import com.routewise.app.domain.TripText
@@ -54,6 +55,7 @@ import com.routewise.app.ui.components.ErrorState
 import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.SectionCard
 import com.routewise.app.ui.components.SkeletonList
+import com.routewise.app.ui.map.SavedRoutePreview
 
 /**
  * Two panes for a wide window (tablet, unfolded foldable): the list on the left, the selected trip on the right.
@@ -264,6 +266,7 @@ fun TripDetailScreen(viewModel: TripDetailViewModel, onDeleted: () -> Unit) {
                         "${Formatting.fuelName(t.fuelType)}, ${t.consumptionL100} l/100 km.",
                     tag = "saved_with",
                 )
+                MapGeometry.sceneOfSavedTrip(t)?.let { SavedRoutePreview(it) }
                 CostCard(t)
                 RefuelCard(t)
                 OutlinedButton(onClick = viewModel::askDelete, modifier = Modifier.fillMaxWidth().testTag("delete_trip")) {

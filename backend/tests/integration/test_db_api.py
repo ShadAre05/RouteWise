@@ -173,7 +173,7 @@ def test_vehicles_trips_and_row_level_security(client):
 
 
 def test_two_day_trip_returns_an_overnight_point_on_the_route_line(client):
-    """Real PostGIS split of the route and the geometry of the OSRM answer; the points are not stored."""
+    """Real PostGIS split of the route and the geometry of the OSRM answer; the history keeps a coarse copy."""
     user = register(client)
     client.post(
         "/api/v1/vehicles",
@@ -189,8 +189,16 @@ def test_two_day_trip_returns_an_overnight_point_on_the_route_line(client):
         assert stop["country"] in {"LT", "PL"} and 0 < float(stop["km_from_start"]) < 460
         assert stop["city"] == "Bialystok"  # named by the (mocked) geocoder
     assert body["route_line"][0] == [25.28, 54.69] and body["route_line"][-1] == [21.01, 52.23]
-    history = client.get(f"/api/v1/trips/{body['id']}", headers=user["headers"]).json()
-    assert history["overnight_stops"] == [] and history["route_line"] == []
+    saved = client.get(f"/api/v1/trips/{body['id']}", headers=user["headers"]).json()
+    assert [s["city"] for s in saved["overnight_stops"]] == ["Bialystok"] * body["nights"]
+    for exact, kept in zip(body["overnight_stops"], saved["overnight_stops"], strict=True):
+        assert (kept["lat"], kept["lon"]) == (round(exact["lat"], 2), round(exact["lon"], 2))
+    assert len(saved["route_line"]) >= 2  # rounded to about 1 km, the ends are cut off
+    assert saved["route_line"][0] != body["route_line"][0] and saved["route_line"][-1] != body["route_line"][-1]
+    assert all(round(x, 2) == x for point in saved["route_line"] for x in point)
+    listed = client.get("/api/v1/trips", headers=user["headers"]).json()["items"][0]
+    assert listed["overnight_stops"] == [] and listed["route_line"] == []
+    assert client.delete(f"/api/v1/trips/{body['id']}", headers=user["headers"]).status_code == 204
 
 
 def test_default_vehicle_switches_by_database_trigger(client):

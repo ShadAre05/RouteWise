@@ -15,7 +15,7 @@ from app.core.constants import (
 from app.core.errors import Conflict, ValidationFailed
 from app.db import models as m
 from app.db.session import set_rls_user
-from app.domain.models import CostLine, CountryLeg, RefuelStop, SpeedProfile, Tariff, Trip, Vehicle
+from app.domain.models import CostLine, CountryLeg, OvernightStop, RefuelStop, SpeedProfile, Tariff, Trip, Vehicle
 
 TRIP_HISTORY_MAX_TREND_WEEKS = 12
 
@@ -150,7 +150,8 @@ class SqlVehicleRepository:
         self._s.execute(delete(m.VehicleRow).where(m.VehicleRow.id == vehicle_id))
 
 
-def _trip(row: m.TripRow) -> Trip:
+def _trip(row: m.TripRow, with_route: bool = True) -> Trip:
+    """`with_route=False` skips the route tables: the history list needs no map and must not load it for every row."""
     return Trip(
         id=row.id,
         user_id=row.user_id,
@@ -183,6 +184,13 @@ def _trip(row: m.TripRow) -> Trip:
         refuel_stops=[
             RefuelStop(s.seq, s.country_code, s.km_from_start, s.liters, s.price_eur_l) for s in row.refuel_stops
         ],
+        route_line=[(float(p.lon), float(p.lat)) for p in row.route_points] if with_route else [],
+        overnight_stops=[
+            OvernightStop(s.night, s.km_from_start, float(s.lat), float(s.lon), s.country_code, s.city)
+            for s in row.night_stops
+        ]
+        if with_route
+        else [],
     )
 
 
@@ -236,6 +244,18 @@ class SqlTripRepository:
                 )
                 for s in trip.refuel_stops
             ],
+            route_points=[m.RoutePointRow(seq=i, lon=lon, lat=lat) for i, (lon, lat) in enumerate(trip.route_line)],
+            night_stops=[
+                m.NightStopRow(
+                    night=s.night,
+                    km_from_start=s.km_from_start,
+                    country_code=s.country,
+                    city=s.city,
+                    lon=s.lon,
+                    lat=s.lat,
+                )
+                for s in trip.overnight_stops
+            ],
         )
         self._s.add(row)
         self._s.flush()
@@ -251,7 +271,7 @@ class SqlTripRepository:
             .limit(limit)
             .offset(offset)
         )
-        return [_trip(r) for r in rows], total
+        return [_trip(r, with_route=False) for r in rows], total
 
     def get(self, trip_id: uuid.UUID) -> Trip | None:
         row = self._s.get(m.TripRow, trip_id)

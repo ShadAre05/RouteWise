@@ -10,6 +10,7 @@ V004__functions_and_triggers.sql   business logic
 V005__views_and_indexes.sql        views, materialized view, masking views
 V006__security_rls_and_grants.sql  RLS policies, GRANTs, default privileges
 V007__refresh_token_functions.sql  refresh-token lookup for the back-end (SECURITY DEFINER)
+V008__trip_route_line.sql         coarse route line and night stops of a trip (history map)
 ```
 
 ## Rules

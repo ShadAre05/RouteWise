@@ -16,7 +16,7 @@ The application connects as `rw_app`. It is **not** a superuser, does not own ta
 **Adding new objects.** Each migration that creates a table/view/function must contain its own `GRANT` lines. `ALTER DEFAULT PRIVILEGES` already removes access for `PUBLIC` on new tables and functions, so a forgotten GRANT fails closed (nobody can use the object) instead of open.
 
 ## Row-level security (RLS)
-RLS is enabled on `users`, `refresh_tokens`, `vehicles`, `trips`, `trip_cost_lines`, `trip_refuel_stops`. Policies compare the row's owner with `current_app_user()` (the session setting `app.current_user_id`). Without the setting nobody sees anything. Even a bug in the back-end query (a missing `WHERE user_id = ...`) cannot expose another user's data. The owner `rw_owner` is not subject to RLS (it runs migrations and the SECURITY DEFINER functions).
+RLS is enabled on `users`, `refresh_tokens`, `vehicles`, `trips`, `trip_cost_lines`, `trip_refuel_stops`, `trip_route_points`, `trip_night_stops`. Policies compare the row's owner with `current_app_user()` (the session setting `app.current_user_id`). Without the setting nobody sees anything. Even a bug in the back-end query (a missing `WHERE user_id = ...`) cannot expose another user's data. The owner `rw_owner` is not subject to RLS (it runs migrations and the SECURITY DEFINER functions).
 
 ## Passwords
 - Only a hash is stored. `register_user`/`change_password` use `crypt(password, gen_salt('bf', 12))` from pgcrypto: **bcrypt, cost 12, random salt per password**. MD5 and SHA-1 are not used anywhere.
@@ -30,5 +30,5 @@ The only personal data is the e-mail address (and the trips of that person). Mea
 - `mask_email('anna.k@example.com') = 'a***@example.com'`.
 - `v_users_masked`: pseudonym (first 12 hex characters of SHA-256 of the random UUID), masked e-mail, role, registration date. Reporting role has no access to the real table.
 - `v_trips_anonymized`: no user id (pseudonym instead), no title, no origin/destination text, no vehicle name, departure rounded to the month.
-- Coordinates are never stored (only text labels), GPS position is not saved (US-28).
+- Exact coordinates are never stored (text labels only), GPS position is not saved (US-28). The history keeps a coarse route line for its map: points rounded to 2 decimals (about 1 km), the first and last 2 km cut off, night stops as town name plus the same rounded point (`trip_route_points`, `trip_night_stops`, V008).
 - Erasure: `delete_account()` deletes the user and, by cascade, vehicles, tokens, trips, lines and stops (US-20, GDPR).

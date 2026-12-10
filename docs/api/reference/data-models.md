@@ -166,8 +166,8 @@ A suggested refuelling stop. Advice only; it is not part of the total.
 |---|---|---|---|
 | `origin_label` | string | yes | Text shown for the start; only the label is stored, not the coordinates (min length 1; max length 120) Example: `"Vilnius"`. |
 | `destination_label` | string | yes | Min length 1; max length 120 Example: `"Warsaw"`. |
-| `origin` | [Point](data-models.md#point) | yes | Start point; used for routing only and never stored |
-| `destination` | [Point](data-models.md#point) | yes | End point; used for routing only and never stored |
+| `origin` | [Point](data-models.md#point) | yes | Start point; used for routing only; only a coarse route line is kept |
+| `destination` | [Point](data-models.md#point) | yes | End point; used for routing only; only a coarse route line is kept |
 | `variant` | one of `fastest`, `shortest`, `no_tolls` | no | fastest, shortest (shortest of the alternatives) or no_tolls (toll roads avoided) (default fastest) |
 | `vehicle_id` | string (uuid), nullable | no | Omit to use the default vehicle |
 | `daily_limit_h` | decimal (number or numeric string), nullable | no | Maximum driving hours per day (4.0-10.0); splits the trip into days and nights (min 4.0; max 10.0) Example: `8`. |
@@ -205,8 +205,8 @@ A saved calculation. Vehicle data is a snapshot, so old trips never change.
 | `created_at` | string (date-time), nullable | yes |  |
 | `lines` | array of [CostLineOut](data-models.md#costlineout) | yes |  |
 | `refuel_stops` | array of [RefuelStopOut](data-models.md#refuelstopout) | yes |  |
-| `overnight_stops` | array of [OvernightStopOut](data-models.md#overnightstopout) | yes | One point per night, in driving order. Calculated by POST /trips and returned only in its answer; the history (GET /trips, GET /trips/{id}) returns an empty list, because the points are not stored |
-| `route_line` | array of array of number | yes | The line of the route for the map as [lon, lat] points, reduced to at most 400 points. Returned only in the answer to POST /trips; the history returns an empty list, because the line is not stored Example: `[[25.28, 54.69], [21.01, 52.23]]`. |
+| `overnight_stops` | array of [OvernightStopOut](data-models.md#overnightstopout) | yes | One point per night, in driving order. POST /trips returns exact points; GET /trips/{id} returns the stored copy (town name, point rounded to about 1 km); the list GET /trips returns an empty list |
+| `route_line` | array of array of number | yes | The line of the route for the map as [lon, lat] points, at most 400 points. POST /trips returns the exact line; GET /trips/{id} returns the stored coarse copy (points rounded to about 1 km, the first and last 2 km cut off, so the start and the destination are not in it); the list GET /trips returns an empty list Example: `[[25.28, 54.69], [21.01, 52.23]]`. |
 
 ## TripPage
 

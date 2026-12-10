@@ -79,6 +79,12 @@ class TripRow(Base):
     refuel_stops: Mapped[list["RefuelStopRow"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True, order_by="RefuelStopRow.seq"
     )
+    route_points: Mapped[list["RoutePointRow"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="RoutePointRow.seq"
+    )
+    night_stops: Mapped[list["NightStopRow"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="NightStopRow.night"
+    )
 
 
 class CostLineRow(Base):
@@ -104,6 +110,31 @@ class RefuelStopRow(Base):
     km_from_start: Mapped[Decimal] = mapped_column(Numeric(7, 1))
     liters: Mapped[Decimal] = mapped_column(Numeric(5, 1))
     price_eur_l: Mapped[Decimal] = mapped_column(Numeric(5, 3))
+
+
+class RoutePointRow(Base):
+    __tablename__ = "trip_route_points"
+    __table_args__ = {"schema": SCHEMA}
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.trips.id", ondelete="CASCADE"), primary_key=True
+    )
+    seq: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    lon: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    lat: Mapped[Decimal] = mapped_column(Numeric(4, 2))
+
+
+class NightStopRow(Base):
+    __tablename__ = "trip_night_stops"
+    __table_args__ = {"schema": SCHEMA}
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.trips.id", ondelete="CASCADE"), primary_key=True
+    )
+    night: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    km_from_start: Mapped[Decimal] = mapped_column(Numeric(7, 1))
+    country_code: Mapped[str] = mapped_column(String(2))
+    city: Mapped[str | None] = mapped_column(String(80))
+    lon: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    lat: Mapped[Decimal] = mapped_column(Numeric(4, 2))
 
 
 class FuelPriceRow(Base):

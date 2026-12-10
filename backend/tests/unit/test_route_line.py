@@ -29,7 +29,7 @@ def test_the_reduced_line_stays_close_to_the_original_and_keeps_a_corner():
     assert any(abs(lon - 22.999) < 0.01 and abs(lat - 50.0) < 0.01 for lon, lat in reduced)
 
 
-def test_the_line_of_a_trip_is_in_the_answer_but_not_in_the_history():
+def test_the_answer_has_the_exact_line_and_the_history_a_coarse_one():
     import uuid
 
     from tests.unit.test_services import add_vehicle, make_trip_service, request
@@ -39,4 +39,6 @@ def test_the_line_of_a_trip_is_in_the_answer_but_not_in_the_history():
     add_vehicle(vehicles, uid)
     trip = service.calculate_and_save(uid, request())
     assert trip.route_line == [(25.28, 54.69), (21.01, 52.23)]
-    assert service.get(trip.id).route_line == []
+    stored = service.get(trip.id).route_line  # the first and the last 2 km are cut off, the rest is rounded
+    assert len(stored) == 2 and stored[0] != trip.route_line[0] and stored[1] != trip.route_line[-1]
+    assert service.list(uid, 10, 0)[0][0].route_line == []

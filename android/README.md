@@ -307,8 +307,10 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
   *My location* moves the map to the phone's position and names it (permission asked only then; without it the app
   works as before). The trip budget starts with a small map of the chosen route (`route_line`, at most 400 points): the
   line, the start (A, green), the destination (B, red) and the night stops (numbers, purple); a tap opens the full map. The map needs the network for tiles (the tile cache is in
-  the cache folder of the app), the line exists only for the calculation just made, not for a trip opened from the
-  history. The tile servers of OpenStreetMap are meant for light use; a heavier use would need another tile provider.
+  the cache folder of the app), the full map belongs to the calculation just made. A trip opened from the history shows a
+  small non-interactive map of the *coarse* copy that the server keeps (API 1.4.0: points rounded to about 1 km, the first and
+  last 2 km cut off, night stops as town plus rounded point), so A and B are approximate and the screen says so; trips saved
+  before 1.4.0 have no map. The tile servers of OpenStreetMap are meant for light use; a heavier use would need another tile provider.
   Not done: a *My location* button next to the *From* field (the position is used on the map only).
 - **Not implemented:** SCR-09 *Reference data (admin)*
   (the API has no admin endpoints). **Place search (API 1.2.0):** the suggestions come from `GET /places/search` (cities and
@@ -325,7 +327,7 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
   its geocoder (`city`). The app uses that name for the card and the Booking.com search. When the server gives no name
   (the geocoder did not answer, an older server) the app takes the nearest city of the built-in list and shows how far
   it is from that point; the list is short, so the city can be tens of kilometres away. Without such a point (demo mode, an older server) the point is estimated on the straight line start →
-  destination and the screen says so. The points are not stored: the lodging screen is opened from the calculation that
+  destination and the screen says so. Exact points are not stored (the history keeps a coarse copy, see the map): the lodging screen is opened from the calculation that
   was just made, not from the history. Every night gets its own stop and its own search button; Booking.com is opened
   with the city, dates and guests, and the price of each night is entered by the user.
 - **Route details (SCR-10):** the API returns the speed profile of the current season only; the season line is

@@ -147,7 +147,9 @@ def test_trip_is_calculated_and_saved():
     assert trip.destination_country == "PL" and trip.vehicle_name == "Octavia"
     assert trip.price_date.isoformat() == "2026-11-02"  # the oldest bulletin of the countries used
     assert trip.refuel_saving_eur is not None
-    assert service.get(trip.id) == replace(trip, route_line=[])  # the line of the map is not stored
+    stored = service.get(trip.id)  # the history keeps a coarse copy of the route, never the exact one
+    assert stored == replace(trip, route_line=stored.route_line, overnight_stops=stored.overnight_stops)
+    assert stored.route_line != trip.route_line
     assert service.list(uid, 10, 0)[1] == 1
 
 
@@ -183,7 +185,7 @@ def test_long_trip_has_nights_and_lodging_line():
     assert any(line.kind == "lodging" and line.status == "user_entered" for line in trip.lines)
 
 
-def test_every_night_has_a_point_on_the_route_and_the_points_are_not_stored():
+def test_every_night_has_a_point_on_the_route_and_the_history_keeps_it_coarse():
     routing = fakes.FakeRouting(distance="1400.0", duration="1000.0")
     service, vehicles = make_trip_service(geo=fakes.FakeGeo([L("LT", D("500")), L("PL", D("900"))]), routing=routing)
     uid = uuid.uuid4()
@@ -196,7 +198,11 @@ def test_every_night_has_a_point_on_the_route_and_the_points_are_not_stored():
     for stop in trip.overnight_stops:  # between the start and the end of the route line
         assert 52.23 <= stop.lat <= 54.69 and 21.01 <= stop.lon <= 25.28
         assert stop.country in {"LT", "PL"}
-    assert service.get(trip.id).overnight_stops == []  # the history does not carry them
+    stored = service.get(trip.id).overnight_stops  # the history keeps the stops, rounded to about 1 km
+    assert [s.night for s in stored] == [s.night for s in trip.overnight_stops]
+    for exact, coarse in zip(trip.overnight_stops, stored, strict=True):
+        assert coarse.lat == round(exact.lat, 2) and coarse.lon == round(exact.lon, 2) and coarse.city == exact.city
+    assert service.list(uid, 10, 0)[0][0].overnight_stops == []  # the list stays small
 
 
 class TownsByLongitude:
@@ -221,7 +227,7 @@ def test_every_overnight_point_gets_the_name_of_the_nearest_town():
     trip = service.calculate_and_save(uid, request())
     assert [s.city for s in trip.overnight_stops] == ["Poznan"] * trip.nights
     assert places.asked == [(s.lon, s.lat) for s in trip.overnight_stops]
-    assert service.get(trip.id).overnight_stops == []
+    assert [s.city for s in service.get(trip.id).overnight_stops] == ["Poznan"] * trip.nights
 
 
 def test_without_a_place_service_or_an_answer_the_town_stays_empty():

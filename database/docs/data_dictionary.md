@@ -289,7 +289,7 @@ Saved calculation (history, US-16/17). Immutable except the title; keeps a snaps
 | `user_id` | uuid | FK -> users | NN |  | Owner; trips are deleted with the user (US-20). |
 | `vehicle_id` | uuid | FK -> vehicles | null |  | Vehicle used; becomes NULL if the vehicle is deleted (US-04). |
 | `title` | character varying(120) |  | NN |  | Name in the history list (editable). |
-| `origin_label` | character varying(120) |  | NN |  | Origin as text; no coordinates are stored. |
+| `origin_label` | character varying(120) |  | NN |  | Origin as text; no exact coordinates are stored. |
 | `destination_label` | character varying(120) |  | NN |  | Destination as text. |
 | `departed_at` | timestamp with time zone |  | NN |  | Device clock at calculation (US-29). |
 | `variant` | rw.route_variant |  | NN | 'fastest'::rw.route_variant | `fastest`, `shortest`, `no_tolls`. |
@@ -334,7 +334,7 @@ Saved calculation (history, US-16/17). Immutable except the title; keeps a snaps
 
 - `total_eur` equals the sum of its cost lines (checked at COMMIT).
 - `arrival_at` is not before `departed_at`.
-- A trip's vehicle belongs to the same user; no coordinates are stored (labels are text only).
+- A trip's vehicle belongs to the same user; exact coordinates are never stored (labels are text; the route is kept only as a coarse line, see `trip_route_points`).
 
 ### `trip_cost_lines`
 
@@ -392,6 +392,56 @@ Refuel plan of a trip (US-30): where and how much to refuel. A tip, not part of 
 
 - `seq` unique inside a trip; `liters` > 0; price in the sanity range.
 
+### `trip_route_points`
+
+Coarse route line of a trip for the history map: points rounded to ~1 km, first and last 2 km cut off.
+
+| Column | Type | Keys | Null | Default | Meaning |
+|---|---|---|---|---|---|
+| `trip_id` | uuid | PK, FK -> trips | NN |  | Trip. |
+| `seq` | smallint | PK | NN |  | Order of the point on the line (0, 1, ...). |
+| `lon` | numeric(5,2) |  | NN |  | Longitude rounded to 2 decimals (~1 km). |
+| `lat` | numeric(4,2) |  | NN |  | Latitude rounded to 2 decimals (~1 km). |
+
+**Constraints**
+
+- `trip_route_points_lat_check`: `CHECK (((lat >= ('-90'::integer)::numeric) AND (lat <= (90)::numeric)))`
+- `trip_route_points_lon_check`: `CHECK (((lon >= ('-180'::integer)::numeric) AND (lon <= (180)::numeric)))`
+- `trip_route_points_seq_check`: `CHECK ((seq >= 0))`
+- `trip_route_points_trip_id_fkey`: `FOREIGN KEY (trip_id) REFERENCES rw.trips(id) ON DELETE CASCADE`
+
+**Data-quality expectations**
+
+- Two decimals only (`numeric(5,2)`, `numeric(4,2)`): the database cannot hold a more exact position.
+- `seq` unique inside a trip.
+
+### `trip_night_stops`
+
+Overnight stops of a trip: town name and a point rounded to ~1 km.
+
+| Column | Type | Keys | Null | Default | Meaning |
+|---|---|---|---|---|---|
+| `trip_id` | uuid | PK, FK -> trips | NN |  | Trip. |
+| `night` | smallint | PK | NN |  | Number of the night (1, 2, ...). |
+| `km_from_start` | numeric(7,1) |  | NN |  | Distance from the origin. |
+| `country_code` | character(2) | FK -> countries | NN |  | Country of the stop. |
+| `city` | character varying(80) |  | null |  | Nearest town (geocoder); NULL when unknown. |
+| `lon` | numeric(5,2) |  | NN |  | Longitude rounded to 2 decimals. |
+| `lat` | numeric(4,2) |  | NN |  | Latitude rounded to 2 decimals. |
+
+**Constraints**
+
+- `trip_night_stops_km_from_start_check`: `CHECK ((km_from_start >= (0)::numeric))`
+- `trip_night_stops_lat_check`: `CHECK (((lat >= ('-90'::integer)::numeric) AND (lat <= (90)::numeric)))`
+- `trip_night_stops_lon_check`: `CHECK (((lon >= ('-180'::integer)::numeric) AND (lon <= (180)::numeric)))`
+- `trip_night_stops_night_check`: `CHECK ((night > 0))`
+- `trip_night_stops_country_code_fkey`: `FOREIGN KEY (country_code) REFERENCES rw.countries(code)`
+- `trip_night_stops_trip_id_fkey`: `FOREIGN KEY (trip_id) REFERENCES rw.trips(id) ON DELETE CASCADE`
+
+**Data-quality expectations**
+
+- One row per night (`night` unique inside a trip); the point has two decimals only.
+
 ## Views
 
 | View | Purpose | Notes |
@@ -410,7 +460,6 @@ Refuel plan of a trip (US-30): where and how much to refuel. A tip, not part of 
 |---|---|---|
 | `register_user`, `authenticate`, `change_password`, `delete_account` | functions (SECURITY DEFINER) | bcrypt hashing, lock after 5 failures, token revocation, erasure (US-01, 02, 19, 20) |
 | `import_fuel_price`, `finish_fuel_import` | procedures | weekly import, log, refresh of the materialized view (US-09, US-21) |
-| `consume_refresh_token`, `revoke_refresh_token` | functions (SECURITY DEFINER) | refresh-token rotation without a user context (back-end, US-02) |
 | `season_for`, `local_arrival`, `mask_email`, `current_app_user` | functions | helpers |
 | `trg_set_updated_at` | trigger | `updated_at` on vehicles and reference tables |
 | `trg_vehicle_default`, `trg_vehicle_after_delete` | triggers | exactly one default vehicle per user |

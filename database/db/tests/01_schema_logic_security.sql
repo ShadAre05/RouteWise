@@ -31,7 +31,8 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['users','refresh_tokens','vehicles','countries','fuel_prices','fuel_import_log',
-                           'toll_tariffs','lodging_rates','speed_profiles','trips','trip_cost_lines','trip_refuel_stops'] LOOP
+                           'toll_tariffs','lodging_rates','speed_profiles','trips','trip_cost_lines','trip_refuel_stops',
+                           'trip_route_points','trip_night_stops'] LOOP
     PERFORM rw_test.check(EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = ('rw.'||t)::regclass AND c.contype = 'p'),
                           'table ' || t || ' has a primary key');
   END LOOP;
@@ -250,6 +251,32 @@ BEGIN
   RESET ROLE;
   PERFORM rw_test.check(NOT EXISTS (SELECT 1 FROM users WHERE id = u) AND NOT EXISTS (SELECT 1 FROM vehicles WHERE user_id = u),
                         'delete_account removes the user and all personal data (cascade)');
+END $$;
+
+-- =============================================================== 8b. coarse route of a trip (V008)
+DO $$
+DECLARE u uuid; t uuid; n int;
+BEGIN
+  SET LOCAL ROLE rw_app;
+  u := register_user('route.owner@example.com', 'long enough pw', true);
+  PERFORM set_config('app.current_user_id', u::text, true);
+  INSERT INTO trips(user_id,title,origin_label,destination_label,departed_at,distance_km,duration_min,vehicle_name,fuel_type,consumption_l100,price_date,total_eur)
+    VALUES (u,'t','A','B',now(),100,60,'Car','diesel',5,current_date,0) RETURNING id INTO t;
+  INSERT INTO trip_route_points(trip_id,seq,lon,lat) VALUES (t,0,25.12345,54.98765), (t,1,25.2,54.9);
+  INSERT INTO trip_night_stops(trip_id,night,km_from_start,country_code,city,lon,lat) VALUES (t,1,480.2,'PL','Lomza',22.07891,53.17891);
+  RESET ROLE;
+  PERFORM rw_test.check((SELECT lon = 25.12 AND lat = 54.99 FROM trip_route_points WHERE trip_id = t AND seq = 0),
+                        'the route point is rounded to 2 decimals by the column type (no exact position can be stored)');
+  PERFORM rw_test.check((SELECT lon = 22.08 AND lat = 53.18 FROM trip_night_stops WHERE trip_id = t),
+                        'the night stop is rounded to 2 decimals by the column type');
+  SET LOCAL ROLE rw_app;
+  PERFORM set_config('app.current_user_id', gen_random_uuid()::text, true);
+  SELECT count(*) INTO n FROM trip_route_points; PERFORM rw_test.check(n = 0, 'route points of another user are invisible (RLS)');
+  SELECT count(*) INTO n FROM trip_night_stops;  PERFORM rw_test.check(n = 0, 'night stops of another user are invisible (RLS)');
+  RESET ROLE;
+  DELETE FROM trips WHERE id = t;
+  PERFORM rw_test.check(NOT EXISTS (SELECT 1 FROM trip_route_points WHERE trip_id = t) AND NOT EXISTS (SELECT 1 FROM trip_night_stops WHERE trip_id = t),
+                        'deleting a trip deletes its route points and night stops (cascade)');
 END $$;
 
 -- =============================================================== 9. refresh-token functions (V007)

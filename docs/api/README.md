@@ -1,6 +1,6 @@
 # RouteWise API documentation
 
-Reference and guides for the RouteWise REST API (version 1.3.0, base path `/api/v1`).
+Reference and guides for the RouteWise REST API (version 1.4.0, base path `/api/v1`).
 
 ## Where to start
 | I want to... | Read |

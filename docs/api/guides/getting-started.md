@@ -95,8 +95,9 @@ in euro. A shortened example:
 ## 6. Things to know before you integrate
 - **Numbers are strings.** Money, prices, distances and litres are decimals sent as JSON strings (`"50.46"`),
   so no precision is lost. Parse them with a decimal type, not a binary float.
-- **Coordinates are not stored.** `origin` and `destination` are used for routing only; the history keeps the
-  text labels.
+- **Exact coordinates are not stored.** `origin` and `destination` are used for routing only; the history keeps the
+  text labels and a coarse line of the route (points rounded to about 1 km, the first and last 2 km cut off) with the
+  towns of the night stops.
 - **Errors have one shape** and a `request_id`; see [errors](errors.md).
 - **Your data is private.** Another user's resource answers `404`, never `403`, so its existence is not leaked.
 

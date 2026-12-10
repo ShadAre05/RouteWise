@@ -25,7 +25,7 @@ info:
     url: https://github.com/ShadAre05/RouteWise
   license:
     name: See the repository
-  version: 1.3.0
+  version: 1.4.0
 servers:
 - url: /
   description: The server that shows this page
@@ -713,7 +713,8 @@ paths:
         Asks the routing engine for the route, splits it by country, prices fuel, road charges and lodging,
         plans the days and an optional refuel stop, and saves the result to the history in one transaction.
 
-        The coordinates are used for routing only and are never stored. The response is the saved trip with its
+        The exact coordinates are used for routing only and are never stored; the history keeps only a coarse copy of
+        the route line (about 1 km, without its first and last 2 km). The response is the saved trip with its
         cost lines. Errors: 422 for invalid input, when no route exists, or when there is no vehicle (none added,
         or `vehicle_id` is unknown or belongs to someone else), 502 when the routing engine is not available.
       operationId: create_trip
@@ -2191,10 +2192,10 @@ components:
           - Warsaw
         origin:
           $ref: '#/components/schemas/Point'
-          description: Start point; used for routing only and never stored
+          description: Start point; used for routing only; only a coarse route line is kept
         destination:
           $ref: '#/components/schemas/Point'
-          description: End point; used for routing only and never stored
+          description: End point; used for routing only; only a coarse route line is kept
         variant:
           type: string
           enum:
@@ -2399,9 +2400,9 @@ components:
             $ref: '#/components/schemas/OvernightStopOut'
           type: array
           title: Overnight Stops
-          description: One point per night, in driving order. Calculated by POST /trips and returned only in its
-            answer; the history (GET /trips, GET /trips/{id}) returns an empty list, because the points are not
-            stored
+          description: One point per night, in driving order. POST /trips returns exact points; GET /trips/{id}
+            returns the stored copy (town name, point rounded to about 1 km); the list GET /trips returns an empty
+            list
         route_line:
           items:
             items:
@@ -2409,8 +2410,10 @@ components:
             type: array
           type: array
           title: Route Line
-          description: The line of the route for the map as [lon, lat] points, reduced to at most 400 points. Returned
-            only in the answer to POST /trips; the history returns an empty list, because the line is not stored
+          description: The line of the route for the map as [lon, lat] points, at most 400 points. POST /trips returns
+            the exact line; GET /trips/{id} returns the stored coarse copy (points rounded to about 1 km, the first
+            and last 2 km cut off, so the start and the destination are not in it); the list GET /trips returns
+            an empty list
           examples:
           - - - 25.28
               - 54.69

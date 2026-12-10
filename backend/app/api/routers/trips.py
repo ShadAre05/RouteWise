@@ -25,7 +25,8 @@ def create_trip(
     Asks the routing engine for the route, splits it by country, prices fuel, road charges and lodging,
     plans the days and an optional refuel stop, and saves the result to the history in one transaction.
 
-    The coordinates are used for routing only and are never stored. The response is the saved trip with its
+    The exact coordinates are used for routing only and are never stored; the history keeps only a coarse copy of
+    the route line (about 1 km, without its first and last 2 km). The response is the saved trip with its
     cost lines. Errors: 422 for invalid input, when no route exists, or when there is no vehicle (none added,
     or `vehicle_id` is unknown or belongs to someone else), 502 when the routing engine is not available.
     """

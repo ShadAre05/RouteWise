@@ -4,6 +4,15 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 `v1`, breaking changes need `v2`. The version of the specification is `info.version` in
 [`openapi.yaml`](openapi.yaml).
 
+## 1.4.0 - 2026-12-10
+Compatible change inside `v1`.
+
+**Trips:** the history now keeps a coarse copy of the route, so a saved trip can be shown on the map.
+`GET /trips/{trip_id}` returns `route_line` (points rounded to about 1 km, the first and last 2 km cut off, so the start
+and the destination are not in it) and `overnight_stops` (town name and a point rounded to about 1 km). `GET /trips`
+still returns empty lists for both, to keep the list small. `POST /trips` is unchanged and returns the exact line and
+points. Trips saved before 1.4.0 have empty lists. Exact coordinates are still never stored.
+
 ## 1.3.0 - 2026-12-10
 Compatible change inside `v1`.
 

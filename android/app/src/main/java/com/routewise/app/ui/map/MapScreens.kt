@@ -148,4 +148,19 @@ fun RoutePreview(scene: RouteMapScene, onOpen: () -> Unit) {
     }
 }
 
+/** The map of a saved trip: not interactive, with a note that the history keeps only an approximate route. */
+@Composable
+fun SavedRoutePreview(scene: RouteMapScene) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT).clip(RoundedCornerShape(12.dp)).testTag("saved_route_map")) {
+            OsmMap(Modifier.fillMaxSize(), scene.line, scene.markers, scene.bounds, interactive = false)
+        }
+        Text(
+            "Approximate route: for privacy the history keeps a line rounded to about 1 km, and A and B are not the exact start and destination.",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.testTag("saved_route_note"),
+        )
+    }
+}
+
 private val PREVIEW_HEIGHT = 220.dp

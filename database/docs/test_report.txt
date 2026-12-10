@@ -11,6 +11,8 @@ ok: table speed_profiles has a primary key
 ok: table trips has a primary key
 ok: table trip_cost_lines has a primary key
 ok: table trip_refuel_stops has a primary key
+ok: table trip_route_points has a primary key
+ok: table trip_night_stops has a primary key
 ok: 11 enumerations exist
 ok: no JSON columns (3NF, no unjustified JSON)
 ok: money columns are numeric
@@ -92,6 +94,11 @@ ok: no full e-mail in the masked view
 ok: anonymized trips are readable for reporting
 ok: anonymized trips contain no user id, titles or place names
 ok: delete_account removes the user and all personal data (cascade)
+ok: the route point is rounded to 2 decimals by the column type (no exact position can be stored)
+ok: the night stop is rounded to 2 decimals by the column type
+ok: route points of another user are invisible (RLS)
+ok: night stops of another user are invisible (RLS)
+ok: deleting a trip deletes its route points and night stops (cascade)
 ok: a valid refresh token is accepted and returns its user
 ok: a refresh token can be used only once (rotation)
 ok: an expired refresh token is rejected

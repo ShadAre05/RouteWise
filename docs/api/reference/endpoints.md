@@ -908,7 +908,8 @@ Example, status 422:
 Asks the routing engine for the route, splits it by country, prices fuel, road charges and lodging,
 plans the days and an optional refuel stop, and saves the result to the history in one transaction.
 
-The coordinates are used for routing only and are never stored. The response is the saved trip with its
+The exact coordinates are used for routing only and are never stored; the history keeps only a coarse copy of
+the route line (about 1 km, without its first and last 2 km). The response is the saved trip with its
 cost lines. Errors: 422 for invalid input, when no route exists, or when there is no vehicle (none added,
 or `vehicle_id` is unknown or belongs to someone else), 502 when the routing engine is not available.
 
@@ -920,8 +921,8 @@ Authentication: `Authorization: Bearer <access token>` required.
 |---|---|---|---|
 | `origin_label` | string | yes | Text shown for the start; only the label is stored, not the coordinates (min length 1; max length 120) Example: `"Vilnius"`. |
 | `destination_label` | string | yes | Min length 1; max length 120 Example: `"Warsaw"`. |
-| `origin` | [Point](data-models.md#point) | yes | Start point; used for routing only and never stored |
-| `destination` | [Point](data-models.md#point) | yes | End point; used for routing only and never stored |
+| `origin` | [Point](data-models.md#point) | yes | Start point; used for routing only; only a coarse route line is kept |
+| `destination` | [Point](data-models.md#point) | yes | End point; used for routing only; only a coarse route line is kept |
 | `variant` | one of `fastest`, `shortest`, `no_tolls` | no | fastest, shortest (shortest of the alternatives) or no_tolls (toll roads avoided) (default fastest) |
 | `vehicle_id` | string (uuid), nullable | no | Omit to use the default vehicle |
 | `daily_limit_h` | decimal (number or numeric string), nullable | no | Maximum driving hours per day (4.0-10.0); splits the trip into days and nights (min 4.0; max 10.0) Example: `8`. |

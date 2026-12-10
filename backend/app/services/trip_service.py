@@ -18,6 +18,7 @@ from app.repositories.interfaces import (
     VehicleRepository,
 )
 from app.services import cost_calculator as calc
+from app.services.coarse_route import coarsen_line, coarsen_stops
 from app.services.country_split import normalize_legs
 from app.services.overnight import overnight_stops
 from app.services.place_service import PlaceService
@@ -158,13 +159,15 @@ class TripService:
             lines=lines,
             refuel_stops=plan.stops if plan else [],
         )
-        saved = self._trips.add(trip)
+        stops = self._with_towns(stops)
+        # History keeps only a coarse copy of the route (see coarse_route); the answer below has the exact one.
+        line = simplify(route.coordinates)
+        saved = self._trips.add(replace(trip, route_line=coarsen_line(line), overnight_stops=coarsen_stops(stops)))
         log.info(
             "trip calculated",
             extra={"trip_id": str(saved.id), "distance_km": str(saved.distance_km), "total_eur": str(saved.total_eur)},
         )
-        # The stops are not stored (the history never shows them): they belong to the answer of this calculation.
-        return replace(saved, overnight_stops=self._with_towns(stops), route_line=simplify(route.coordinates))
+        return replace(saved, overnight_stops=stops, route_line=line)
 
     def _with_towns(self, stops: list[OvernightStop]) -> list[OvernightStop]:
         """Adds the name of the nearest town to every stop; a stop without an answer keeps city=None."""

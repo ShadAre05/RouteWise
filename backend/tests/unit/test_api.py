@@ -163,7 +163,7 @@ def test_trip_lifecycle(client, headers):
     assert client.delete(f"/api/v1/trips/{trip['id']}", headers=headers).status_code == 404
 
 
-def test_two_day_trip_returns_the_overnight_point_but_history_does_not(client, headers):
+def test_two_day_trip_returns_the_overnight_point_and_history_keeps_it_coarse(client, headers):
     client.post(
         "/api/v1/vehicles",
         json={"name": "Car", "fuel_type": "petrol95", "consumption_l100": "7.0", "tank_l": "50"},
@@ -174,7 +174,10 @@ def test_two_day_trip_returns_the_overnight_point_but_history_does_not(client, h
     (stop,) = created["overnight_stops"]
     assert stop["night"] == 1 and 52.23 <= stop["lat"] <= 54.69 and 21.01 <= stop["lon"] <= 25.28
     assert stop["country"] in {"LT", "PL"} and float(stop["km_from_start"]) > 0
-    assert client.get(f"/api/v1/trips/{created['id']}", headers=headers).json()["overnight_stops"] == []
+    stored = client.get(f"/api/v1/trips/{created['id']}", headers=headers).json()
+    (kept,) = stored["overnight_stops"]
+    assert kept["lat"] == round(stop["lat"], 2) and kept["lon"] == round(stop["lon"], 2)
+    assert stored["route_line"] and all(round(x, 2) == x for point in stored["route_line"] for x in point)
     assert client.get("/api/v1/trips", headers=headers).json()["items"][0]["overnight_stops"] == []
 
 

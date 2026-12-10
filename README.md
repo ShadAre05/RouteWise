@@ -8,7 +8,7 @@
 - Suggests where to refuel when the tank size and the starting fuel level are known (a tip; it does not change the total).
 - Shows the fuel price trend of the last 12 weeks, the speed profile of each country by season, and a weather note for origin and destination.
 - Saves every calculation to the trip history with a snapshot of the vehicle, so old trips never change.
-- Accounts with privacy-by-design: no coordinates are stored, the account and all its data can be deleted in the app.
+- Accounts with privacy-by-design: exact coordinates are not stored (the history keeps only a coarse route line, rounded to about 1 km, without the start and the destination), the account and all its data can be deleted in the app.
 
 **Coverage:** Lithuania, Latvia, Estonia, Poland, Germany, Denmark, Czechia, Slovakia; passenger cars; petrol 95 and diesel. Fuel prices are national weekly averages in the shape of the EC Weekly Oil Bulletin, with history kept. The database provides the import procedures (`import_fuel_price`, `finish_fuel_import`), and the back-end reads the bulletin workbook with `python -m app.importers.run` (see [`backend/README.md`](backend/README.md)); the weekly schedule is not set up yet, and the prices in the demo data are loaded from SQL files.
 

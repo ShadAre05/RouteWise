@@ -14,7 +14,7 @@ LAYERS = {  # layer -> (colour, tables)
  "Accounts (E1)":      ("#cfe3fb", ["users", "refresh_tokens"]),
  "Vehicles (E2)":      ("#d3f0d8", ["vehicles"]),
  "Reference data (E4, E5, E7)": ("#fde5c2", ["countries", "fuel_prices", "fuel_import_log", "toll_tariffs", "lodging_rates", "speed_profiles"]),
- "Trip history (E6)":  ("#e4d6f5", ["trips", "trip_cost_lines", "trip_refuel_stops"]),
+ "Trip history (E6)":  ("#e4d6f5", ["trips", "trip_cost_lines", "trip_refuel_stops", "trip_route_points", "trip_night_stops"]),
 }
 TABLE_DESC = {
  "users": "Registered people and administrators of the app. The only table with personal data (e-mail).",
@@ -29,6 +29,8 @@ TABLE_DESC = {
  "trips": "Saved calculation (history, US-16/17). Immutable except the title; keeps a snapshot of the vehicle.",
  "trip_cost_lines": "Cost breakdown of a trip: fuel per country, road charges, lodging.",
  "trip_refuel_stops": "Refuel plan of a trip (US-30): where and how much to refuel. A tip, not part of the total.",
+ "trip_route_points": "Coarse route line of a trip for the history map: points rounded to ~1 km, first and last 2 km cut off.",
+ "trip_night_stops": "Overnight stops of a trip: town name and a point rounded to ~1 km.",
 }
 QUALITY = {
  "users": ["`email` is lower case, valid format, unique.", "`password_hash` is a bcrypt/argon2id hash (CHECK); the plain password never reaches the database tables.",
@@ -43,9 +45,11 @@ QUALITY = {
  "lodging_rates": ["`nightly_eur` > 0; one row per country and class."],
  "speed_profiles": ["`avg_speed_kmh` 30-130 and not above `motorway_limit_kmh`.", "`source` is mandatory: where the value was verified.", "No row means the routing-engine duration is used."],
  "trips": ["`total_eur` equals the sum of its cost lines (checked at COMMIT).", "`arrival_at` is not before `departed_at`.",
-           "A trip's vehicle belongs to the same user; no coordinates are stored (labels are text only)."],
+           "A trip's vehicle belongs to the same user; exact coordinates are never stored (labels are text; the route is kept only as a coarse line, see `trip_route_points`)."],
  "trip_cost_lines": ["`amount_eur` is NULL exactly when `status` = 'no_data'."],
  "trip_refuel_stops": ["`seq` unique inside a trip; `liters` > 0; price in the sanity range."],
+ "trip_route_points": ["Two decimals only (`numeric(5,2)`, `numeric(4,2)`): the database cannot hold a more exact position.", "`seq` unique inside a trip."],
+ "trip_night_stops": ["One row per night (`night` unique inside a trip); the point has two decimals only."],
 }
 COL = {  # "table.column": description
  "users.id": "Surrogate key (UUID, not guessable).", "users.email": "Login name; stored lower case. Personal data (masked in reports).",
@@ -74,7 +78,7 @@ COL = {  # "table.column": description
  "speed_profiles.limit_note": "Short note shown with the limit.", "speed_profiles.source": "Where the administrator verified the values.",
  "speed_profiles.checked_on": "Verification date.", "speed_profiles.updated_by": "Administrator.", "speed_profiles.updated_at": "Set by trigger.",
  "trips.id": "Surrogate key.", "trips.user_id": "Owner; trips are deleted with the user (US-20).", "trips.vehicle_id": "Vehicle used; becomes NULL if the vehicle is deleted (US-04).",
- "trips.title": "Name in the history list (editable).", "trips.origin_label": "Origin as text; no coordinates are stored.", "trips.destination_label": "Destination as text.",
+ "trips.title": "Name in the history list (editable).", "trips.origin_label": "Origin as text; no exact coordinates are stored.", "trips.destination_label": "Destination as text.",
  "trips.departed_at": "Device clock at calculation (US-29).", "trips.variant": "`fastest`, `shortest`, `no_tolls`.", "trips.distance_km": "Route length.",
  "trips.duration_min": "Driving time in minutes.", "trips.daily_limit_h": "Daily driving limit 4-10 h (US-08).", "trips.nights": "Number of overnight stops.",
  "trips.stop_city": "Overnight stop city (US-13).", "trips.stop_country": "Country of the stop.", "trips.arrival_at": "Arrival moment (shown in destination local time).",
@@ -86,6 +90,8 @@ COL = {  # "table.column": description
  "trip_cost_lines.distance_km": "Km in this country (fuel/road).", "trip_cost_lines.unit_price": "EUR/l, rate or nightly rate.", "trip_cost_lines.amount_eur": "Amount; NULL when no data.",
  "trip_cost_lines.status": "`ok`, `no_data`, `estimate`, `eu_average`, `user_entered`.",
  "trip_refuel_stops.id": "Surrogate key.", "trip_refuel_stops.trip_id": "Trip.", "trip_refuel_stops.seq": "Order of the stop (1, 2, ...).", "trip_refuel_stops.country_code": "Country of the stop.",
+ "trip_route_points.trip_id": "Trip.", "trip_route_points.seq": "Order of the point on the line (0, 1, ...).", "trip_route_points.lon": "Longitude rounded to 2 decimals (~1 km).", "trip_route_points.lat": "Latitude rounded to 2 decimals (~1 km).",
+ "trip_night_stops.trip_id": "Trip.", "trip_night_stops.night": "Number of the night (1, 2, ...).", "trip_night_stops.km_from_start": "Distance from the origin.", "trip_night_stops.country_code": "Country of the stop.", "trip_night_stops.city": "Nearest town (geocoder); NULL when unknown.", "trip_night_stops.lon": "Longitude rounded to 2 decimals.", "trip_night_stops.lat": "Latitude rounded to 2 decimals.",
  "trip_refuel_stops.km_from_start": "Distance from the origin.", "trip_refuel_stops.liters": "Litres to refuel.", "trip_refuel_stops.price_eur_l": "National average price used.",
 }
 

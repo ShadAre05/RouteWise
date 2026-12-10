@@ -97,7 +97,8 @@ class FakeTrips:
         mine = sorted(
             (t for t in self.items.values() if t.user_id == user_id), key=lambda t: t.created_at, reverse=True
         )
-        return mine[offset : offset + limit], len(mine)
+        page = [replace(t, route_line=[], overnight_stops=[]) for t in mine[offset : offset + limit]]
+        return page, len(mine)
 
     def get(self, trip_id):
         return self.items.get(trip_id)

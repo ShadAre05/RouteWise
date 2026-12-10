@@ -15,6 +15,7 @@
 | `trips` | `id` | see exceptions below |
 | `trip_cost_lines` | `id` | one row per cost line: **repeating groups are moved out of `trips`** |
 | `trip_refuel_stops` | `id`, (`trip_id`, `seq`) | the refuel plan is a table, **not a JSON column** (1NF) |
+| `trip_route_points`, `trip_night_stops` | (`trip_id`, `seq`), (`trip_id`, `night`) | the coarse route of a trip is a table of points, **not a JSON column** (1NF) |
 
 ## What was changed to reach 3NF
 - The refuel plan (stops with country, km, litres, price) is stored in `trip_refuel_stops`, one row per stop, instead of a JSON document. No JSON columns exist in the database (a test checks it).
