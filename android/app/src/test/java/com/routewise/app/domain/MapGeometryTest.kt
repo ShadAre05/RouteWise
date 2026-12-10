@@ -47,6 +47,7 @@ class MapGeometryTest {
             listOf("Vilnius" to MarkerKind.START, "Night 1 · Jonava" to MarkerKind.NIGHT, "Night 2" to MarkerKind.NIGHT, "Kaunas" to MarkerKind.DESTINATION),
             scene.markers.map { it.title to it.kind },
         )
+        assertEquals(listOf("A", "1", "2", "B"), scene.markers.map { it.label })
         assertEquals(54.9, scene.bounds.north, 0.0)
         assertEquals(23.0, scene.bounds.west, 0.0)
     }

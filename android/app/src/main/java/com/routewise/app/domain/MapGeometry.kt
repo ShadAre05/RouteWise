@@ -10,7 +10,8 @@ data class GeoBounds(val north: Double, val south: Double, val east: Double, val
 
 enum class MarkerKind { START, DESTINATION, NIGHT, PICKED }
 
-data class MapMarker(val position: LatLon, val title: String, val kind: MarkerKind)
+/** [label] is the short text inside the round marker: A (start), B (destination), the number of the night. */
+data class MapMarker(val position: LatLon, val title: String, val kind: MarkerKind, val label: String = "")
 
 /** Everything the route map draws: the line, the markers and the rectangle that contains them. */
 data class RouteMapScene(val line: List<LatLon>, val markers: List<MapMarker>, val bounds: GeoBounds)
@@ -43,13 +44,13 @@ object MapGeometry {
         if (line.size < 2) return null
         val request = calculation.request
         val markers = buildList {
-            add(MapMarker(LatLon(request.origin.lat, request.origin.lon), TripText.city(request.originLabel), MarkerKind.START))
+            add(MapMarker(LatLon(request.origin.lat, request.origin.lon), TripText.city(request.originLabel), MarkerKind.START, "A"))
             trip.overnightStops.forEach { stop ->
                 val town = stop.city?.takeIf { it.isNotBlank() }
                 val title = if (town != null) "Night ${stop.night} · $town" else "Night ${stop.night}"
-                add(MapMarker(LatLon(stop.lat, stop.lon), title, MarkerKind.NIGHT))
+                add(MapMarker(LatLon(stop.lat, stop.lon), title, MarkerKind.NIGHT, stop.night.toString()))
             }
-            add(MapMarker(LatLon(request.destination.lat, request.destination.lon), TripText.city(request.destinationLabel), MarkerKind.DESTINATION))
+            add(MapMarker(LatLon(request.destination.lat, request.destination.lon), TripText.city(request.destinationLabel), MarkerKind.DESTINATION, "B"))
         }
         val bounds = bounds(line + markers.map { it.position }) ?: return null
         return RouteMapScene(line, markers, bounds)

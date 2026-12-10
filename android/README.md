@@ -305,8 +305,8 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
 - **Map (API 1.3.0, osmdroid with the tiles of OpenStreetMap):** under each place field *Choose on map* opens a map; a long
   press puts a marker, the server names the point (`GET /places/reverse`) and *Use this place* fills the field.
   *My location* moves the map to the phone's position and names it (permission asked only then; without it the app
-  works as before). *Route on the map* in the trip budget draws the line of the chosen route (`route_line`, at most 400
-  points), the start, the destination and the night stops. The map needs the network for tiles (the tile cache is in
+  works as before). The trip budget starts with a small map of the chosen route (`route_line`, at most 400 points): the
+  line, the start (A, green), the destination (B, red) and the night stops (numbers, purple); a tap opens the full map. The map needs the network for tiles (the tile cache is in
   the cache folder of the app), the line exists only for the calculation just made, not for a trip opened from the
   history. The tile servers of OpenStreetMap are meant for light use; a heavier use would need another tile provider.
   Not done: a *My location* button next to the *From* field (the position is used on the map only).

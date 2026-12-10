@@ -1,5 +1,13 @@
 package com.routewise.app.ui.map
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -8,7 +16,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.graphics.drawable.DrawableCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -20,6 +27,7 @@ import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -33,11 +41,38 @@ private const val POINT_ZOOM = 14.0
 private const val FIT_BORDER_PX = 96
 private val START_CENTER = GeoPoint(53.5, 21.0) // between the eight countries
 
+// Start green, destination red, nights purple (never the colour of an end of the route), a touched point orange.
 private fun colorOf(kind: MarkerKind): Int = when (kind) {
     MarkerKind.START -> 0xFF2E7D32.toInt()
     MarkerKind.DESTINATION -> 0xFFC62828.toInt()
-    MarkerKind.NIGHT -> 0xFF1565C0.toInt()
+    MarkerKind.NIGHT -> 0xFF6A1B9A.toInt()
     MarkerKind.PICKED -> 0xFFEF6C00.toInt()
+}
+
+/** A round marker with a white ring and a short text inside; drawn here so that its colour is always the one chosen. */
+private fun markerIcon(context: Context, marker: MapMarker): Drawable {
+    val density = context.resources.displayMetrics.density
+    val size = ((if (marker.kind == MarkerKind.NIGHT) 28 else 34) * density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val centre = size / 2f
+    val radius = centre - 2f * density
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorOf(marker.kind) }
+    val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f * density
+    }
+    val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = size * 0.5f
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    canvas.drawCircle(centre, centre, radius, fill)
+    canvas.drawCircle(centre, centre, radius, ring)
+    if (marker.label.isNotEmpty()) canvas.drawText(marker.label, centre, centre - (text.descent() + text.ascent()) / 2, text)
+    return BitmapDrawable(context.resources, bitmap)
 }
 
 /** What the map has already been told to do, so that a redraw does not move the camera again. */
@@ -60,14 +95,17 @@ fun OsmMap(
     centerOn: LatLon? = null,
     centerRequest: Int = 0,
     onLongPress: ((LatLon) -> Unit)? = null,
+    /** False for the small preview: no touch, no zoom buttons; the caller makes it a button. */
+    interactive: Boolean = true,
 ) {
     val context = LocalContext.current
     val pressed by rememberUpdatedState(onLongPress)
     val memory = remember { CameraMemory() }
-    val mapView = remember {
+    val mapView = remember(interactive) {
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
+            setMultiTouchControls(interactive)
+            if (!interactive) zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 3.0
             controller.setZoom(START_ZOOM)
             controller.setCenter(START_CENTER)
@@ -124,8 +162,8 @@ fun OsmMap(
                     Marker(map).apply {
                         position = GeoPoint(marker.position.lat, marker.position.lon)
                         title = marker.title
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        icon?.mutate()?.let { DrawableCompat.setTint(it, colorOf(marker.kind)) }
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                        icon = markerIcon(map.context, marker)
                     },
                 )
             }

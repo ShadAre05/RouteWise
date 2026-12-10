@@ -15,17 +15,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.routewise.app.core.Messages
 import com.routewise.app.data.Calculation
 import com.routewise.app.domain.Formatting
+import com.routewise.app.domain.MapGeometry
 import com.routewise.app.domain.TripText
 import com.routewise.app.ui.components.EmptyState
 import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.SkeletonBox
 import com.routewise.app.ui.details.NavRow
+import com.routewise.app.ui.map.RoutePreview
 import java.time.LocalDate
 
 @Composable
@@ -47,12 +50,14 @@ fun BudgetScreen(
         return
     }
     val trip = current.selected
+    val scene = remember(trip) { MapGeometry.scene(current) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Trip budget", style = MaterialTheme.typography.titleLarge)
         Text(TripText.routeTitle(trip), style = MaterialTheme.typography.titleMedium)
+        scene?.let { RoutePreview(it, onMap) }
         VariantChips(current, switching, viewModel::select)
         if (Calculation.NO_TOLLS in current.unavailable) {
             InfoBanner(Messages.NO_TOLLS_UNAVAILABLE, tag = "no_tolls_unavailable")
@@ -84,7 +89,6 @@ fun BudgetScreen(
                 CostCard(trip)
                 RefuelCard(trip)
                 NavRow("Route details", "Speed and limit of each country", "open_details", onDetails)
-                if (trip.routeLine.size >= 2) NavRow("Route on the map", "The line of the route and the night stops", "open_map", onMap)
                 if (trip.nights > 0) NavRow("Overnight stop", "Choose a lodging class or enter the price you found", "open_lodging", onLodging)
             }
         }

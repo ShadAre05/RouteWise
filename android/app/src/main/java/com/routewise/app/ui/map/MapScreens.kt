@@ -4,12 +4,16 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -32,6 +37,7 @@ import com.routewise.app.domain.MapMarker
 import com.routewise.app.domain.MarkerKind
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlanField
+import com.routewise.app.domain.RouteMapScene
 import com.routewise.app.domain.TripText
 import kotlinx.coroutines.launch
 
@@ -117,7 +123,29 @@ fun RouteMapScreen(calculation: Calculation?) {
             )
         } else {
             OsmMap(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp).testTag("route_map"), scene.line, scene.markers, scene.bounds)
+            Text(
+                "A start · B destination" + if (scene.markers.any { it.kind == MarkerKind.NIGHT }) " · numbers: nights" else "",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("route_map_legend"),
+            )
             Text("Map data © OpenStreetMap contributors", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(8.dp))
         }
     }
 }
+
+/** The small map at the top of the trip budget; a tap opens the full one. */
+@Composable
+fun RoutePreview(scene: RouteMapScene, onOpen: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT).clip(RoundedCornerShape(12.dp)).testTag("route_preview")) {
+        OsmMap(Modifier.fillMaxSize(), scene.line, scene.markers, scene.bounds, interactive = false)
+        // lies over the map, so that a tap opens the full map and a drag still scrolls the page
+        Box(Modifier.fillMaxSize().clickable(onClickLabel = "Open the map", onClick = onOpen).testTag("open_map"))
+        Text(
+            "Tap to enlarge",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.align(Alignment.BottomStart).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)).padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+private val PREVIEW_HEIGHT = 220.dp
