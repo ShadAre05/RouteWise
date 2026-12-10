@@ -120,6 +120,9 @@ class PlanViewModel(
         else PlaceField(place.label, null, emptyList(), Messages.OUTSIDE_AREA))
     }
 
+    /** The button was pressed: the position is being looked for (it can take several seconds). */
+    fun startLocating() = _state.update { it.copy(locating = true, origin = it.origin.copy(error = null), formError = null) }
+
     /** The phone's position was found: the server names it and it becomes the start. */
     fun useMyLocation(lat: Double, lon: Double) {
         val namer = namer
@@ -140,13 +143,13 @@ class PlanViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(locating = false, formError = errors.messageFor(e)) }
+                _state.update { it.copy(locating = false, origin = it.origin.copy(error = errors.messageFor(e))) }
             }
         }
     }
 
-    /** The position could not be found or the permission was refused: the field stays as it was, the reason is shown. */
-    fun onLocationFailed(message: String) = _state.update { it.copy(locating = false, formError = message) }
+    /** The position could not be found or the permission was refused: the text stays as it was, the reason is shown under the field. */
+    fun onLocationFailed(message: String) = _state.update { it.copy(locating = false, origin = it.origin.copy(error = message)) }
 
     /** The stepper of the daily limit: [delta] is +1 or -1 and the value stops at 4 and 10 hours. */
     fun stepLimit(delta: Int) = _state.update {

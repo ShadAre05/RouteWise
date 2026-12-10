@@ -70,6 +70,7 @@ fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () 
     val scope = rememberCoroutineScope()
 
     fun locate() {
+        viewModel.startLocating()
         scope.launch {
             val point = LocationFinder.current(context)
             if (point == null) viewModel.onLocationFailed(Messages.MY_LOCATION_UNAVAILABLE) else viewModel.useMyLocation(point.lat, point.lon)

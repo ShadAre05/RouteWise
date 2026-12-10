@@ -145,14 +145,21 @@ class PlanViewModelTest {
         broken.useMyLocation(54.0, 24.0)
         advanceUntilIdle()
         assertNull(broken.state.value.origin.selected)
-        assertNotNull(broken.state.value.formError)
+        assertNotNull(broken.state.value.origin.error)
         assertFalse(broken.state.value.locating)
+    }
+
+    @Test fun pressingMyLocationShowsProgressAndClearsAnOldMessage() = runTest {
+        vm.onLocationFailed(Messages.MY_LOCATION_DENIED)
+        vm.startLocating()
+        assertTrue(vm.state.value.locating)
+        assertNull(vm.state.value.origin.error)
     }
 
     @Test fun refusedPermissionShowsAMessageAndKeepsTheTypedStart() = runTest {
         vm.onOriginQuery("Vilnius")
         vm.onLocationFailed(Messages.MY_LOCATION_DENIED)
-        assertEquals(Messages.MY_LOCATION_DENIED, vm.state.value.formError)
+        assertEquals(Messages.MY_LOCATION_DENIED, vm.state.value.origin.error)
         assertEquals("Vilnius", vm.state.value.origin.query)
     }
 
