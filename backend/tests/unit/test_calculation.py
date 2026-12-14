@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 from zoneinfo import ZoneInfo
 
@@ -232,3 +232,15 @@ def test_refuel_plan_runs_fast_enough_for_a_long_route():
 def test_refuel_plan_single_country_needs_no_stops():
     result = plan([L("PL", D(200))])
     assert result.stops == [] and result.saving_eur == 0
+
+
+def test_a_trip_up_to_30_minutes_over_the_limit_stays_one_day():
+    assert plan_schedule(D(602), D(10), START).nights == 0
+    assert plan_schedule(D(630), D(10), START).nights == 0
+    assert plan_schedule(D(631), D(10), START).nights == 1
+
+
+def test_the_tolerance_applies_to_the_last_day_only():
+    s = plan_schedule(D(1230), D(10), START, ZoneInfo("Europe/Vilnius"))  # 20 h 30 min with 10 h a day
+    assert s.nights == 1
+    assert s.arrival_at == datetime(2026, 11, 2, 8, 0, tzinfo=ZoneInfo("Europe/Vilnius")) + timedelta(minutes=630)

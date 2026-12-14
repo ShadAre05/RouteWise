@@ -4,7 +4,7 @@ import math
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 
-from app.core.constants import MINUTES_PER_HOUR, NEXT_DAY_START_HOUR, WINTER_MONTHS
+from app.core.constants import DAY_LIMIT_TOLERANCE_MIN, MINUTES_PER_HOUR, NEXT_DAY_START_HOUR, WINTER_MONTHS
 from app.domain.models import Schedule
 
 
@@ -25,15 +25,20 @@ def day_start(departed_at: datetime, day: int, daily_minutes: Decimal, zone: tzi
     return moment
 
 
+def count_days(driving_minutes: Decimal, daily_minutes: Decimal) -> int:
+    """A trip that is up to 30 minutes over the daily limit stays one day: nobody sleeps in a hotel for half an hour."""
+    return max(1, math.ceil((driving_minutes - DAY_LIMIT_TOLERANCE_MIN) / daily_minutes))
+
+
 def plan_schedule(
     driving_minutes: Decimal, daily_limit_h: Decimal, departed_at: datetime, zone: tzinfo | None = None
 ) -> Schedule:
-    """Drives at most `daily_limit_h` hours a day. The first day starts at the departure, every further day at 08:00
-    (local time of `zone`, the start point). Only driving time is counted."""
+    """Drives at most `daily_limit_h` hours a day (the last day may run up to 30 minutes over). The first day starts
+    at the departure, every further day at 08:00 (local time of `zone`, the start point). Only driving is counted."""
     if driving_minutes <= 0 or daily_limit_h <= 0:
         raise ValueError("driving time and daily limit must be positive")
     daily_minutes = daily_limit_h * MINUTES_PER_HOUR
-    days = max(1, math.ceil(driving_minutes / daily_minutes))
+    days = count_days(driving_minutes, daily_minutes)
     nights = days - 1
     last_day_minutes = driving_minutes - daily_minutes * nights
     start = day_start(departed_at, nights, daily_minutes, zone or departed_at.tzinfo or UTC)

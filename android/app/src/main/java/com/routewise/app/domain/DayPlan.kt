@@ -16,6 +16,8 @@ object DayPlan {
     const val NIGHT_END_HOUR = 5
     const val CHECK_IN_HOUR = 14
     const val PAST_TOLERANCE_MIN = 5L
+    /** A trip up to this many minutes over the daily limit stays one day (no night for a few minutes). */
+    const val DAY_LIMIT_TOLERANCE_MIN = 30
     private const val SAMPLE_MIN = 5
 
     /** True from 22:00 up to 05:00. */
@@ -32,7 +34,8 @@ object DayPlan {
         return moment
     }
 
-    private fun days(drivingMin: Int, dailyMin: Int): Int = max(1, ceil(drivingMin.toDouble() / dailyMin).toInt())
+    /** The number of driving days; the last day may run up to [DAY_LIMIT_TOLERANCE_MIN] minutes over the limit. */
+    fun days(drivingMin: Int, dailyMin: Int): Int = max(1, ceil((drivingMin - DAY_LIMIT_TOLERANCE_MIN).toDouble() / dailyMin).toInt())
 
     /** The moment of arrival: the start of the last day plus the driving time of the last day. */
     fun arrival(departed: ZonedDateTime, drivingMin: Int, dailyMin: Int): ZonedDateTime {

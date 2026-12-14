@@ -18,7 +18,7 @@ from app.core.constants import (
     REFUEL_NIGHT_MINUTES,
 )
 from app.domain.models import RefuelStop
-from app.services.schedule import day_start
+from app.services.schedule import count_days, day_start
 
 
 def stop_minutes(local_time: datetime) -> Decimal:
@@ -40,11 +40,13 @@ def total_stop_minutes(
     if not stops or total_km <= 0:
         return Decimal(0)
     daily_min = daily_limit_h * MINUTES_PER_HOUR
+    last_day = count_days(driving_min, daily_min) - 1  # the last day may run a little over the limit
     extra = Decimal(0)
     for stop in stops:
         on_the_road = driving_min * stop.km_from_start / total_km + extra
-        days, rest = divmod(on_the_road, daily_min)
-        moment = day_start(departed_at, int(days), daily_min, zone or UTC) + timedelta(minutes=float(rest))
+        day = min(int(on_the_road // daily_min), last_day)
+        rest = on_the_road - daily_min * day
+        moment = day_start(departed_at, day, daily_min, zone or UTC) + timedelta(minutes=float(rest))
         local = moment.astimezone(ZoneInfo(COUNTRY_TIMEZONES[stop.country]))
         extra += stop_minutes(local)
     return extra

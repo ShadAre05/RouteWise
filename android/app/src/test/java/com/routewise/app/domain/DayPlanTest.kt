@@ -44,6 +44,14 @@ class DayPlanTest {
         assertFalse(DayPlan.drivesAtNight(at(1, 9), 480, 480)) // 09:00 - 17:00
     }
 
+    @Test fun aTripUpToThirtyMinutesOverTheLimitStaysOneDay() {
+        assertEquals(1, DayPlan.days(602, 600))
+        assertEquals(1, DayPlan.days(630, 600))
+        assertEquals(2, DayPlan.days(631, 600))
+        assertEquals(2, DayPlan.days(1230, 600))
+        assertEquals(at(1, 18, 30), DayPlan.arrival(at(1, 8), 630, 600)) // 08:00 + 10 h 30 min, no night
+    }
+
     @Test fun aDepartureUpToFiveMinutesAgoIsNotInThePast() {
         val now = LocalDateTime.of(2026, 11, 1, 12, 0)
         assertFalse(DayPlan.isPast(now.minusMinutes(5), now))

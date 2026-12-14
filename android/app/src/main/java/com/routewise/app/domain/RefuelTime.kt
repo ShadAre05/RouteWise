@@ -31,9 +31,11 @@ object RefuelTime {
      * The moment of a stop after [onRoadMin] minutes on the road: the first day starts at the departure, every further
      * day at 08:00 local time of [zone], and a day has [dailyMin] on the road (the rule of [DayPlan]).
      */
-    fun stopMoment(departed: OffsetDateTime, onRoadMin: Int, dailyMin: Int, zone: ZoneId): OffsetDateTime =
-        DayPlan.dayStart(departed.atZoneSameInstant(zone), onRoadMin / dailyMin, dailyMin)
-            .plusMinutes((onRoadMin % dailyMin).toLong()).toOffsetDateTime()
+    fun stopMoment(departed: OffsetDateTime, onRoadMin: Int, dailyMin: Int, zone: ZoneId, lastDay: Int = Int.MAX_VALUE): OffsetDateTime {
+        val day = minOf(onRoadMin / dailyMin, lastDay) // the last day may run a little over the limit
+        return DayPlan.dayStart(departed.atZoneSameInstant(zone), day, dailyMin)
+            .plusMinutes((onRoadMin - day.toLong() * dailyMin)).toOffsetDateTime()
+    }
 
     /**
      * Minutes of every refuel stop of a saved trip, in the order of the stops. The duration of the trip already
@@ -53,7 +55,7 @@ object RefuelTime {
             minutes = stops.map { stop ->
                 val km = stop.kmFromStart.toDoubleOrNull() ?: 0.0
                 val onRoad = (driving * km / totalKm).toInt() + extra
-                minutesAt(stop.country, stopMoment(departed, onRoad, dailyMin, zone)).also { extra += it }
+                minutesAt(stop.country, stopMoment(departed, onRoad, dailyMin, zone, trip.nights)).also { extra += it }
             }
         }
         return minutes

@@ -263,7 +263,7 @@ class FakeRouteWiseApi(
             RefuelTime.minutesAt(stop.country, RefuelTime.stopMoment(start, baseMinutes / 2, limit * 60, zone))
         }
         val minutes = baseMinutes + stopMinutes
-        val nights = if (minutes <= limit * 60) 0 else ceil(minutes / (limit * 60.0)).toInt() - 1
+        val nights = DayPlan.days(minutes, limit * 60) - 1
         val consumption = BigDecimal(vehicle.consumptionL100)
         val lines = mutableListOf<CostLineDto>()
         val share = BigDecimal(distance).divide(BigDecimal(countries.size), 1, RoundingMode.HALF_UP)

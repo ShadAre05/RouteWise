@@ -11,7 +11,8 @@ Compatible change inside `v1`.
 without a zone is local time at the start point. A moment in the past (more than 5 minutes ago) gives 422
 `validation_failed`. The first day starts at the departure; every further day, after a night in a hotel, starts at 08:00
 local time (before 1.5.0 it started at the same time of day as the first day), so `arrival_at` and the time of the
-refuel stops follow this rule. The range of `daily_limit_h` is now 4-14 hours (it was 4-10).
+refuel stops follow this rule. The range of `daily_limit_h` is now 4-14 hours (it was 4-10). A trip that is up to 30 minutes over the daily limit
+stays one day (no extra night).
 
 Trip responses: `departed_at` is written with the offset of the start point and `arrival_at` with the offset of the
 destination (the same moments, local time), and the new field `origin_country` names the country of the start (null for
