@@ -13,7 +13,7 @@ services:
     volumes:
       - ./backend/app:/srv/app:ro
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"      # the debugger accepts commands: only from this computer
     deploy:
       resources:
         limits: { memory: 768m, cpus: "1.5" }

@@ -51,7 +51,7 @@ A live production instance runs this stack on a Hetzner server: https://2-31-252
 | One image for API and importer | anchor `x-backend` in `docker-compose.yml` | `docker compose config --images` lists `routewise-backend` once |
 | Build pipeline, cache, cleanup of old images | `.github/workflows/backend.yml`: jobs `quality`, `image` (layer cache `type=gha`, deletes old package versions), `compose` | the **Actions** tab of the repository |
 | Container metrics (Prometheus format) | `deploy/Caddyfile` (`metrics`) | `docker compose exec caddy wget -qO- http://127.0.0.1:2019/metrics \| head` |
-| Debug mode | `docker-compose.dev.yml`: `debugpy` on port 5678, `--reload`, `LOG_LEVEL=DEBUG` | attach a debugger to `localhost:5678` |
+| Debug mode | `docker-compose.dev.yml`: `debugpy` on port 5678, `--reload`, `LOG_LEVEL=DEBUG` | attach a debugger to `localhost:5678` (the port is published on `127.0.0.1` only) |
 | HTTPS, no open database port | `docker-compose.prod.yml`, `deploy/Caddyfile`, Hetzner firewall | `nmap` of the server shows only 22, 80, 443; `curl -I https://2-31-252-56.sslip.io/health` |
 | Database backups | `deploy/backup.sh`, `deploy/routewise.cron` | `docs/deployment.md`, section "Backups" |
 
@@ -65,7 +65,7 @@ flowchart LR
       caddy["caddy<br/>reverse proxy, TLS"] --> api
       api["api (FastAPI)<br/>routewise-backend"]
       imp["fuel-import (job)<br/>routewise-backend"]
-      osrm["osrm (optional)"]
+      osrm["osrm (profile routing, used in production)"]
     end
     subgraph data["network: data (internal, no internet)"]
       db[("db<br/>PostgreSQL 16 + PostGIS")]
@@ -76,7 +76,7 @@ flowchart LR
     init --- db
     api -. routing .-> osrm
   end
-  api -. routing, now .-> pub["router.project-osrm.org"]
+  api -. only if OSRM_BASE_URL is changed (demo) .-> pub["router.project-osrm.org"]
   imp -. downloads bulletin .-> ec["European Commission"]
   db --- vol1[("volume pgdata")]
   caddy --- vol2[("volume caddy_data")]
@@ -105,7 +105,7 @@ flowchart LR
 | `postgis/postgis:16-3.4` | database | the official PostGIS image of PostgreSQL 16; PostGIS is required for the route geometry. x86_64 only (no arm64 manifest, checked with `docker manifest inspect`) | pinned version; data in a volume |
 | `postgres:16` | `db-init` only: runs the setup scripts with `psql` | the same major version as the server, so client and server tools match | the container exits after the job |
 | `caddy:2.10-alpine` | HTTPS reverse proxy (production) | Alpine variant of the official image (small, contains `wget` for the health check) | pinned minor version; automatic certificates |
-| `ghcr.io/project-osrm/osrm-backend` | optional own routing engine | official image of the OSRM project | tag is set by `OSRM_IMAGE`; pin it before production use |
+| `ghcr.io/project-osrm/osrm-backend` | own routing engine (profile `routing`; runs in production) | official image of the OSRM project; the version must be the one that prepared the map data (`deploy/osrm/prepare.sh`) | pinned to `v5.27.1` in `docker-compose.yml`; `OSRM_IMAGE` can override it |
 
 Layer-caching strategy (`backend/Dockerfile`): the layers go from the least to the most often changed. `requirements.txt` → virtual
 environment (rebuilt only when a dependency changes, about once a week) → application code (changes on every commit, a few
@@ -119,8 +119,8 @@ Measured values are in section 9.
 | `db` | PostgreSQL + PostGIS | 5432 inside `data` only (published only in dev) | `pgdata` → `/var/lib/postgresql/data` | `pg_isready -h 127.0.0.1` (TCP: the socket answers earlier than the real server) | 1 GB / 1.5 | unless-stopped | 30 s |
 | `db-init` | roles, extensions, migrations, reference data; idempotent | – | `./database` read-only | – (one-shot, `service_completed_successfully`) | – | no | – |
 | `api` | REST API | 8000 (prod: `127.0.0.1` only) | – (stateless) | `GET /health` every 15 s (Dockerfile) | 512 MB / 1.0 | unless-stopped | 20 s |
-| `fuel-import` | downloads and loads the fuel prices; profile `import`, started by cron | – | `./imports` read-only | – (job; exit code is the result) | 256 MB / 0.5 | no | – |
-| `osrm` | routing engine; profile `routing` | 5000 | `./osrm-data` read-only | – | not set (depends on the map size) | unless-stopped | default |
+| `fuel-import` | downloads and loads the fuel prices; profile `import`, started by cron | – | `./imports` read-only | disabled (job; exit code is the result; the inherited check of port 8000 would only report `unhealthy`) | 256 MB / 0.5 | no | – |
+| `osrm` | routing engine; profile `routing` | 5000 (published on `127.0.0.1` only) | `./osrm-data` read-only | a real request (`/nearest`, answer 200 or 400), every 30 s, start period 120 s: the map is read from disk after a reboot | 2 GB / 1.5 (a ceiling: the mmap'd map is page cache and can be dropped) | unless-stopped | default |
 | `caddy` | TLS, HTTP→HTTPS, compression, proxy to `api` (prod overlay) | 80, 443, 443/udp | `caddy_data` (certificates), `caddy_config` | admin endpoint `:2019/config/` | 128 MB / 0.5 | unless-stopped | 10 s |
 
 Every container writes its log to stdout/stderr; Docker keeps at most 3 files of 10 MB per container (`json-file`).
@@ -137,11 +137,11 @@ The API writes one JSON line per request with a `request_id` (also returned in t
 | `RW_REPORTING_PASSWORD` | `db-init` | read-only role for reports | placeholder |
 | `RW_ADMIN_PASSWORD` | `db-init`, `fuel-import` | role for reference-data management | placeholder |
 | `JWT_SECRET` | `api` | signing key of the tokens, ≥ 32 characters | placeholder |
-| `OSRM_BASE_URL` | `api` | routing engine URL | `http://osrm:5000` (prod: public demo server until own OSRM) |
+| `OSRM_BASE_URL` | `api` | routing engine URL | `http://osrm:5000` (own OSRM, also in production; the public demo server `https://router.project-osrm.org` works only for tests: it is shared and does not support `exclude=toll`) |
 | `LOG_LEVEL` | `api` | `DEBUG` … `ERROR` | `INFO` |
 | `API_PORT` | compose | published API port | `8000` |
 | `IMAGE_TAG` | compose | tag of the built image | `1.0` |
-| `OSRM_IMAGE` | compose | image of the routing engine | pinned version |
+| `OSRM_IMAGE` | compose | image of the routing engine | `ghcr.io/project-osrm/osrm-backend:v5.27.1` |
 | `SEED_FLAG` | `db-init` | `--test-data` loads demo data; **empty in production** | empty |
 | `FUEL_BULLETIN_URL` | `fuel-import` | link to the price file | empty |
 | `SITE_ADDRESS` | `caddy` | public host name for the certificate | `2-31-252-56.sslip.io` |
@@ -156,7 +156,7 @@ secrets are not used: the stack runs on one host with Compose, and the applicati
 | | Minimum | Recommended |
 |---|---|---|
 | Stack without OSRM (db + api [+ caddy]) | 1 vCPU, 1.5 GB RAM, 5 GB disk | 2 vCPU, 4 GB RAM (the production server: Hetzner CX23, 2 vCPU / 4 GB + 2 GB swap) |
-| With own OSRM | plus the map of the covered countries: several GB of RAM for the whole of Europe | decided after measuring on the server |
+| With own OSRM | plus the map of the covered countries; `--mmap on` reads it from disk on demand, so RAM is not needed for all of it | the container limit is 2 GB; swap (2 GB) and the page cache do the rest on the 4 GB server; not measured under load |
 
 Actual use is in section 9.
 
@@ -166,8 +166,8 @@ Actual use is in section 9.
 |---|---|
 | no secrets in Dockerfile / images / commits | met: only placeholders in `.env.example`; `.env` ignored |
 | no `--privileged`, no default passwords | met: none used; passwords are set from `.env`, on the server they are random |
-| no root without a reason | met for `api`/`fuel-import` (uid 10001); the official `db` image starts as root only to prepare the data folder and then runs PostgreSQL as `postgres`; the official `caddy` image runs as root (it binds ports 80/443); not changed, limited by the resource limits and the read-only config mount |
-| no `latest` in production | met: pinned tags; only the optional `osrm` has a default of `latest` until `OSRM_IMAGE` is set |
+| no root without a reason | met for `api`/`fuel-import` (uid 10001); the official `db` image starts as root only to prepare the data folder and then runs PostgreSQL as `postgres`; the official `caddy` image runs as root (it binds ports 80/443); the OSRM image runs `osrm-routed` as root as well, with the map mounted read-only; not changed, limited by the resource limits and the read-only config mount |
+| no `latest` in production | met: pinned tags, including `osrm-backend:v5.27.1` |
 | stateful containers have volumes | met |
 | no `node_modules`/venv/`.git` in the image | met (`.dockerignore`; the venv is built inside the image at `/opt/venv`, not copied from the host) |
 | no runtime package installs | met: all packages are installed at build time |
@@ -196,10 +196,17 @@ What the multi-stage build and the cache mount give instead of a smaller image: 
 rebuilt only when `requirements.txt` changes, and the production image is separated from the `dev` image with the test tools.
 Before the change `latest` and two image names for one code base were used; now one versioned image serves the API and the importer.
 
-## 10. Limitations
+## 10. When `osrm` is down
+
+- Right after a reboot or a restart `osrm` is `starting` until the map answers a request (up to the 120 s start period); the other containers do not wait for it, because it is an optional profile.
+- While it is down or not ready, `POST /trips` cannot get a route: the API logs "routing engine unavailable" and answers **502 `upstream_unavailable`**; the app shows a retry panel and keeps the entered points. Search, history, vehicles and login are not affected.
+- `docker compose ps` shows `osrm` as `unhealthy` after three failed checks (about 90 s); `restart: unless-stopped` restarts a crashed process. After a reboot `deploy/osrm/warmup.sh` (cron `@reboot`) waits for the engine and sends a first long route, so that the first user does not wait for the map to be read from disk.
+- The health check does not make `api` wait for `osrm` (no `depends_on`): the API itself is healthy without routing, and the failure is reported per request instead of taking the whole API down.
+
+## 11. Limitations
 
 - the frontend is not containerized (native Android application);
 - no Docker/Swarm secrets, no centralized log system and no Prometheus server: only the metrics endpoint of the proxy and JSON logs to stdout;
 - base images are not scanned for CVEs automatically;
-- `osrm` has no health check and no memory limit until the map size of the chosen region is known;
+- the `osrm` health check and its 2 GB limit were set by reasoning, not measured on the server: check `docker compose ps` and `docker stats osrm` after the next deployment and adjust; the process still runs as root (read-only map volume);
 - the `postgis/postgis` image has no arm64 variant, so the stack needs an x86_64 host.

@@ -102,6 +102,8 @@ services:
       - ./imports:/imports:ro
     networks: [data, edge]       # the database and the internet (the bulletin is downloaded)
     command: ["python", "-m", "app.importers.run"]
+    healthcheck:
+      disable: true              # the image checks port 8000 of the API; this one-shot job has no server
     deploy:
       resources:
         limits: { memory: 256m, cpus: "0.5" }
@@ -117,6 +119,15 @@ services:
     ports:
       - "127.0.0.1:5000:5000"   # only for checks on the server itself; the API reaches OSRM through the internal network
     networks: [edge]
+    healthcheck:       # a real request, not only an open port: "nearest road" answers 200 (or 400 NoSegment) when the map is loaded
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000; printf 'GET /nearest/v1/driving/25.28,54.69 HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; head -n 1 <&3 | grep -q ' 200 \\| 400 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s   # after a reboot the map is read from disk first
+    deploy:
+      resources:
+        limits: { memory: 2g, cpus: "1.5" }   # a ceiling, not a reservation: mmap pages are page cache and can be dropped under pressure
     logging: *logging
     restart: unless-stopped
 

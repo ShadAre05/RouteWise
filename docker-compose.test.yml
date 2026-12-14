@@ -23,5 +23,7 @@ services:
       - ./docs/api:/docs/api:ro
     networks: [data]
     command: ["pytest", "-p", "no:cacheprovider", "--cov=app", "--cov-fail-under=80"]
+    healthcheck:
+      disable: true              # the image checks port 8000 of the API; the test run has no server
     profiles: ["test"]
     restart: "no"
