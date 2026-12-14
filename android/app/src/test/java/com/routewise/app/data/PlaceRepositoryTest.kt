@@ -29,6 +29,18 @@ class PlaceRepositoryTest {
         assertEquals(54.8996, found.single().lat, 0.0)
     }
 
+    @Test fun aKnownCityComesFirstWhateverTheOrderOfTheServer() = runBlocking {
+        val found = repository {
+            listOf(
+                PlaceDto("Warburg", "DE", 9.1, 51.5, "city"),
+                PlaceDto("Waren", "DE", 12.7, 53.5, "city"),
+                PlaceDto("Warsaw", "PL", 21.0, 52.2, "city"),
+                PlaceDto("Atwarsaw", "PL", 20.0, 52.0, "city"),
+            )
+        }.search("War")
+        assertEquals(listOf("Warsaw", "Warburg", "Waren", "Atwarsaw"), found.map { it.name })
+    }
+
     @Test fun whenTheServerFailsTheBuiltInListAnswers() = runBlocking {
         for (kind in listOf(ApiErrorKind.NETWORK, ApiErrorKind.UPSTREAM, ApiErrorKind.UNKNOWN)) {
             val found = repository { throw ApiException(kind) }.search("Kaunas")

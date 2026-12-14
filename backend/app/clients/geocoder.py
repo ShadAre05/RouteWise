@@ -28,6 +28,18 @@ ADDRESS_TYPES = frozenset({"house", "street"})
 IGNORED_TYPES = frozenset({"country", "state", "county"})  # not a place to drive to
 
 
+def rank_places(query: str, places: list[Place]) -> list[Place]:
+    """Settlements first (those starting with the typed text before the others), then streets and the rest.
+
+    The sort is stable: inside a group the order of the geocoder stays (Nominatim puts larger places first)."""
+    text = " ".join(query.lower().split())
+
+    def key(place: Place) -> tuple[int, int]:
+        return (0 if place.kind == "city" else 1, 0 if place.name.lower().startswith(text) else 1)
+
+    return sorted(places, key=key)
+
+
 class PhotonClient:
     def __init__(self, base_url: str, timeout: float, user_agent: str, http: httpx.Client | None = None) -> None:
         self._base = base_url.rstrip("/")
@@ -41,7 +53,7 @@ class PhotonClient:
             place = parse_place(feature)
             if place and all((place.name, place.country) != (p.name, p.country) for p in places):
                 places.append(place)
-        return places[:limit]
+        return rank_places(query, places)[:limit]
 
     def nearest_town(self, lon: float, lat: float) -> str | None:
         """Name of the nearest town or village (city layer, then smaller localities); None when there is none."""
@@ -132,7 +144,7 @@ class NominatimClient:
             place = parse_nominatim(entry) if isinstance(entry, dict) else None
             if place and all((place.name, place.country) != (p.name, p.country) for p in places):
                 places.append(place)
-        return places[:limit]
+        return rank_places(query, places)[:limit]
 
     def nearest_town(self, lon: float, lat: float) -> str | None:
         """Name of the town or village the point belongs to (zoom 10 = city level); None when there is none."""

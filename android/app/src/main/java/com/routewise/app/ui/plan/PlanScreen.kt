@@ -48,8 +48,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.ContextCompat
 import com.routewise.app.R
@@ -243,6 +248,12 @@ private fun CarSelector(s: PlanState, viewModel: PlanViewModel) {
     }
 }
 
+/** Places the suggestion list right under the input; when the screen has no room below, it is pushed up to fit. */
+private val BelowField = object : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
+        IntOffset(anchorBounds.left, minOf(anchorBounds.bottom, maxOf(0, windowSize.height - popupContentSize.height)))
+}
+
 @Composable
 private fun PlaceInput(
     label: String,
@@ -261,7 +272,7 @@ private fun PlaceInput(
         if (options.isNotEmpty()) {
             // A popup: the list lies over the form instead of pushing it down. It is not focusable, so the keyboard
             // and the cursor stay in the text field while the user types.
-            Popup(alignment = Alignment.BottomStart, properties = PopupProperties(focusable = false)) {
+            Popup(popupPositionProvider = BelowField, properties = PopupProperties(focusable = false)) {
                 Card(
                     modifier = Modifier.width(with(LocalDensity.current) { fieldWidthPx.toDp() }).padding(top = 4.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

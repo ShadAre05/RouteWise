@@ -87,7 +87,19 @@ class PlaceRepository(private val api: RouteWiseApi) : PlaceSearch, PlaceNamer {
             offline = true
             emptyList()
         }
-        return PlaceLookup(found.ifEmpty { PlaceCatalog.search(query) }, offline)
+        return PlaceLookup(if (found.isEmpty()) PlaceCatalog.search(query) else ranked(query, found), offline)
+    }
+
+    /**
+     * The server finds the typed letters anywhere in a name and ranks by its own rules, so a well-known city can end up
+     * behind odd places. The cities of the built-in list that start with the text come first, then the places of the
+     * server that start with it, then the rest, each place once.
+     */
+    private fun ranked(query: String, found: List<Place>): List<Place> {
+        val text = query.trim()
+        val known = PlaceCatalog.all.filter { it.name.startsWith(text, ignoreCase = true) }
+        val (starting, others) = found.partition { it.name.startsWith(text, ignoreCase = true) }
+        return (known + starting + others).distinctBy { it.name to it.countryCode }
     }
 
     /** The place at a point of the map. Errors are not hidden: the map screen tells the user why there is no name. */

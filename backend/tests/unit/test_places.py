@@ -5,7 +5,7 @@ import uuid
 import httpx
 import pytest
 
-from app.clients.geocoder import PhotonClient, parse_place
+from app.clients.geocoder import PhotonClient, parse_place, rank_places
 from app.core.cache import TtlCache
 from app.core.errors import RateLimited, UpstreamUnavailable
 from app.core.ratelimit import KeyedLimiter, TokenBucket
@@ -357,3 +357,14 @@ def test_photon_reverse_takes_the_first_feature_of_the_area():
     place = client.reverse_place(23.9, 54.9)
     assert (place.name, place.country, place.lon, place.lat) == ("Laisves al. 50, Kaunas", "LT", 23.9, 54.9)
     assert photon(lambda r: httpx.Response(200, json={"features": []})).reverse_place(1, 1) is None
+
+
+def test_rank_places_puts_cities_starting_with_the_text_first():
+    street = Place("Warszawska 5, Kaunas", "LT", 23.9, 54.9, "address")
+    inner = Place("Atwarsaw", "PL", 21.0, 52.2, "city")
+    warburg = Place("Warburg", "DE", 9.1, 51.5, "city")
+    warsaw = Place("Warsaw", "PL", 21.0, 52.2, "city")
+
+    ranked = rank_places("War", [street, inner, warburg, warsaw])
+
+    assert [p.name for p in ranked] == ["Warburg", "Warsaw", "Atwarsaw", "Warszawska 5, Kaunas"]
