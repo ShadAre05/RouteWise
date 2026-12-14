@@ -244,3 +244,12 @@ def test_the_tolerance_applies_to_the_last_day_only():
     s = plan_schedule(D(1230), D(10), START, ZoneInfo("Europe/Vilnius"))  # 20 h 30 min with 10 h a day
     assert s.nights == 1
     assert s.arrival_at == datetime(2026, 11, 2, 8, 0, tzinfo=ZoneInfo("Europe/Vilnius")) + timedelta(minutes=630)
+
+
+def test_the_next_morning_is_eight_oclock_where_the_night_is_spent():
+    vilnius, warsaw = ZoneInfo("Europe/Vilnius"), ZoneInfo("Europe/Warsaw")
+    left = datetime(2026, 11, 1, 7, 30, tzinfo=vilnius)
+    at_start = plan_schedule(D(942), D(8), left, vilnius)  # 08:00 Vilnius on the 2nd + 7 h 42 min
+    in_poland = plan_schedule(D(942), D(8), left, vilnius, [warsaw])  # 08:00 Warsaw = 09:00 Vilnius
+    assert at_start.arrival_at == datetime(2026, 11, 2, 15, 42, tzinfo=vilnius)
+    assert in_poland.arrival_at == datetime(2026, 11, 2, 16, 42, tzinfo=vilnius)

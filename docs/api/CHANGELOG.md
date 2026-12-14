@@ -14,6 +14,12 @@ local time (before 1.5.0 it started at the same time of day as the first day), s
 refuel stops follow this rule. The range of `daily_limit_h` is now 4-14 hours (it was 4-10). A trip that is up to 30 minutes over the daily limit
 stays one day (no extra night).
 
+Every day after a night starts at 08:00 local time of the place where that night is spent (the country of the overnight
+point), not of the start point: with a night in Poland after a start in Lithuania the next day begins at 08:00 Polish
+time. The `shortest` and `no_tolls` variants never show a driving time below the time of the `fastest` route: the time is
+estimated from the average speed of each country, which ignores the type of the road, so a shorter route could
+otherwise look faster.
+
 Trip responses: `departed_at` is written with the offset of the start point and `arrival_at` with the offset of the
 destination (the same moments, local time), and the new field `origin_country` names the country of the start (null for
 trips saved before 1.5.0, which keep UTC for the departure).
