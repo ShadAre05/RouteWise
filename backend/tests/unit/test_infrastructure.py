@@ -77,8 +77,21 @@ def test_osrm_variants_change_the_request_and_pick_the_shortest():
 
     client = osrm(handler)
     assert client.route((1, 2), (3, 4), "shortest").distance_km == Decimal("150.0")
+    assert seen["query"]["exclude"] == "ferry"
     client.route((1, 2), (3, 4), "no_tolls")
     assert seen["query"]["exclude"] == "toll"
+
+
+def test_osrm_no_tolls_skips_routes_with_a_ferry_and_refuses_when_only_such_routes_exist():
+    with_ferry = route_body(100000.0)
+    with_ferry["routes"][0]["legs"][0]["steps"].append({"distance": 5000.0, "mode": "ferry", "intersections": []})
+    plain = route_body(120000.0)
+    both = {"code": "Ok", "routes": [with_ferry["routes"][0], plain["routes"][0]]}
+
+    result = osrm(lambda request: httpx.Response(200, json=both)).route((1, 2), (3, 4), "no_tolls")
+    assert result.distance_km == Decimal("120.0")
+    with pytest.raises(NoRouteFound):
+        osrm(lambda request: httpx.Response(200, json=with_ferry)).route((1, 2), (3, 4), "no_tolls")
 
 
 @pytest.mark.parametrize(

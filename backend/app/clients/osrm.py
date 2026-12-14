@@ -14,6 +14,8 @@ OSRM_OK = "Ok"
 OSRM_NO_ROUTE = "NoRoute"
 SECONDS_PER_MINUTE = 60
 TOLL_CLASS = "toll"
+FERRY_CLASS = "ferry"
+FERRY_MODE = "ferry"
 
 
 class OsrmClient:
@@ -24,8 +26,10 @@ class OsrmClient:
     def route(self, origin: tuple[float, float], destination: tuple[float, float], variant: str) -> RouteResult:
         coords = f"{origin[0]},{origin[1]};{destination[0]},{destination[1]}"
         params = {"overview": "full", "geometries": "geojson", "steps": "true", "alternatives": "true"}
-        if variant == VARIANT_NO_TOLLS:
-            params["exclude"] = TOLL_CLASS
+        # Ferries are not supported yet (no price, no time, no line on the map), so the routes avoid them. OSRM takes
+        # only the exclude combinations that the map data was prepared with (one class each), so "no tolls" cannot
+        # also exclude ferries: a route of this variant that uses a ferry is refused below.
+        params["exclude"] = TOLL_CLASS if variant == VARIANT_NO_TOLLS else FERRY_CLASS
         try:
             response = self._http.get(f"{self._base}/route/v1/driving/{coords}", params=params)
             body = response.json()
@@ -42,8 +46,16 @@ class OsrmClient:
         if not body.get("routes"):
             raise NoRouteFound("no route between these points")
         routes = body["routes"]
+        if variant == VARIANT_NO_TOLLS:
+            routes = [r for r in routes if not self._uses_ferry(r)]
+            if not routes:
+                raise NoRouteFound("no route without toll roads and ferries")
         chosen = min(routes, key=lambda r: r["distance"]) if variant == VARIANT_SHORTEST else routes[0]
         return self._parse(chosen)
+
+    @staticmethod
+    def _uses_ferry(route: dict) -> bool:
+        return any(step.get("mode") == FERRY_MODE for leg in route.get("legs", []) for step in leg.get("steps", []))
 
     @staticmethod
     def _parse(route: dict) -> RouteResult:
