@@ -344,7 +344,7 @@ class FakeRouteWiseApi(
             "LT" to ("85.0" to 110), "LV" to ("82.0" to 110), "EE" to ("80.0" to 110), "PL" to ("92.0" to 140),
             "DE" to ("103.0" to null), "DK" to ("98.0" to 130), "CZ" to ("84.0" to 130),
         )
-        private val VIGNETTES = mapOf("CZ" to "13.50", "SK" to "12.00")
+        private val VIGNETTES = mapOf("CZ" to "12.26", "SK" to "10.80")
         private val LODGING = mapOf(
             "economy" to BigDecimal("45.00"),
             "standard" to BigDecimal("70.00"),
