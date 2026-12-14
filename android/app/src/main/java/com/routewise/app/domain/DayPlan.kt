@@ -16,6 +16,7 @@ object DayPlan {
     const val NIGHT_END_HOUR = 5
     const val CHECK_IN_HOUR = 14
     const val PAST_TOLERANCE_MIN = 5L
+
     /** A trip up to this many minutes over the daily limit stays one day (no night for a few minutes). */
     const val DAY_LIMIT_TOLERANCE_MIN = 30
     private const val SAMPLE_MIN = 5
