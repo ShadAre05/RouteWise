@@ -51,10 +51,13 @@ object TripText {
      * The server writes the departure with the offset of the start point and the arrival with the offset of the
      * destination, so the local time is read from the text as it is.
      */
-    private fun localTime(iso: String?): ZonedDateTime? = try {
-        OffsetDateTime.parse(iso ?: return null).toZonedDateTime()
-    } catch (e: DateTimeParseException) {
-        null
+    private fun localTime(iso: String?): ZonedDateTime? {
+        if (iso == null) return null
+        return try {
+            OffsetDateTime.parse(iso).toZonedDateTime()
+        } catch (e: DateTimeParseException) {
+            null
+        }
     }
 
     /** The local date of the arrival at the destination. */
