@@ -38,7 +38,7 @@ A live production instance runs this stack on a Hetzner server: https://2-31-252
 | No secrets in images or in Git | `.env` is in `.gitignore`; `.env.example` holds only placeholders; the CI image job uses the built-in `GITHUB_TOKEN` | `git ls-files \| grep -i env`; `docker history --no-trunc routewise-backend:1.0 \| grep -i -E "pass\|secret\|token"` finds nothing |
 | Non-root user | `backend/Dockerfile`: `useradd --uid 10001`, `USER appuser`; CI step checks it | `docker compose exec api id` → `uid=10001(appuser)` |
 | `EXPOSE`, ports | `backend/Dockerfile` (8000), `docker-compose.yml` | `docker compose ps` |
-| `HEALTHCHECK` for the long-running containers | `backend/Dockerfile` (API), `docker-compose.yml` (`db`), `docker-compose.prod.yml` (`caddy`) | `docker compose ps` shows `(healthy)` |
+| `HEALTHCHECK` for the long-running containers | `backend/Dockerfile` (API), `docker-compose.yml` (`db`), `docker-compose.prod.yml` (`caddy`), `docker-compose.yml` (`osrm`) | `docker compose ps` shows `(healthy)` |
 | Start order | `depends_on` with `service_healthy` / `service_completed_successfully` | `docker compose up -d` and watch: `db` → `db-init` → `api` → `caddy` |
 | Volumes for stateful data | `pgdata` (database), `caddy_data` (certificates) | `docker volume ls`; `docker compose down && docker compose up -d` keeps the data |
 | Isolated networks | `docker-compose.yml`: `data` (`internal: true`) and `edge` | `docker network inspect routewise_data --format '{{.Internal}}'` → `true`; the database container has no internet: `docker compose exec db bash -c 'timeout 3 bash -c "</dev/tcp/1.1.1.1/53" && echo REACHABLE \|\| echo no route'` |
@@ -156,7 +156,7 @@ secrets are not used: the stack runs on one host with Compose, and the applicati
 | | Minimum | Recommended |
 |---|---|---|
 | Stack without OSRM (db + api [+ caddy]) | 1 vCPU, 1.5 GB RAM, 5 GB disk | 2 vCPU, 4 GB RAM (the production server: Hetzner CX23, 2 vCPU / 4 GB + 2 GB swap) |
-| With own OSRM | plus the map of the covered countries; `--mmap on` reads it from disk on demand, so RAM is not needed for all of it | the container limit is 2 GB; swap (2 GB) and the page cache do the rest on the 4 GB server; not measured under load |
+| With own OSRM | plus the map of the covered countries; `--mmap on` reads it from disk on demand, so RAM is not needed for all of it | the container limit is 2 GB; swap (2 GB) and the page cache do the rest on the 4 GB server; right after a start the container used 10 MiB (the map is read on demand), the use under load is not measured |
 
 Actual use is in section 9.
 
@@ -191,6 +191,7 @@ Measured on the Hetzner CX23 server (2 vCPU, 4 GB RAM, Docker 29.10), 2 December
 | Cold start of the stack with an empty database, images already built (db → db-init → api healthy) | 41.9 s until the API is `healthy` (an upper bound: includes the 15 s interval of the first health check); `docker compose up -d` itself returned after 15.6 s: database healthy in 11 s, setup job finished in 15 s |
 | Memory / CPU at rest | caddy 11.5 MiB / 0.0 %, api 67.8 MiB / 0.2 %, db 21.9 MiB / 0.0 % |
 | Stop of the API (SIGTERM) | 0.9 s, exit code 0 |
+| `osrm` after `docker compose --profile routing up -d` (14 December 2026) | `healthy` after less than 2 minutes (start period 120 s); memory right after the start 10.4 MiB of the 2 GiB limit, 4 processes |
 
 What the multi-stage build and the cache mount give instead of a smaller image: the pip cache never enters a layer, the packages layer is
 rebuilt only when `requirements.txt` changes, and the production image is separated from the `dev` image with the test tools.
@@ -208,5 +209,5 @@ Before the change `latest` and two image names for one code base were used; now 
 - the frontend is not containerized (native Android application);
 - no Docker/Swarm secrets, no centralized log system and no Prometheus server: only the metrics endpoint of the proxy and JSON logs to stdout;
 - base images are not scanned for CVEs automatically;
-- the `osrm` health check and its 2 GB limit were set by reasoning, not measured on the server: check `docker compose ps` and `docker stats osrm` after the next deployment and adjust; the process still runs as root (read-only map volume);
+- the `osrm` process runs as root (the map volume is read-only, the port is published on `127.0.0.1` only); its 2 GB limit was checked only at rest (10 MiB after the start), not under load;
 - the `postgis/postgis` image has no arm64 variant, so the stack needs an x86_64 host.
