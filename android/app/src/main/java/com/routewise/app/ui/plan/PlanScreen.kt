@@ -194,7 +194,7 @@ private fun DepartureRow(s: PlanState, onChange: (LocalDateTime?) -> Unit) {
                 ).show()
             },
             start.year, start.monthValue - 1, start.dayOfMonth,
-        ).show()
+        ).apply { datePicker.minDate = System.currentTimeMillis() - 1_000 }.show() // past days cannot be chosen
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("Departure", style = MaterialTheme.typography.titleSmall)

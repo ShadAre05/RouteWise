@@ -295,7 +295,9 @@ class PlanViewModel(
             ApiErrorKind.NETWORK -> base.copy(failure = PlanFailure("No connection", Messages.CONNECTION))
             ApiErrorKind.SERVER, ApiErrorKind.UPSTREAM ->
                 base.copy(failure = PlanFailure("Service is unavailable", (e as ApiException).userMessage()))
-            ApiErrorKind.VALIDATION -> base.copy(formError = Messages.NO_CAR)
+            // with a chosen departure the server most likely refused it as past (its clock differs from the phone's)
+            ApiErrorKind.VALIDATION ->
+                if (state.departure != null) base.copy(departureError = Messages.DEPARTURE_PAST) else base.copy(formError = Messages.NO_CAR)
             else -> base.copy(formError = errors.messageFor(e))
         }
     }
