@@ -773,8 +773,9 @@ Example, status 200:
       "title": "Warsaw to Berlin in two days",
       "origin_label": "Warsaw",
       "destination_label": "Berlin",
-      "departed_at": "2026-11-23T14:51:02.860132+02:00",
-      "arrival_at": "2026-11-24T16:15:09.568207+02:00",
+      "departed_at": "2026-11-23T13:51:02.860132+01:00",
+      "arrival_at": "2026-11-24T15:15:09.568207+01:00",
+      "origin_country": "PL",
       "destination_country": "DE",
       "variant": "no_tolls",
       "distance_km": "460.0",
@@ -826,7 +827,8 @@ Example, status 200:
       "origin_label": "Vilnius",
       "destination_label": "Warsaw",
       "departed_at": "2026-11-23T14:36:57.556210+02:00",
-      "arrival_at": "2026-11-23T20:12:13.627639+02:00",
+      "arrival_at": "2026-11-23T19:12:13.627639+01:00",
+      "origin_country": "LT",
       "destination_country": "PL",
       "variant": "fastest",
       "distance_km": "460.0",
@@ -925,11 +927,12 @@ Authentication: `Authorization: Bearer <access token>` required.
 | `destination` | [Point](data-models.md#point) | yes | End point; used for routing only; only a coarse route line is kept |
 | `variant` | one of `fastest`, `shortest`, `no_tolls` | no | fastest, shortest (shortest of the alternatives) or no_tolls (toll roads avoided) (default fastest) |
 | `vehicle_id` | string (uuid), nullable | no | Omit to use the default vehicle |
-| `daily_limit_h` | decimal (number or numeric string), nullable | no | Maximum driving hours per day (4.0-10.0); splits the trip into days and nights (min 4.0; max 10.0) Example: `8`. |
+| `daily_limit_h` | decimal (number or numeric string), nullable | no | Maximum driving hours per day (4.0-14.0); splits the trip into days and nights (min 4.0; max 14.0) Example: `8`. |
 | `lodging_class` | one of `economy`, `standard`, `comfort` | no | Class of the typical nightly price: economy, standard or comfort (default standard) |
 | `lodging_entered_eur` | decimal (number or numeric string), nullable | no | Your own price per night; replaces the estimate (greater than 0.0) Example: `65.0`. |
 | `start_fuel` | one of `full`, `three_quarter`, `half`, `quarter`, nullable | no | Fuel level at departure (full, three_quarter, half, quarter); enables the refuel plan |
 | `title` | string, nullable | no | Name in the history; defaults to 'origin - destination' (min length 1; max length 120) |
+| `departure_at` | string (date-time), nullable | no | Departure moment (ISO 8601). Omit to leave now. A time without a zone is local time at the start point. Must not be in the past. The first day starts then; every further day (after a night in a hotel) starts at 08:00 local time. Example: `"2026-12-20T07:30:00+01:00"`. |
 
 *One day, refuel advice*
 
@@ -994,7 +997,8 @@ Example, status 201:
   "origin_label": "Vilnius",
   "destination_label": "Warsaw",
   "departed_at": "2026-11-23T14:36:57.556210+02:00",
-  "arrival_at": "2026-11-23T20:12:13.627639+02:00",
+  "arrival_at": "2026-11-23T19:12:13.627639+01:00",
+  "origin_country": "LT",
   "destination_country": "PL",
   "variant": "fastest",
   "distance_km": "460.0",
@@ -1050,8 +1054,9 @@ Example, status 201:
   "title": "Warsaw to Berlin in two days",
   "origin_label": "Warsaw",
   "destination_label": "Berlin",
-  "departed_at": "2026-11-23T14:51:02.860132+02:00",
-  "arrival_at": "2026-11-24T16:15:09.568207+02:00",
+  "departed_at": "2026-11-23T13:51:02.860132+01:00",
+  "arrival_at": "2026-11-24T15:15:09.568207+01:00",
+  "origin_country": "PL",
   "destination_country": "DE",
   "variant": "no_tolls",
   "distance_km": "460.0",
@@ -1197,7 +1202,8 @@ Example, status 200:
   "origin_label": "Vilnius",
   "destination_label": "Warsaw",
   "departed_at": "2026-11-23T14:36:57.556210+02:00",
-  "arrival_at": "2026-11-23T20:12:13.627639+02:00",
+  "arrival_at": "2026-11-23T19:12:13.627639+01:00",
+  "origin_country": "LT",
   "destination_country": "PL",
   "variant": "fastest",
   "distance_km": "460.0",
@@ -1321,7 +1327,8 @@ Example, status 200:
   "origin_label": "Vilnius",
   "destination_label": "Warsaw",
   "departed_at": "2026-11-23T14:36:57.556210+02:00",
-  "arrival_at": "2026-11-23T20:12:13.627639+02:00",
+  "arrival_at": "2026-11-23T19:12:13.627639+01:00",
+  "origin_country": "LT",
   "destination_country": "PL",
   "variant": "fastest",
   "distance_km": "460.0",

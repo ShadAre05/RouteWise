@@ -171,7 +171,7 @@ flowchart LR
    (name, fuel type, consumption 2.0–30.0 l/100 km with a helper text, tank 20–120 l or empty, "Use as default car").
    An invalid form shows the banner "The car was not saved. Fix the N fields marked above." The first car explains
    why it is needed and returns to Plan after saving. Delete is in the edit form and asks for confirmation.
-3. **Plan (SCR-03).** From / To by the name of a city or an address (at least three letters; suggestions appear after a short pause), daily limit stepper 4–10 h, *Fuel at start*
+3. **Plan (SCR-03).** From / To by the name of a city or an address (at least three letters; suggestions appear after a short pause), optional *Departure* (date and time, local time at the start; "Now" by default), daily limit stepper 4–14 h, *Fuel at start*
    (Full, ¾, ½, ¼; only for a car with a tank size), overnight class, car selector. **Calculate** is disabled and
    says why ("Set the destination to calculate"). Places outside the eight countries are refused with the message of
    the specification. Without a car a banner leads to *Vehicles*.

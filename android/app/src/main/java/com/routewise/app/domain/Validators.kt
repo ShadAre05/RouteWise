@@ -9,7 +9,7 @@ object Validators {
     const val MAX_PASSWORD_LENGTH = 128
     const val MIN_SEARCH_LENGTH = 3
     const val MIN_DAILY_LIMIT_H = 4
-    const val MAX_DAILY_LIMIT_H = 10
+    const val MAX_DAILY_LIMIT_H = 14
 
     private val EMAIL = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$")
 

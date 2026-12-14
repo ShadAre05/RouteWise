@@ -15,6 +15,10 @@ import com.routewise.app.domain.PlaceLookup
 import com.routewise.app.domain.PlaceNamer
 import com.routewise.app.domain.PlaceSearch
 import com.routewise.app.ui.plan.PlanViewModel
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -210,11 +214,61 @@ class PlanViewModelTest {
         assertNull(model.state.value.origin.error)
     }
 
-    @Test fun dailyLimitStopsAtFourAndTenHours() = runTest {
+    @Test fun dailyLimitStopsAtFourAndFourteenHours() = runTest {
         repeat(10) { vm.stepLimit(-1) }
         assertEquals(4, vm.state.value.dailyLimitH)
-        repeat(10) { vm.stepLimit(1) }
-        assertEquals(10, vm.state.value.dailyLimitH)
+        repeat(12) { vm.stepLimit(1) }
+        assertEquals(14, vm.state.value.dailyLimitH)
+    }
+
+    // 12:00 in Vilnius (UTC+2 in December)
+    private fun clockedModel(utc: String = "2026-12-14T10:00:00Z"): PlanViewModel {
+        val api = FakeRouteWiseApi(Session(InMemoryTokenStore()), latencyMs = 0)
+        return PlanViewModel(
+            VehicleRepository(api), TripCalculator(api, SilentLogger), ErrorHandler(SilentLogger), MutableStateFlow(null),
+            clock = Clock.fixed(Instant.parse(utc), ZoneOffset.UTC),
+        )
+    }
+
+    @Test fun byDefaultTheTripLeavesNowWithoutAHint() = runTest {
+        val model = clockedModel()
+        model.pickOrigin(place("Vilnius"))
+        assertNull(model.state.value.departure)
+        assertNull(model.state.value.departureHint)
+        assertNull(model.state.value.departureError)
+    }
+
+    @Test fun aDepartureInThePastIsAnErrorAndSwitchesCalculateOff() = runTest {
+        val model = clockedModel()
+        model.pickOrigin(place("Vilnius"))
+        model.pickDestination(place("Prague"))
+        model.setDeparture(LocalDateTime.of(2026, 12, 14, 11, 0))
+        assertEquals(Messages.DEPARTURE_PAST, model.state.value.departureError)
+        assertFalse(model.state.value.canCalculate)
+        model.setDeparture(LocalDateTime.of(2026, 12, 14, 11, 56)) // up to five minutes ago still counts as now
+        assertNull(model.state.value.departureError)
+        assertTrue(model.state.value.canCalculate)
+        model.setDeparture(null)
+        assertNull(model.state.value.departureError)
+    }
+
+    @Test fun onlyADepartureAtNightGetsTheHint() = runTest {
+        val model = clockedModel()
+        model.pickOrigin(place("Vilnius"))
+        model.setDeparture(LocalDateTime.of(2026, 12, 15, 23, 30))
+        assertEquals(Messages.DEPARTURE_AT_NIGHT, model.state.value.departureHint)
+        model.setDeparture(LocalDateTime.of(2026, 12, 15, 4, 59))
+        assertEquals(Messages.DEPARTURE_AT_NIGHT, model.state.value.departureHint)
+        model.setDeparture(LocalDateTime.of(2026, 12, 15, 5, 0))
+        assertNull(model.state.value.departureHint)
+        model.setDeparture(LocalDateTime.of(2026, 12, 15, 21, 59))
+        assertNull(model.state.value.departureHint)
+    }
+
+    @Test fun leavingNowAtNightGetsTheHintToo() = runTest {
+        val model = clockedModel("2026-12-14T01:00:00Z") // 03:00 in Vilnius
+        model.pickOrigin(place("Vilnius"))
+        assertEquals(Messages.DEPARTURE_AT_NIGHT, model.state.value.departureHint)
     }
 
     @Test fun fuelAtStartIsShownOnlyForACarWithATank() = runTest {

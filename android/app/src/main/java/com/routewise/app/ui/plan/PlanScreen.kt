@@ -1,6 +1,8 @@
 package com.routewise.app.ui.plan
 
 import android.Manifest
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +62,9 @@ import com.routewise.app.ui.components.FormField
 import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.LoadingButton
 import com.routewise.app.ui.map.LocationFinder
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -103,6 +108,8 @@ fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () 
         }
         PlaceInput("To", s.destination, "destination", viewModel::onDestinationQuery, viewModel::pickDestination)
         MapButton("map_destination") { onChooseOnMap(PlanField.DESTINATION) }
+
+        DepartureRow(s, viewModel::setDeparture)
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Daily driving limit", style = MaterialTheme.typography.titleSmall)
@@ -165,6 +172,43 @@ fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () 
             s.hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("calculate_hint")) }
         }
     }
+}
+
+/**
+ * The departure: one row that says "Now" until the user taps it; then the system date and time dialogs open (the time
+ * is local time at the start point). Under the row: the error (in the past) or the hint (departure at night).
+ */
+@Composable
+private fun DepartureRow(s: PlanState, onChange: (LocalDateTime?) -> Unit) {
+    val context = LocalContext.current
+    val format = remember { DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH) }
+    fun choose() {
+        val start = s.departure ?: LocalDateTime.now().withSecond(0).withNano(0)
+        DatePickerDialog(
+            context,
+            { _, year, month, day ->
+                TimePickerDialog(
+                    context,
+                    { _, hour, minute -> onChange(LocalDateTime.of(year, month + 1, day, hour, minute)) },
+                    start.hour, start.minute, true,
+                ).show()
+            },
+            start.year, start.monthValue - 1, start.dayOfMonth,
+        ).show()
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text("Departure", style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (s.departure != null) {
+                TextButton(onClick = { onChange(null) }, modifier = Modifier.testTag("departure_now")) { Text("Now") }
+            }
+            OutlinedButton(onClick = { choose() }, modifier = Modifier.testTag("departure_button")) { Text(s.departure?.format(format) ?: "Now ▾") }
+        }
+    }
+    s.departureError?.let {
+        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("departure_error"))
+    }
+    s.departureHint?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("departure_hint")) }
 }
 
 /** "Choose on map" under a place field: the point is chosen by a long press instead of typing. */

@@ -1,10 +1,11 @@
 """How long the refuel stops of a trip take: 15 minutes by day, 5 minutes at night.
 
 The moment of a stop is estimated from its place on the route (`km_from_start`): the share of the distance covered
-gives the share of the driving time, the earlier stops are added, and the days start at the departure time of day
-(the rule of `schedule.py`). The day or night is judged by the local time of the country where the stop is."""
+gives the share of the driving time, the earlier stops are added, and the first day starts at the departure and every
+further day at 08:00 local time (the rule of `schedule.py`). The day or night is judged by the local time of the
+country where the stop is."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -17,6 +18,7 @@ from app.core.constants import (
     REFUEL_NIGHT_MINUTES,
 )
 from app.domain.models import RefuelStop
+from app.services.schedule import day_start
 
 
 def stop_minutes(local_time: datetime) -> Decimal:
@@ -33,6 +35,7 @@ def total_stop_minutes(
     driving_min: Decimal,
     departed_at: datetime,
     daily_limit_h: Decimal,
+    zone: tzinfo | None = None,
 ) -> Decimal:
     if not stops or total_km <= 0:
         return Decimal(0)
@@ -41,7 +44,7 @@ def total_stop_minutes(
     for stop in stops:
         on_the_road = driving_min * stop.km_from_start / total_km + extra
         days, rest = divmod(on_the_road, daily_min)
-        moment = departed_at + timedelta(days=int(days), minutes=float(rest))
+        moment = day_start(departed_at, int(days), daily_min, zone or UTC) + timedelta(minutes=float(rest))
         local = moment.astimezone(ZoneInfo(COUNTRY_TIMEZONES[stop.country]))
         extra += stop_minutes(local)
     return extra

@@ -4,10 +4,17 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
-from app.core.constants import DEFAULT_DAILY_LIMIT_H, MINUTES_PER_HOUR, START_FUEL_FRACTION
+from app.core.constants import (
+    COUNTRY_TIMEZONES,
+    DEFAULT_DAILY_LIMIT_H,
+    DEPARTURE_PAST_TOLERANCE_MIN,
+    MINUTES_PER_HOUR,
+    START_FUEL_FRACTION,
+)
 from app.core.errors import NotFound, ValidationFailed
 from app.domain.models import CostLine, OvernightStop, Trip, Vehicle
 from app.repositories.interfaces import (
@@ -48,12 +55,14 @@ class TripRequest:
         lodging_entered_eur: Decimal | None = None,
         start_fuel: str | None = None,
         title: str | None = None,
+        departure_at: datetime | None = None,
     ) -> None:
         self.origin_label, self.destination_label = origin_label, destination_label
         self.origin, self.destination, self.variant = origin, destination, variant
         self.vehicle_id, self.lodging_class = vehicle_id, lodging_class
         self.daily_limit_h = daily_limit_h if daily_limit_h is not None else Decimal(str(DEFAULT_DAILY_LIMIT_H))
         self.lodging_entered_eur, self.start_fuel, self.title = lodging_entered_eur, start_fuel, title
+        self.departure_at = departure_at  # None = now; a time without a zone is local time at the start point
 
 
 class TripService:
@@ -77,17 +86,28 @@ class TripService:
         )
         self._places = places
 
+    def _departure(self, requested: datetime | None, zone: ZoneInfo) -> datetime:
+        """The departure moment: now when none is given; a time without a zone is local time at the start point.
+        A moment in the past (more than a few minutes ago) is refused."""
+        now = self._clock()
+        if requested is None:
+            return now
+        moment = requested if requested.tzinfo else requested.replace(tzinfo=zone)
+        if moment < now - timedelta(minutes=DEPARTURE_PAST_TOLERANCE_MIN):
+            raise ValidationFailed("departure time is in the past")
+        return moment.astimezone(UTC)
+
     def calculate_and_save(self, user_id: uuid.UUID, req: TripRequest) -> Trip:
         vehicle = self._pick_vehicle(user_id, req.vehicle_id)
         if req.start_fuel and vehicle.tank_l is None:
             raise ValidationFailed("start_fuel needs a vehicle with a tank size")
-        departed = self._clock()
-
         route = self._routing.route(req.origin, req.destination, req.variant)
         legs = normalize_legs(self._geo.split_route(route.coordinates), route.distance_km)
         if not legs:
             raise ValidationFailed("the route is outside the supported countries")
         countries = [leg.country for leg in legs]
+        zone = ZoneInfo(COUNTRY_TIMEZONES[legs[0].country])  # local time at the start point
+        departed = self._departure(req.departure_at, zone)
 
         latest = self._ref.latest_prices(vehicle.fuel_type)
         prices = {c: latest[c][0] for c in countries if c in latest}
@@ -114,8 +134,9 @@ class TripService:
                 driving_min=minutes,
                 departed_at=departed,
                 daily_limit_h=req.daily_limit_h,
+                zone=zone,
             )
-        schedule = plan_schedule(minutes, req.daily_limit_h, departed)
+        schedule = plan_schedule(minutes, req.daily_limit_h, departed, zone)
         stops = overnight_stops(
             route.coordinates, legs, minutes_per_leg, minutes, req.daily_limit_h * MINUTES_PER_HOUR, schedule.nights
         )
@@ -147,6 +168,7 @@ class TripService:
             nights=schedule.nights,
             arrival_at=schedule.arrival_at,
             destination_country=destination_country,
+            origin_country=legs[0].country,
             vehicle_name=vehicle.name,
             fuel_type=vehicle.fuel_type,
             consumption_l100=vehicle.consumption_l100,

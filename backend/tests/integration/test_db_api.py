@@ -5,6 +5,8 @@ else is real."""
 
 import os
 import uuid
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -251,3 +253,32 @@ def test_reverse_place_returns_the_touched_point_with_the_name(client):
     found = client.get("/api/v1/places/reverse", params={"lat": 53.0, "lon": 23.0}, headers=user["headers"])
     assert found.status_code == 200, found.text
     assert found.json() == {"name": "Bialystok", "country": "PL", "lon": 23.0, "lat": 53.0, "kind": "city"}
+
+
+def test_departure_time_and_a_daily_limit_of_14_hours_are_stored(client):
+    user = register(client)
+    client.post(
+        "/api/v1/vehicles",
+        headers=user["headers"],
+        json={"name": "Octavia", "fuel_type": "petrol95", "consumption_l100": "7.0", "tank_l": "50"},
+    )
+    leaves = (datetime.now(UTC) + timedelta(days=3)).replace(hour=7, minute=30, second=0, microsecond=0)
+    body = {**TRIP, "daily_limit_h": "14", "departure_at": leaves.isoformat()}
+    created = client.post("/api/v1/trips", headers=user["headers"], json=body)
+    assert created.status_code == 201, created.text
+    saved = client.get(f"/api/v1/trips/{created.json()['id']}", headers=user["headers"]).json()
+    assert datetime.fromisoformat(saved["departed_at"]) == leaves and saved["daily_limit_h"] == "14.0"
+    # the times come back in the local time of the start (Lithuania) and of the destination (Poland)
+    assert saved["origin_country"] == "LT" and saved["destination_country"] == "PL"
+    assert (
+        datetime.fromisoformat(saved["departed_at"]).utcoffset()
+        == leaves.astimezone(ZoneInfo("Europe/Vilnius")).utcoffset()
+    )
+    arrival = datetime.fromisoformat(saved["arrival_at"])
+    assert arrival.utcoffset() == arrival.astimezone(ZoneInfo("Europe/Warsaw")).utcoffset()
+    past = {**TRIP, "departure_at": (datetime.now(UTC) - timedelta(hours=2)).isoformat()}
+    refused = client.post("/api/v1/trips", headers=user["headers"], json=past)
+    assert refused.status_code == 422
+    assert (
+        client.post("/api/v1/trips", headers=user["headers"], json={**TRIP, "daily_limit_h": "15"}).status_code == 422
+    )

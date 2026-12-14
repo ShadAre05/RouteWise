@@ -1,7 +1,8 @@
 import uuid
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -183,6 +184,42 @@ def test_long_trip_has_nights_and_lodging_line():
     trip = service.calculate_and_save(uid, request(title="Long one", lodging_entered_eur=D("120")))
     assert trip.nights >= 1 and trip.title == "Long one"
     assert any(line.kind == "lodging" and line.status == "user_entered" for line in trip.lines)
+
+
+def calculated(**overrides):
+    service, vehicles = make_trip_service(geo=fakes.FakeGeo([L("LT", D("500")), L("PL", D("900"))]), routing=_long())
+    uid = uuid.uuid4()
+    add_vehicle(vehicles, uid)
+    return service.calculate_and_save(uid, request(**overrides))
+
+
+def _long():
+    return fakes.FakeRouting(distance="1400.0", duration="1000.0")
+
+
+def test_without_a_departure_the_trip_leaves_now():
+    assert calculated().departed_at == NOW
+
+
+def test_a_time_without_a_zone_is_local_time_at_the_start_point():
+    trip = calculated(departure_at=datetime(2026, 12, 20, 7, 30))  # Lithuania, UTC+2 in December
+    assert trip.departed_at == datetime(2026, 12, 20, 5, 30, tzinfo=UTC)
+
+
+def test_the_second_day_starts_at_eight_in_the_morning():
+    trip = calculated(departure_at=datetime(2026, 12, 20, 10, 0))  # 1000 min = 16.7 h, 8 h a day: 2 nights
+    local = trip.arrival_at.astimezone(ZoneInfo("Europe/Vilnius"))
+    assert trip.nights == 2
+    assert local.date().isoformat() == "2026-12-22"
+
+
+def test_a_departure_in_the_past_is_rejected():
+    with pytest.raises(ValidationFailed, match="past"):
+        calculated(departure_at=NOW - timedelta(hours=1))
+
+
+def test_a_departure_a_minute_ago_still_counts_as_now():
+    assert calculated(departure_at=NOW - timedelta(minutes=1)).departed_at == NOW - timedelta(minutes=1)
 
 
 def test_every_night_has_a_point_on_the_route_and_the_history_keeps_it_coarse():

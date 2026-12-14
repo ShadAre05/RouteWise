@@ -50,7 +50,7 @@ class ValidatorsTest {
     @Test fun dailyLimitRange() {
         assertNotNull(Validators.dailyLimit(3))
         assertNull(Validators.dailyLimit(4))
-        assertNull(Validators.dailyLimit(10))
-        assertNotNull(Validators.dailyLimit(11))
+        assertNull(Validators.dailyLimit(14))
+        assertNotNull(Validators.dailyLimit(15))
     }
 }

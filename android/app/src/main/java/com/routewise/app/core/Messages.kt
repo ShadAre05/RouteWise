@@ -11,7 +11,7 @@ object Messages {
     const val CONSUMPTION = "Enter a value from 2.0 to 30.0 l/100 km"
     const val TANK = "Enter 20 to 120 l or leave the field empty"
     const val SEARCH_SHORT = "Type at least 3 characters"
-    const val LIMIT_RANGE = "Choose 4 to 10 hours"
+    const val LIMIT_RANGE = "Choose 4 to 14 hours"
     const val NO_CAR = "No car yet. Add your car to calculate costs."
     const val NO_ROUTE = "No road route found. Move the marker to a road and try again."
     const val CONNECTION = "We could not reach the server. Check your internet connection and try again. Your trip points are kept."
@@ -24,6 +24,13 @@ object Messages {
     const val PASSWORD_SAME = "The new password must differ from the current one"
     const val DELETE_WRONG_PASSWORD = "Wrong password. Nothing was deleted."
     const val LATE_ARRIVAL = "Late arrival: ask the hotel about late check-in"
+    const val DEPARTURE_AT_NIGHT = "Departure at night (22:00–05:00). Driving at night is tiring; consider leaving after 05:00."
+    const val DEPARTURE_PAST = "Departure time is in the past."
+    const val NIGHT_DRIVE = "Part of the drive falls at night (22:00–05:00)."
+    const val EARLY_ARRIVAL =
+        "You arrive before the usual check-in (~14:00). Early check-in is not guaranteed: ask the hotel in advance. " +
+            "Luggage can usually be left."
+    const val NEXT_DAY_START = "Next day: departure at 08:00."
     const val NO_TOLLS_UNAVAILABLE = "“No tolls” is not available: every route in this area uses toll roads."
     const val NO_TOLLS_FAILED = "“No tolls” could not be calculated right now. The other routes are shown."
     const val TRIP_DELETED = "Trip deleted"

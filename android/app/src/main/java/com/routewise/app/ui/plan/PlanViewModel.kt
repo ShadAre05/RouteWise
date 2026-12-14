@@ -12,12 +12,17 @@ import com.routewise.app.data.api.ApiException
 import com.routewise.app.data.api.PointDto
 import com.routewise.app.data.api.TripRequest
 import com.routewise.app.data.api.VehicleDto
+import com.routewise.app.domain.DayPlan
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.PlaceLookup
 import com.routewise.app.domain.PlaceNamer
 import com.routewise.app.domain.PlaceSearch
+import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.Validators
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -53,6 +58,12 @@ data class PlanState(
     val failure: PlanFailure? = null,
     /** The phone's position is being found and named for the start field. */
     val locating: Boolean = false,
+    /** The chosen departure, local time at the start point; null means "Now". */
+    val departure: LocalDateTime? = null,
+    /** Under the departure field: it is in the past (Calculate is off). */
+    val departureError: String? = null,
+    /** Under the departure field: the departure itself is at night. */
+    val departureHint: String? = null,
 ) {
     val hasVehicle: Boolean? get() = if (vehiclesLoaded) vehicles.isNotEmpty() else null
     val vehicle: VehicleDto? get() = vehicles.firstOrNull { it.id == vehicleId } ?: vehicles.firstOrNull { it.isDefault } ?: vehicles.firstOrNull()
@@ -60,7 +71,7 @@ data class PlanState(
     /** The fuel-at-start control is shown only for a car with a known tank size (UX SCR-03, element 5). */
     val showFuelAtStart: Boolean get() = vehicle?.tankL != null
 
-    val canCalculate: Boolean get() = origin.selected != null && destination.selected != null
+    val canCalculate: Boolean get() = origin.selected != null && destination.selected != null && departureError == null
 
     /** The reason why Calculate is disabled; the button is never a dead end. */
     val hint: String?
@@ -79,6 +90,7 @@ class PlanViewModel(
     private val result: MutableStateFlow<Calculation?>,
     private val places: PlaceSearch = PlaceCatalog.localSearch,
     private val namer: PlaceNamer? = null,
+    private val clock: Clock = Clock.systemUTC(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PlanState())
@@ -111,8 +123,28 @@ class PlanViewModel(
     }
 
     fun pickOrigin(place: Place) = _state.update {
-        it.copy(origin = if (PlaceCatalog.isSupported(place)) PlaceField(place.label, place)
-        else PlaceField(place.label, null, emptyList(), Messages.START_OUTSIDE_AREA))
+        refreshDeparture(
+            it.copy(
+                origin = if (PlaceCatalog.isSupported(place)) PlaceField(place.label, place)
+                else PlaceField(place.label, null, emptyList(), Messages.START_OUTSIDE_AREA),
+            ),
+        )
+    }
+
+    /** The departure was chosen (local time at the start point) or reset to "Now" with null. */
+    fun setDeparture(value: LocalDateTime?) = _state.update { refreshDeparture(it.copy(departure = value)) }
+
+    private fun zoneOf(state: PlanState) = RefuelTime.zoneOf(state.origin.selected?.countryCode)
+
+    /** The two messages under the departure field. The hint is only about the start time itself being at night. */
+    private fun refreshDeparture(state: PlanState): PlanState {
+        val now = LocalDateTime.now(clock.withZone(zoneOf(state)))
+        val departure = state.departure
+        val past = departure != null && DayPlan.isPast(departure, now)
+        return state.copy(
+            departureError = if (past) Messages.DEPARTURE_PAST else null,
+            departureHint = if (!past && DayPlan.isNight((departure ?: now).hour)) Messages.DEPARTURE_AT_NIGHT else null,
+        )
     }
 
     fun pickDestination(place: Place) = _state.update {
@@ -151,7 +183,7 @@ class PlanViewModel(
     /** The position could not be found or the permission was refused: the text stays as it was, the reason is shown under the field. */
     fun onLocationFailed(message: String) = _state.update { it.copy(locating = false, origin = it.origin.copy(error = message)) }
 
-    /** The stepper of the daily limit: [delta] is +1 or -1 and the value stops at 4 and 10 hours. */
+    /** The stepper of the daily limit: [delta] is +1 or -1 and the value stops at 4 and 14 hours. */
     fun stepLimit(delta: Int) = _state.update {
         it.copy(dailyLimitH = (it.dailyLimitH + delta).coerceIn(Validators.MIN_DAILY_LIMIT_H, Validators.MAX_DAILY_LIMIT_H))
     }
@@ -220,6 +252,11 @@ class PlanViewModel(
             _state.update { it.copy(formError = Messages.NO_CAR) }
             return
         }
+        val checked = refreshDeparture(s)
+        if (checked.departureError != null) { // the chosen time has passed while the form was open
+            _state.update { checked }
+            return
+        }
         _state.update { it.copy(calculating = true, slow = false, formError = null, failure = null) }
         val request = TripRequest(
             originLabel = origin.label,
@@ -230,6 +267,7 @@ class PlanViewModel(
             dailyLimitH = s.dailyLimitH,
             lodgingClass = s.lodgingClass,
             startFuel = if (s.showFuelAtStart) s.startFuel else null,
+            departureAt = s.departure?.atZone(zoneOf(s))?.toOffsetDateTime()?.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
         )
         val timer = viewModelScope.launch {
             delay(SLOW_AFTER_MS)

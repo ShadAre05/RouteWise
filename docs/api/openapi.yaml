@@ -25,7 +25,7 @@ info:
     url: https://github.com/ShadAre05/RouteWise
   license:
     name: See the repository
-  version: 1.4.0
+  version: 1.5.0
 servers:
 - url: /
   description: The server that shows this page
@@ -774,7 +774,8 @@ paths:
                     origin_label: Vilnius
                     destination_label: Warsaw
                     departed_at: '2026-11-23T14:36:57.556210+02:00'
-                    arrival_at: '2026-11-23T20:12:13.627639+02:00'
+                    arrival_at: '2026-11-23T19:12:13.627639+01:00'
+                    origin_country: LT
                     destination_country: PL
                     variant: fastest
                     distance_km: '460.0'
@@ -821,8 +822,9 @@ paths:
                     title: Warsaw to Berlin in two days
                     origin_label: Warsaw
                     destination_label: Berlin
-                    departed_at: '2026-11-23T14:51:02.860132+02:00'
-                    arrival_at: '2026-11-24T16:15:09.568207+02:00'
+                    departed_at: '2026-11-23T13:51:02.860132+01:00'
+                    arrival_at: '2026-11-24T15:15:09.568207+01:00'
+                    origin_country: PL
                     destination_country: DE
                     variant: no_tolls
                     distance_km: '460.0'
@@ -967,8 +969,9 @@ paths:
                       title: Warsaw to Berlin in two days
                       origin_label: Warsaw
                       destination_label: Berlin
-                      departed_at: '2026-11-23T14:51:02.860132+02:00'
-                      arrival_at: '2026-11-24T16:15:09.568207+02:00'
+                      departed_at: '2026-11-23T13:51:02.860132+01:00'
+                      arrival_at: '2026-11-24T15:15:09.568207+01:00'
+                      origin_country: PL
                       destination_country: DE
                       variant: no_tolls
                       distance_km: '460.0'
@@ -1119,7 +1122,8 @@ paths:
                     origin_label: Vilnius
                     destination_label: Warsaw
                     departed_at: '2026-11-23T14:36:57.556210+02:00'
-                    arrival_at: '2026-11-23T20:12:13.627639+02:00'
+                    arrival_at: '2026-11-23T19:12:13.627639+01:00'
+                    origin_country: LT
                     destination_country: PL
                     variant: fastest
                     distance_km: '460.0'
@@ -2215,12 +2219,12 @@ components:
         daily_limit_h:
           anyOf:
           - type: number
-            maximum: 10.0
+            maximum: 14.0
             minimum: 4.0
           - type: string
           - type: 'null'
           title: Daily Limit H
-          description: Maximum driving hours per day (4.0-10.0); splits the trip into days and nights
+          description: Maximum driving hours per day (4.0-14.0); splits the trip into days and nights
           examples:
           - 8
         lodging_class:
@@ -2261,6 +2265,17 @@ components:
           - type: 'null'
           title: Title
           description: Name in the history; defaults to 'origin - destination'
+        departure_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Departure At
+          description: Departure moment (ISO 8601). Omit to leave now. A time without a zone is local time at the
+            start point. Must not be in the past. The first day starts then; every further day (after a night in
+            a hotel) starts at 08:00 local time.
+          examples:
+          - '2026-12-20T07:30:00+01:00'
       type: object
       required:
       - origin_label
@@ -2300,12 +2315,23 @@ components:
           type: string
           format: date-time
           title: Departed At
+          description: In the local time of the start point (see `origin_country`)
         arrival_at:
           anyOf:
           - type: string
             format: date-time
           - type: 'null'
           title: Arrival At
+          description: In the local time of the destination (see `destination_country`)
+        origin_country:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Origin Country
+          description: ISO code of the country of the start point; null for trips saved before API 1.5. The exact
+            start point is never stored.
+          examples:
+          - LT
         destination_country:
           anyOf:
           - type: string
@@ -2427,6 +2453,7 @@ components:
       - destination_label
       - departed_at
       - arrival_at
+      - origin_country
       - destination_country
       - variant
       - distance_km
@@ -2449,7 +2476,7 @@ components:
       title: TripOut
       description: A saved calculation. Vehicle data is a snapshot, so old trips never change.
       examples:
-      - arrival_at: '2026-11-23T20:12:13.627639+02:00'
+      - arrival_at: '2026-11-23T19:12:13.627639+01:00'
         consumption_l100: '7.5'
         created_at: '2026-11-23T14:36:57.485214+02:00'
         daily_limit_h: '8.0'
@@ -2474,6 +2501,7 @@ components:
           status: ok
           unit_price: '1.400'
         nights: 0
+        origin_country: LT
         origin_label: Vilnius
         overnight_stops: []
         price_date: '2026-11-09'

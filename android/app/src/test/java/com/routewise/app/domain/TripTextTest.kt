@@ -1,5 +1,6 @@
 package com.routewise.app.domain
 
+import com.routewise.app.core.Messages
 import com.routewise.app.data.api.CostLineDto
 import com.routewise.app.data.api.TripDto
 import java.time.LocalDate
@@ -15,7 +16,7 @@ class TripTextTest {
 
     private fun trip(arrival: String? = "2026-11-12T11:51:00+01:00", nights: Int = 1, lines: List<CostLineDto> = listOf(fuelLithuania, fuelPoland)) = TripDto(
         id = "1", title = "t", originLabel = "Vilnius, Lithuania", destinationLabel = "Prague, Czechia",
-        departedAt = "2026-11-11T20:00:00+02:00", arrivalAt = arrival, variant = "fastest", distanceKm = "1030.0",
+        departedAt = "2026-11-11T20:00:00+02:00", arrivalAt = arrival, destinationCountry = "CZ", variant = "fastest", distanceKm = "1030.0",
         durationMin = 670, nights = nights, vehicleName = "My Skoda", fuelType = "diesel", consumptionL100 = "5.8",
         priceDate = "2026-11-03", totalEur = "166.44", lines = lines,
     )
@@ -29,8 +30,25 @@ class TripTextTest {
         assertFalse(TripText.isPriceOld("2026-10-20", LocalDate.of(2026, 11, 3)))
     }
 
-    @Test fun arrivalBeforeCheckInShowsTheHint() {
-        assertEquals("Arrive 12 Nov, 11:51 (Prague) · hotel check-in ~14:00", TripText.arrivalLine(trip()))
+    @Test fun arrivalLineShowsTheLocalTimeWrittenByTheServer() {
+        assertEquals("Arrive 12 Nov, 11:51 (Prague)", TripText.arrivalLine(trip()))
+    }
+
+    @Test fun arrivalAfterANightBeforeCheckInGetsTheEarlyArrivalNote() {
+        assertEquals(Messages.EARLY_ARRIVAL, TripText.earlyArrivalNote(trip()))
+        assertNull(TripText.earlyArrivalNote(trip(arrival = "2026-11-12T14:00:00+01:00")))
+        assertNull(TripText.earlyArrivalNote(trip(nights = 0)))
+    }
+
+    @Test fun aDriveThroughTheNightGetsTheNoteOnlyWhenTheDepartureWasNotAtNight() {
+        // leaves 20:00 (+02:00) = 19:00 in Prague; 8 h of day 1 end at 03:00
+        assertEquals(Messages.NIGHT_DRIVE, TripText.nightDriveNote(trip()))
+        val noon = trip().copy(departedAt = "2026-11-11T12:00:00+01:00", durationMin = 420)
+        assertNull(TripText.nightDriveNote(noon))
+        val evening = trip().copy(departedAt = "2026-11-11T17:00:00+01:00", durationMin = 420, dailyLimitH = "8.0")
+        assertEquals(Messages.NIGHT_DRIVE, TripText.nightDriveNote(evening)) // ends 00:00
+        val atNight = trip().copy(departedAt = "2026-11-11T23:00:00+01:00", durationMin = 420)
+        assertNull(TripText.nightDriveNote(atNight)) // the hint of the plan screen already warned
     }
 
     @Test fun lateArrivalIsRecognised() {

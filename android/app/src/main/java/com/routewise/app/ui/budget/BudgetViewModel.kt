@@ -32,11 +32,7 @@ class BudgetViewModel(
     fun loadWeather() {
         val current = holder.value ?: return
         val trip = current.selected
-        val day = try {
-            java.time.OffsetDateTime.parse(trip.arrivalAt ?: return).toLocalDate()
-        } catch (e: java.time.format.DateTimeParseException) {
-            return
-        }
+        val day = TripText.arrivalDate(trip) ?: return
         _weather.value = null
         viewModelScope.launch {
             val forecast = try {

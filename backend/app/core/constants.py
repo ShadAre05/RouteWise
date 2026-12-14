@@ -15,7 +15,9 @@ MAX_PASSWORD_LENGTH = 128
 
 DEFAULT_DAILY_LIMIT_H = 8.0
 MIN_DAILY_LIMIT_H = 4.0
-MAX_DAILY_LIMIT_H = 10.0
+MAX_DAILY_LIMIT_H = 14.0
+NEXT_DAY_START_HOUR = 8  # after a night in a hotel every day starts at 08:00 local time
+DEPARTURE_PAST_TOLERANCE_MIN = 5  # a departure up to 5 minutes ago still counts as "now"
 FUEL_RESERVE_FRACTION = Decimal("0.10")  # US-30: keep 10 % of the tank
 REFUEL_DAY_MINUTES = Decimal(15)  # a refuel stop between 08:00 and 21:00 (local time of the stop)
 REFUEL_NIGHT_MINUTES = Decimal(5)  # a refuel stop between 21:00 and 08:00

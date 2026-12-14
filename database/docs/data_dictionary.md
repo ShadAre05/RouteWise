@@ -295,12 +295,13 @@ Saved calculation (history, US-16/17). Immutable except the title; keeps a snaps
 | `variant` | rw.route_variant |  | NN | 'fastest'::rw.route_variant | `fastest`, `shortest`, `no_tolls`. |
 | `distance_km` | numeric(7,1) |  | NN |  | Route length. |
 | `duration_min` | integer |  | NN |  | Driving time in minutes. |
-| `daily_limit_h` | numeric(3,1) |  | null |  | Daily driving limit 4-10 h (US-08). |
+| `daily_limit_h` | numeric(3,1) |  | null |  | Daily driving limit 4-14 h (US-08). |
 | `nights` | smallint |  | NN | 0 | Number of overnight stops. |
 | `stop_city` | character varying(80) |  | null |  | Overnight stop city (US-13). |
 | `stop_country` | character(2) | FK -> countries | null |  | Country of the stop. |
 | `arrival_at` | timestamp with time zone |  | null |  | Arrival moment (shown in destination local time). |
 | `destination_country` | character(2) | FK -> countries | null |  | Destination country (time zone for arrival). |
+| `origin_country` | character(2) | FK -> countries | null |  | Country of the start point (time zone of the departure). |
 | `vehicle_name` | character varying(60) |  | NN |  | Snapshot of the vehicle name. |
 | `fuel_type` | rw.fuel_type |  | NN |  | Snapshot of the fuel type. |
 | `consumption_l100` | numeric(3,1) |  | NN |  | Snapshot of consumption. |
@@ -316,7 +317,7 @@ Saved calculation (history, US-16/17). Immutable except the title; keeps a snaps
 
 - `trips_arrival_after_departure`: `CHECK (((arrival_at IS NULL) OR (arrival_at >= departed_at)))`
 - `trips_consumption_l100_check`: `CHECK (((consumption_l100 >= 2.0) AND (consumption_l100 <= 30.0)))`
-- `trips_daily_limit_h_check`: `CHECK (((daily_limit_h >= (4)::numeric) AND (daily_limit_h <= (10)::numeric)))`
+- `trips_daily_limit_h_check`: `CHECK (((daily_limit_h >= (4)::numeric) AND (daily_limit_h <= (14)::numeric)))`
 - `trips_distance_km_check`: `CHECK ((distance_km > (0)::numeric))`
 - `trips_duration_min_check`: `CHECK ((duration_min > 0))`
 - `trips_lodging_entered_eur_check`: `CHECK ((lodging_entered_eur > (0)::numeric))`
@@ -326,6 +327,7 @@ Saved calculation (history, US-16/17). Immutable except the title; keeps a snaps
 - `trips_tank_l_check`: `CHECK (((tank_l >= (20)::numeric) AND (tank_l <= (120)::numeric)))`
 - `trips_total_eur_check`: `CHECK ((total_eur >= (0)::numeric))`
 - `trips_destination_country_fkey`: `FOREIGN KEY (destination_country) REFERENCES rw.countries(code)`
+- `trips_origin_country_fkey`: `FOREIGN KEY (origin_country) REFERENCES rw.countries(code)`
 - `trips_stop_country_fkey`: `FOREIGN KEY (stop_country) REFERENCES rw.countries(code)`
 - `trips_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES rw.users(id) ON DELETE CASCADE`
 - `trips_vehicle_id_fkey`: `FOREIGN KEY (vehicle_id) REFERENCES rw.vehicles(id) ON DELETE SET NULL`

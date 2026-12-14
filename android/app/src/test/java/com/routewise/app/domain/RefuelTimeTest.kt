@@ -21,9 +21,20 @@ class RefuelTimeTest {
         assertEquals(5, at("PL", "2026-11-22T06:00:00Z"))
     }
 
-    @Test fun everyDayStartsAtTheDepartureTime() {
+    @Test fun everyFurtherDayStartsAtEightInTheMorning() {
+        val departed = OffsetDateTime.parse("2026-11-22T06:00:00Z") // 07:00 in Warsaw
+        // 600 minutes on the road with 8 h a day: 08:00 the next morning in Warsaw (07:00Z) plus 120 minutes
+        assertEquals(
+            OffsetDateTime.parse("2026-11-23T09:00:00Z"),
+            RefuelTime.stopMoment(departed, 600, 480, RefuelTime.zoneOf("PL")),
+        )
+    }
+
+    @Test fun aStopOnTheFirstDayFollowsTheDeparture() {
         val departed = OffsetDateTime.parse("2026-11-22T06:00:00Z")
-        // 600 minutes on the road with 8 h a day: the next morning plus 120 minutes
-        assertEquals(OffsetDateTime.parse("2026-11-23T08:00:00Z"), RefuelTime.stopMoment(departed, 600, 480))
+        assertEquals(
+            OffsetDateTime.parse("2026-11-22T08:00:00Z"),
+            RefuelTime.stopMoment(departed, 120, 480, RefuelTime.zoneOf("PL")),
+        )
     }
 }

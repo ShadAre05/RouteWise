@@ -2,6 +2,7 @@ package com.routewise.app.data.api
 
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
+import com.routewise.app.domain.DayPlan
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.Stops
@@ -235,7 +236,8 @@ class FakeRouteWiseApi(
         val from = nearestCountry(request.origin)
         val to = nearestCountry(request.destination)
         val countries = if (from == to) listOf(from) else listOf(from, to)
-        val start = now()
+        val zone = RefuelTime.zoneOf(from) // like the server: the departure in the local time of the start, the arrival in that of the destination
+        val start = (request.departureAt?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() } ?: now()).atZoneSameInstant(zone).toOffsetDateTime()
         val limit = request.dailyLimitH ?: 8
         // Demo refuel plan: one stop in the cheaper country of the route, only when the start fuel level was given.
         val stops = if (request.startFuel != null && countries.size > 1) {
@@ -258,7 +260,7 @@ class FakeRouteWiseApi(
         val baseMinutes = ceil(distance / speed * 60).toInt()
         val stopMinutes = stops.orEmpty().sumOf { stop ->
             // the demo stop is halfway: half of the driving time is on the road before it
-            RefuelTime.minutesAt(stop.country, RefuelTime.stopMoment(start, baseMinutes / 2, limit * 60))
+            RefuelTime.minutesAt(stop.country, RefuelTime.stopMoment(start, baseMinutes / 2, limit * 60, zone))
         }
         val minutes = baseMinutes + stopMinutes
         val nights = if (minutes <= limit * 60) 0 else ceil(minutes / (limit * 60.0)).toInt() - 1
@@ -286,7 +288,7 @@ class FakeRouteWiseApi(
             originLabel = request.originLabel,
             destinationLabel = request.destinationLabel,
             departedAt = start.toString(),
-            arrivalAt = start.plusMinutes(minutes.toLong() + nights * 600L).toString(),
+            arrivalAt = DayPlan.arrival(start.toZonedDateTime(), minutes, limit * 60).withZoneSameInstant(RefuelTime.zoneOf(to)).toOffsetDateTime().toString(),
             destinationCountry = to,
             variant = request.variant,
             distanceKm = BigDecimal(distance).setScale(1, RoundingMode.HALF_UP).toPlainString(),
@@ -300,7 +302,7 @@ class FakeRouteWiseApi(
             refuelSavingEur = stops?.let { if (it.isEmpty()) "0.00" else "2.40" },
             priceDate = demoPriceDate(),
             totalEur = total.setScale(2, RoundingMode.HALF_UP).toPlainString(),
-            createdAt = start.toString(),
+            createdAt = now().toString(),
             lines = lines,
             refuelStops = stops.orEmpty(),
             routeLine = listOf(

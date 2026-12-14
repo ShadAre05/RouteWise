@@ -42,8 +42,8 @@ object Stops {
     fun stops(request: TripRequest, trip: TripDto): List<OvernightStop> {
         if (trip.nights <= 0 || trip.durationMin <= 0) return emptyList()
         val limitMin = ((trip.dailyLimitH?.toDoubleOrNull() ?: request.dailyLimitH?.toDouble() ?: 8.0) * 60).roundToInt()
-        val day = try {
-            OffsetDateTime.parse(trip.departedAt).toLocalDate()
+        val departed = try {
+            OffsetDateTime.parse(trip.departedAt).toZonedDateTime()
         } catch (e: DateTimeParseException) {
             return emptyList()
         }
@@ -56,17 +56,20 @@ object Stops {
             val lon = road?.lon ?: (request.origin.lon + (request.destination.lon - request.origin.lon) * fraction)
             val km = road?.kmFromStart?.toDoubleOrNull()?.roundToInt() ?: (distance * fraction).roundToInt()
             val town = road?.city?.takeIf { it.isNotBlank() }
-            val checkIn = day.plusDays(night - 1L)
+            // the night starts when the day ends; after midnight the room is needed for the night that began the evening before
+            val end = DayPlan.dayStart(departed, night - 1, limitMin).plusMinutes(limitMin.toLong())
+            val checkIn = if (end.hour < DayPlan.NEXT_DAY_START_HOUR) end.toLocalDate().minusDays(1) else end.toLocalDate()
+            val checkOut = DayPlan.dayStart(departed, night, limitMin).toLocalDate()
             if (road != null && town != null) {
                 // the name comes from the map next to the point of the route: the point stands for the town
                 return@mapNotNull OvernightStop(
-                    Place(town, road.country, lon, lat), km, limitMin * night, checkIn, checkIn.plusDays(1), night,
+                    Place(town, road.country, lon, lat), km, limitMin * night, checkIn, checkOut, night,
                     onRoad = true, awayKm = 0, named = true,
                 )
             }
             val place = PlaceCatalog.all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) } ?: return@mapNotNull null
             OvernightStop(
-                place, km, limitMin * night, checkIn, checkIn.plusDays(1), night,
+                place, km, limitMin * night, checkIn, checkOut, night,
                 onRoad = road != null, awayKm = distanceKm(lat, lon, place.lat, place.lon).roundToInt(),
             )
         }

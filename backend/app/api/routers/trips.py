@@ -42,6 +42,7 @@ def create_trip(
         lodging_entered_eur=body.lodging_entered_eur,
         start_fuel=body.start_fuel,
         title=body.title,
+        departure_at=body.departure_at,
     )
     return service.calculate_and_save(user_id, request)
 

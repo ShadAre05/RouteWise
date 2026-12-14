@@ -7,6 +7,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
@@ -46,29 +47,42 @@ object TripText {
             false
         }
 
-    /** "Arrive 12 Nov, 11:51 (Prague) · hotel check-in ~14:00" with the check-in hints of the specification. */
-    fun arrivalLine(trip: TripDto): String? {
-        val arrival = try {
-            OffsetDateTime.parse(trip.arrivalAt ?: return null)
-        } catch (e: DateTimeParseException) {
-            return null
-        }
-        val base = "Arrive ${arrival.format(arrivalFormat)} (${city(trip.destinationLabel)})"
-        val hint = when {
-            trip.nights == 0 -> ""
-            arrival.hour < 14 -> " · hotel check-in ~14:00"
-            else -> ""
-        }
-        return base + hint
+    /**
+     * The server writes the departure with the offset of the start point and the arrival with the offset of the
+     * destination, so the local time is read from the text as it is.
+     */
+    private fun localTime(iso: String?): ZonedDateTime? = try {
+        OffsetDateTime.parse(iso ?: return null).toZonedDateTime()
+    } catch (e: DateTimeParseException) {
+        null
     }
 
-    fun isLateArrival(trip: TripDto): Boolean {
-        val iso = trip.arrivalAt ?: return false
-        return try {
-            OffsetDateTime.parse(iso).hour >= 22
-        } catch (e: DateTimeParseException) {
-            false
-        }
+    /** The local date of the arrival at the destination. */
+    fun arrivalDate(trip: TripDto): LocalDate? = localTime(trip.arrivalAt)?.toLocalDate()
+
+    /** "Arrive 12 Nov, 11:51 (Prague)", in the local time of the destination. */
+    fun arrivalLine(trip: TripDto): String? {
+        val arrival = localTime(trip.arrivalAt) ?: return null
+        return "Arrive ${arrival.format(arrivalFormat)} (${city(trip.destinationLabel)})"
+    }
+
+    /** After a night in a hotel and an arrival before the usual check-in time: early check-in is not guaranteed. */
+    fun earlyArrivalNote(trip: TripDto): String? {
+        val arrival = localTime(trip.arrivalAt) ?: return null
+        return if (trip.nights > 0 && arrival.hour < DayPlan.CHECK_IN_HOUR) Messages.EARLY_ARRIVAL else null
+    }
+
+    fun isLateArrival(trip: TripDto): Boolean = (localTime(trip.arrivalAt)?.hour ?: 0) >= DayPlan.NIGHT_START_HOUR
+
+    /**
+     * Shown after the calculation when part of the drive falls between 22:00 and 05:00. A departure at night already got
+     * its warning on the plan screen, so it gets none here.
+     */
+    fun nightDriveNote(trip: TripDto): String? {
+        val departed = localTime(trip.departedAt) ?: return null
+        if (DayPlan.isNight(departed.hour)) return null
+        val dailyMin = ((trip.dailyLimitH?.toDoubleOrNull() ?: 8.0) * 60).toInt().coerceAtLeast(60)
+        return if (DayPlan.drivesAtNight(departed, trip.durationMin, dailyMin)) Messages.NIGHT_DRIVE else null
     }
 
     fun lineTitle(line: CostLineDto, nights: Int): String {

@@ -76,6 +76,8 @@ fun BudgetScreen(
                 TripText.kmByCountry(trip).takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 TripText.arrivalLine(trip)?.let { Text("🕑 $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("arrival")) }
                 TripText.lateArrivalNote(trip)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                TripText.earlyArrivalNote(trip)?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("early_arrival")) }
+                TripText.nightDriveNote(trip)?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("night_drive")) }
                 weather?.let {
                     Text("☁ $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("weather"))
                     Text("Weather: Open-Meteo.com", style = MaterialTheme.typography.labelSmall)

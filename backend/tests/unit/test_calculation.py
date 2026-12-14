@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal as D
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -8,7 +9,7 @@ from app.domain.models import CountryLeg as L
 from app.services import cost_calculator as calc
 from app.services.country_split import normalize_legs
 from app.services.refuel_planner import plan_refuel
-from app.services.schedule import plan_schedule, season_for
+from app.services.schedule import day_start, plan_schedule, season_for
 from app.services.travel_time import driving_minutes
 
 START = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
@@ -31,10 +32,26 @@ def test_schedule_single_day():
     assert s.arrival_at == datetime(2026, 11, 1, 14, 0, tzinfo=UTC)
 
 
-def test_schedule_multi_day_starts_each_morning_at_the_same_time():
-    s = plan_schedule(D(1200), D(8), START)  # 20 h of driving, 8 h a day
+def test_schedule_multi_day_starts_each_morning_at_eight():
+    zone = ZoneInfo("Europe/Vilnius")  # UTC+2 in November
+    s = plan_schedule(D(1200), D(8), START, zone)  # 20 h of driving, 8 h a day, leaves 11:00 local
     assert (s.days, s.nights) == (3, 2)
-    assert s.arrival_at == datetime(2026, 11, 3, 13, 0, tzinfo=UTC)  # 2 nights + 4 h on the last day
+    # day 1 ends 19:00, day 2 starts 08:00 on 2 Nov and ends 16:00, day 3 starts 08:00 on 3 Nov: +4 h = 12:00 local
+    assert s.arrival_at == datetime(2026, 11, 3, 12, 0, tzinfo=zone)
+
+
+def test_schedule_night_driving_ends_after_midnight_then_next_morning_at_eight():
+    zone = ZoneInfo("Europe/Vilnius")
+    left = datetime(2026, 11, 1, 22, 0, tzinfo=zone)
+    s = plan_schedule(D(600), D(8), left, zone)  # day 1 ends 06:00 on 2 Nov; day 2 starts 08:00 on 2 Nov
+    assert s.arrival_at == datetime(2026, 11, 2, 10, 0, tzinfo=zone)
+
+
+def test_day_start_after_midnight_arrival_is_the_next_eight_oclock():
+    zone = ZoneInfo("Europe/Vilnius")
+    left = datetime(2026, 11, 1, 20, 0, tzinfo=zone)
+    assert day_start(left, 1, D(480), zone) == datetime(2026, 11, 2, 8, 0, tzinfo=zone)  # ended 04:00
+    assert day_start(left, 0, D(480), zone) == left
 
 
 def test_schedule_exact_multiple_has_no_extra_day():

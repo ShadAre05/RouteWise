@@ -4,10 +4,17 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
-from app.core.constants import MAX_DAILY_LIMIT_H, MAX_PASSWORD_LENGTH, MIN_DAILY_LIMIT_H, MIN_PASSWORD_LENGTH
+from app.core.constants import (
+    COUNTRY_TIMEZONES,
+    MAX_DAILY_LIMIT_H,
+    MAX_PASSWORD_LENGTH,
+    MIN_DAILY_LIMIT_H,
+    MIN_PASSWORD_LENGTH,
+)
 
 FuelType = Literal["petrol95", "diesel"]
 Variant = Literal["fastest", "shortest", "no_tolls"]
@@ -23,7 +30,8 @@ TRIP_EXAMPLE = {
     "origin_label": "Vilnius",
     "destination_label": "Warsaw",
     "departed_at": "2026-11-23T14:36:57.556210+02:00",
-    "arrival_at": "2026-11-23T20:12:13.627639+02:00",
+    "arrival_at": "2026-11-23T19:12:13.627639+01:00",
+    "origin_country": "LT",
     "destination_country": "PL",
     "variant": "fastest",
     "distance_km": "460.0",
@@ -259,6 +267,13 @@ class TripCreate(BaseModel):
         description="Fuel level at departure (full, three_quarter, half, quarter); enables the refuel plan",
     )
     title: Label | None = Field(default=None, description="Name in the history; defaults to 'origin - destination'")
+    departure_at: datetime | None = Field(
+        default=None,
+        description="Departure moment (ISO 8601). Omit to leave now. A time without a zone is local time at the start "
+        "point. Must not be in the past. The first day starts then; every further day (after a night in a hotel) "
+        "starts at 08:00 local time.",
+        examples=["2026-12-20T07:30:00+01:00"],
+    )
 
 
 class TripRename(BaseModel):
@@ -315,8 +330,13 @@ class TripOut(ORMModel):
     title: str
     origin_label: str
     destination_label: str
-    departed_at: datetime
-    arrival_at: datetime | None
+    departed_at: datetime = Field(description="In the local time of the start point (see `origin_country`)")
+    arrival_at: datetime | None = Field(description="In the local time of the destination (see `destination_country`)")
+    origin_country: str | None = Field(
+        description="ISO code of the country of the start point; null for trips saved before API 1.5. "
+        "The exact start point is never stored.",
+        examples=["LT"],
+    )
     destination_country: str | None
     variant: Variant
     distance_km: Decimal
@@ -348,6 +368,15 @@ class TripOut(ORMModel):
         "last 2 km cut off, so the start and the destination are not in it); the list GET /trips returns an empty list",
         examples=[[[25.28, 54.69], [21.01, 52.23]]],
     )
+
+    @model_validator(mode="after")
+    def _local_times(self):
+        """The same moments, written with the offset of the start point and of the destination."""
+        if self.origin_country in COUNTRY_TIMEZONES:
+            self.departed_at = self.departed_at.astimezone(ZoneInfo(COUNTRY_TIMEZONES[self.origin_country]))
+        if self.arrival_at and self.destination_country in COUNTRY_TIMEZONES:
+            self.arrival_at = self.arrival_at.astimezone(ZoneInfo(COUNTRY_TIMEZONES[self.destination_country]))
+        return self
 
 
 class TripPage(BaseModel):

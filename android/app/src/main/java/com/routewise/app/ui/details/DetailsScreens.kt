@@ -353,6 +353,7 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("stop_dates$suffix"),
                     )
+                    Text(Messages.NEXT_DAY_START, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("next_day$suffix"))
                     Text(
                         if (stop.named) {
                             "The point where the daily limit is reached is on your route; this is the nearest town on the map."

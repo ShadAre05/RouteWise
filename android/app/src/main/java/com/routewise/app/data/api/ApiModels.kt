@@ -65,6 +65,8 @@ data class TripRequest(
     @SerialName("lodging_class") val lodgingClass: String = "standard",
     @SerialName("lodging_entered_eur") val lodgingEnteredEur: String? = null,
     @SerialName("start_fuel") val startFuel: String? = null,
+    /** Departure moment with the offset of the start point (ISO 8601); null = now. */
+    @SerialName("departure_at") val departureAt: String? = null,
 )
 
 @Serializable

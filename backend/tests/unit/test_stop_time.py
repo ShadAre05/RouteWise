@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from decimal import Decimal as D
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -60,3 +61,18 @@ def test_a_stop_on_the_second_day_follows_the_next_morning():
     # 8 h a day: 600 min of road = 1 day + 120 min; leaves 06:00 UTC, so the stop is at 08:00 UTC the next day
     departed = datetime(2026, 11, 22, 6, 0, tzinfo=UTC)
     assert total([stop("DE", "300")], departed, driving="1200", km="600", limit="8") == 15
+
+
+def test_a_stop_at_the_start_of_the_second_day_is_judged_at_eight_in_the_morning():
+    # leaves 20:00 in Poland, 8 h a day (480 min of the 960 min on the road): the stop at the start of day 2 is at
+    # 08:00 local time the next morning (day, 15 min), not at 20:00 (night, 5 min)
+    departed = datetime(2026, 11, 22, 20, 0, tzinfo=ZoneInfo("Europe/Warsaw"))
+    got = total_stop_minutes(
+        [stop("PL", "400")],
+        total_km=D(800),
+        driving_min=D(960),
+        departed_at=departed,
+        daily_limit_h=D(8),
+        zone=ZoneInfo("Europe/Warsaw"),
+    )
+    assert got == 15

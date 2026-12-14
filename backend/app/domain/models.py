@@ -130,6 +130,7 @@ class Trip:
     lodging_entered_eur: Decimal | None
     total_eur: Decimal
     created_at: datetime | None = None
+    origin_country: str | None = None  # the departure is shown in the local time of this country
     lines: list[CostLine] = field(default_factory=list)
     refuel_stops: list[RefuelStop] = field(default_factory=list)
     # POST /trips returns them exact; the repository stores a coarse copy (GET /trips/{id}), the list carries none.

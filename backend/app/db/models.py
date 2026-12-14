@@ -63,6 +63,7 @@ class TripRow(Base):
     stop_country: Mapped[str | None] = mapped_column(String(2))
     arrival_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     destination_country: Mapped[str | None] = mapped_column(String(2))
+    origin_country: Mapped[str | None] = mapped_column(String(2))
     vehicle_name: Mapped[str] = mapped_column(String(60))
     fuel_type: Mapped[str] = mapped_column(FuelTypeEnum)
     consumption_l100: Mapped[Decimal] = mapped_column(Numeric(3, 1))

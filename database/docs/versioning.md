@@ -11,6 +11,8 @@ V005__views_and_indexes.sql        views, materialized view, masking views
 V006__security_rls_and_grants.sql  RLS policies, GRANTs, default privileges
 V007__refresh_token_functions.sql  refresh-token lookup for the back-end (SECURITY DEFINER)
 V008__trip_route_line.sql         coarse route line and night stops of a trip (history map)
+V009__daily_limit_up_to_14.sql         daily driving limit range 4-14 h
+V010__trip_origin_country.sql         country of the start point (departure shown in local time)
 ```
 
 ## Rules
