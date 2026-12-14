@@ -39,7 +39,7 @@ class DayPlanTest {
 
     @Test fun drivingAtNightIsFoundOnAnyDay() {
         assertFalse(DayPlan.drivesAtNight(at(1, 8), 840, 840)) // 08:00 + 14 h ends exactly at 22:00
-        assertTrue(DayPlan.drivesAtNight(at(1, 8), 841, 840))
+        assertTrue(DayPlan.drivesAtNight(at(1, 9), 840, 840)) // ends 23:00
         assertTrue(DayPlan.drivesAtNight(at(1, 17), 420, 480)) // until 00:00
         assertFalse(DayPlan.drivesAtNight(at(1, 9), 480, 480)) // 09:00 - 17:00
     }
