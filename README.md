@@ -3,10 +3,11 @@
 
 ## What it does
 - Builds a route between two places and offers three variants: fastest, shortest, and without toll roads.
-- Splits the route by country and calculates the cost per country: **fuel** (national average prices), **road charges** (tolls and vignettes) and **lodging** for overnight stops.
+- Splits the route by country and calculates the cost per country: **fuel** (national average prices), **road charges** (tolls and vignettes) and **lodging** for overnight stops (a flat estimate of 60 EUR per night; the app opens a Booking.com search for each night, and the price the user finds replaces the estimate).
 - Plans the driving days from a daily driving limit and shows the arrival time in the destination's local time, with a hotel check-in hint.
 - Suggests where to refuel when the tank size and the starting fuel level are known (a tip; it does not change the total).
 - Shows the fuel price trend of the last 12 weeks, the speed profile of each country by season, and a weather note for origin and destination.
+- Shows amounts in EUR, PLN, CZK, DKK or HUF (ECB reference rates); a saved trip keeps the currency and the rate it was calculated with.
 - Saves every calculation to the trip history with a snapshot of the vehicle, so old trips never change.
 - Accounts with privacy-by-design: exact coordinates are not stored (the history keeps only a coarse route line, rounded to about 1 km, without the start and the destination), the account and all its data can be deleted in the app.
 
