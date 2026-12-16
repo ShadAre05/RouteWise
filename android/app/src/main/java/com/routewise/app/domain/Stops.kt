@@ -55,7 +55,7 @@ object Stops {
             val lat = road?.lat ?: (request.origin.lat + (request.destination.lat - request.origin.lat) * fraction)
             val lon = road?.lon ?: (request.origin.lon + (request.destination.lon - request.origin.lon) * fraction)
             val km = road?.kmFromStart?.toDoubleOrNull()?.roundToInt() ?: (distance * fraction).roundToInt()
-            val town = road?.city?.takeIf { it.isNotBlank() }
+            val town = road?.city?.let(::cleanTownName)?.takeIf { it.isNotBlank() }
             // the night starts when the day ends; after midnight the room is needed for the night that began the evening before
             val end = DayPlan.dayStart(departed, night - 1, limitMin).plusMinutes(limitMin.toLong())
             val checkIn = if (end.hour < DayPlan.NEXT_DAY_START_HOUR) end.toLocalDate().minusDays(1) else end.toLocalDate()
@@ -82,8 +82,13 @@ object Stops {
     fun bookingUrl(stop: OvernightStop, guests: Int, currency: String = Money.code): String {
         val city = URLEncoder.encode("${stop.place.name}, ${Formatting.countryName(stop.place.countryCode)}", "UTF-8")
         return "https://www.booking.com/searchresults.html?ss=$city&checkin=${stop.checkIn}&checkout=${stop.checkOut}" +
-            "&group_adults=$guests&no_rooms=1" + if (currency == "EUR") "" else "&selected_currency=$currency"
+            "&group_adults=$guests&no_rooms=1&selected_currency=$currency"
     }
+
+    private val adminPrefix = Regex("^(gmina miejska|gmina wiejska|gmina|powiat|landkreis|gemeinde|kreis|kommune|okres)\\s+", RegexOption.IGNORE_CASE)
+
+    /** The geocoder may name the municipality ("Gmina Lyszkowice"); hotel sites know the town, not the municipality. */
+    fun cleanTownName(name: String): String = name.trim().replace(adminPrefix, "")
 
     fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val a = lat1 * PI / 180

@@ -372,6 +372,7 @@ so a trip in the history is shown in the currency and at the rate it was calcula
 The fuel price trend uses the current setting. A price typed for a night is read in the currency of the trip and sent
 to the server in euro (`lodging_entered_eur`). The rates come from `GET /currencies` (ECB reference rates, loaded at the
 start); without a connection the rates of 10 Dec 2026 built into the app are used. The link to Booking.com gets
-`selected_currency=<code>` for the currencies other than the euro (the parameter is not documented by Booking.com;
-if the site ignores it, the prices there stay in its own currency). Rounding: every amount is converted and rounded
+`selected_currency=<code>`, also for the euro (without it the site shows the currency of the device's region; the
+parameter is not documented by Booking.com, and it is not verified that the site always follows it). A town name that
+the geocoder gives with a municipality prefix ("Gmina Lyszkowice") is cleaned before the search. Rounding: every amount is converted and rounded
 on its own, so a total can differ from the sum of its lines by a few hundredths.

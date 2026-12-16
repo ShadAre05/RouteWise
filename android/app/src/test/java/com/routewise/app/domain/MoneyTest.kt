@@ -50,7 +50,7 @@ class MoneyTest {
         val stop = OvernightStop(Place("Warsaw", "PL", 21.0, 52.2), 640, 480, LocalDate.of(2026, 11, 11), LocalDate.of(2026, 11, 12))
         Money.select("PLN")
         assertTrue(Stops.bookingUrl(stop, 2).endsWith("&group_adults=2&no_rooms=1&selected_currency=PLN"))
-        assertTrue(!Stops.bookingUrl(stop, 2, "EUR").contains("selected_currency"))
+        assertTrue(Stops.bookingUrl(stop, 2, "EUR").endsWith("&selected_currency=EUR"))
     }
 
     @Test fun aTripIsShownInItsOwnCurrencyNotInTheCurrentOne() {

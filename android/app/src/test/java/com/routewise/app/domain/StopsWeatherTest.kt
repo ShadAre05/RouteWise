@@ -136,8 +136,8 @@ class StopsWeatherTest {
     @Test fun bookingLinkCarriesCityDatesAndGuests() {
         val stop = OvernightStop(Place("Warsaw", "PL", 21.0, 52.2), 640, 480, LocalDate.of(2026, 11, 11), LocalDate.of(2026, 11, 12))
         assertEquals(
-            "https://www.booking.com/searchresults.html?ss=Warsaw%2C+Poland&checkin=2026-11-11&checkout=2026-11-12&group_adults=2&no_rooms=1",
-            Stops.bookingUrl(stop, 2),
+            "https://www.booking.com/searchresults.html?ss=Warsaw%2C+Poland&checkin=2026-11-11&checkout=2026-11-12&group_adults=2&no_rooms=1&selected_currency=EUR",
+            Stops.bookingUrl(stop, 2, "EUR"),
         )
     }
 
@@ -154,5 +154,11 @@ class StopsWeatherTest {
     @Test fun brokenForecastGivesNoWeather() {
         assertNull(OpenMeteoWeather.parse("""{"error":true}""", LocalDate.of(2026, 11, 12)))
         assertNotNull(Weather(LocalDate.of(2026, 11, 12), 0, 1, null, 0))
+    }
+
+    @Test fun municipalityPrefixIsDroppedFromTheTownName() {
+        assertEquals("Lyszkowice", Stops.cleanTownName("Gmina Lyszkowice"))
+        assertEquals("Rostock", Stops.cleanTownName("Rostock"))
+        assertEquals("Landsberg", Stops.cleanTownName("Landkreis Landsberg"))
     }
 }
