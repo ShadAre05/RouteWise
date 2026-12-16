@@ -80,10 +80,13 @@ The trip calculation needs OSRM with map data. Two ways:
   has no availability promise, and is not meant for production use.
 - **Own OSRM** (compose profile `routing`, used in production): prepare the map data once, see "Routing engine" in
   [`backend/README.md`](../backend/README.md). The preparation needs much more memory than the running service, so it
-  is done on a temporary larger machine and the result is copied to the server. Measured for the eight countries
-  (LT, LV, EE, PL, CZ, SK, DE, DK; 155 million edges): peak memory 14.6 GB at `osrm-partition`, 10.5 GB at
-  `osrm-customize`, 14 GB of prepared files, about two hours including the downloads, on a 32 GB machine (Hetzner
-  CCX33, deleted afterwards). The running service uses `--mmap on` and fits the 4 GB server (about 1.6 GB of cache after
+  is done on a temporary larger machine and the result is copied to the server. Measured for the eleven countries
+  (LT, LV, EE, PL, CZ, SK, DE, DK, AT, HU, SI; 10.9 GB of downloaded `.pbf` files): peak memory 30.0 GB at
+  `osrm-extract`, 15.6 GB at `osrm-partition`, 11.6 GB at `osrm-customize`, 17 GB of prepared files, on a 32 GB machine
+  (Hetzner CCX33, deleted afterwards). The extraction does not fit in 32 GB of RAM without help: it failed with
+  `std::bad_alloc` until a 64 GB swap file was added (`fallocate -l 64G /swapfile && chmod 600 /swapfile && mkswap
+  /swapfile && swapon /swapfile`); use a machine with at least 64 GB of RAM or add the swap file. The first extraction
+  of the eight countries (without Austria, Hungary and Slovenia) needed less. The running service uses `--mmap on` and fits the 4 GB server (about 1.6 GB of cache after
   the first requests, swap unused). With a cold cache the first long route takes about 7 s, later ones under 0.1 s;
   `deploy/osrm/warmup.sh` warms the cache after a start.
   Steps: `bash deploy/osrm/prepare.sh` on the temporary machine, copy `osrm-data/region.osrm*` to `~/RouteWise/osrm-data/`
@@ -92,9 +95,9 @@ The trip calculation needs OSRM with map data. Two ways:
   `deploy/routewise.cron` warms the cache again (log: `/var/log/routewise-warmup.log`); copy the cron file again after
   an update of this repository (section 3).
 
-  **Backup and restore of the map data.** `osrm-data/` (14 GB) is not in Git and exists once, on the server; the
+  **Backup and restore of the map data.** `osrm-data/` (17 GB) is not in Git and exists once, on the server; the
   database backups of section 3 do not contain it. It can always be rebuilt, so losing it costs time, not data:
-  1. *Rebuild* (about two hours and a few euros): create a temporary 32 GB machine and run `prepare.sh` as above.
+  1. *Rebuild* (a few hours and a few euros): create a temporary 32 GB machine, add the swap file and run `prepare.sh` as above.
   2. *Snapshot* (fast restore): before the defense take a snapshot of the server in the Hetzner console (Snapshots → Create
      snapshot; billed by the gigabyte per month, delete it with the server afterwards). A new server created from the
      snapshot already has `osrm-data/`, the database and `.env`; only the address has to be moved (floating IP or the

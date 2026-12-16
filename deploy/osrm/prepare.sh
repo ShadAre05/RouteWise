@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Prepares the map data for our own OSRM (needed for "no tolls": the public demo server does not support exclude=toll).
-# Run on a TEMPORARY server with >= 16 GB RAM and >= 60 GB disk (Ubuntu + Docker), not on the production server:
-# extraction of Germany needs far more memory than serving the result. Delete the temporary server afterwards.
+# Run on a TEMPORARY server with >= 64 GB RAM, or with 32 GB RAM and a 64 GB swap file, and >= 60 GB disk (Ubuntu + Docker),
+# not on the production server. Measured for the eleven countries: osrm-extract peaks at 30.0 GB (it failed with
+# std::bad_alloc on 30 GiB without swap), osrm-partition at 15.6 GB, osrm-customize at 11.6 GB; the result is 17 GB.
+#   fallocate -l 64G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+# Delete the temporary server afterwards.
 #
 #   bash deploy/osrm/prepare.sh            # writes ./osrm-data/region.osrm* and ./osrm-data/measure.txt
 #

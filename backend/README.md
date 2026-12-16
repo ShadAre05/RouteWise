@@ -154,7 +154,7 @@ Errors always look like `{"error": {"code": "not_found", "message": "...", "deta
 - The Docker image and the compose stack run from a clean checkout (checked on a Hetzner server, see [`../docs/deployment.md`](../docs/deployment.md)); the CI workflow runs on GitHub; the application, the database scripts and all tests were run against a real PostgreSQL 16 + PostGIS.
 
 ## Fuel price import
-`app/importers` reads the EC Weekly Oil Bulletin workbook ("Prices with taxes", `.xlsx`), takes Euro-super 95 and diesel of the eight supported countries, converts EUR per 1000 l to EUR per litre and stores them through the database procedures `import_fuel_price` and `finish_fuel_import` (the date inside the file is the bulletin date). The whole file is stored in one transaction. If a country or a price is missing, the unit is not `1000 l` or the file cannot be read, nothing is stored, the failure is written to `fuel_import_log` and the old prices stay (US-21). A week that is already stored is ignored.
+`app/importers` reads the EC Weekly Oil Bulletin workbook ("Prices with taxes", `.xlsx`), takes Euro-super 95 and diesel of the eleven supported countries, converts EUR per 1000 l to EUR per litre and stores them through the database procedures `import_fuel_price` and `finish_fuel_import` (the date inside the file is the bulletin date). The whole file is stored in one transaction. If a country or a price is missing, the unit is not `1000 l` or the file cannot be read, nothing is stored, the failure is written to `fuel_import_log` and the old prices stay (US-21). A week that is already stored is ignored.
 
 ```bash
 # automatic: the link of the latest workbook is read from the bulletin page (energy.ec.europa.eu)
