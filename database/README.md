@@ -1,6 +1,6 @@
 # RouteWise — database (folder `database/`)
 
-PostgreSQL 16 + PostGIS 3 database of **RouteWise**, an Android app that estimates the cost of a car trip in 8 European countries (fuel, tolls/vignettes, lodging). Track: **OLTP**.
+PostgreSQL 16 + PostGIS 3 database of **RouteWise**, an Android app that estimates the cost of a car trip in 11 European countries (fuel, tolls/vignettes, lodging). Track: **OLTP**.
 
 This folder contains everything needed to build the database from nothing: migrations, reference seeds, test data, automated tests and documentation. **No keys or passwords are stored here**; credentials come from environment variables (`.env` is ignored by Git, see `.env.example`).
 
@@ -8,7 +8,7 @@ This folder contains everything needed to build the database from nothing: migra
 ```
 db/bootstrap.sql        roles, database, extensions, schema (run once by a superuser)
 db/migrations/V*.sql    numbered DDL migrations (the only way the structure changes)
-db/seed/S*.sql          reference data (countries with borders, road charges, demo speed and lodging rates) - idempotent
+db/seed/S*.sql          reference data (countries with borders, road charges, demo speed rates, lodging rates) - idempotent
 db/testdata/T*.sql      test data with edge cases (users, vehicles, prices, trips)
 db/tests/*.sql          automated tests (97 checks: constraints, triggers, roles, RLS, masking)
 scripts/                bootstrap.sh, migrate.sh, seed.sh, test.sh, setup_all.sh, reset_dev.sh
@@ -24,7 +24,7 @@ docker compose up -d            # PostgreSQL 16 + PostGIS on localhost:5432
 scripts/setup_all.sh            # bootstrap -> migrations -> seeds + test data -> tests
 ```
 Step by step: `scripts/bootstrap.sh`, `scripts/migrate.sh`, `scripts/seed.sh [--test-data]`, `scripts/test.sh`.
-Requirements: `psql` client 16, Bash. Production: run `seed.sh` **without** `--test-data` and replace the demo speed and lodging rows from `db/seed/S02_reference_demo_rates.sql` with verified values.
+Requirements: `psql` client 16, Bash. Production: run `seed.sh` **without** `--test-data` and replace the demo speed rows from `db/seed/S02_reference_demo_rates.sql` with verified values.
 
 ## Documentation
 | Document | Content |
@@ -56,4 +56,4 @@ Requirements: `psql` client 16, Bash. Production: run `seed.sh` **without** `--t
 ## Notes on data
 - Country borders: Natural Earth 1:110m (public domain), simplified.
 - Fuel prices in the test data are **synthetic**; real prices are meant to come from the EC Weekly Oil Bulletin through the import procedures `import_fuel_price` and `finish_fuel_import`; they are called by `python -m app.importers.run` of the back-end (see `backend/README.md`, "Fuel price import"); the weekly schedule is not set up yet.
-- Speed and lodging values in `S02` are **demo values marked "not verified"**; the administrator verifies them before production. Road charges in `S02` are the official 2026 prices (sources and the conversion rates are in the comments of the file); bridges and tunnels with a fixed price per passage (Great Belt, Austrian tunnels) are in `S03_toll_objects.sql` and the table `toll_objects`.
+- Speed values in `S02` are **demo values marked "not verified"** (the app uses them only when the routing engine gives no steps). Lodging prices are in `S04_lodging_rates.sql` with their sources in the comments (two sources, not strictly comparable). Road charges in `S02` are the official 2026 prices (sources and the conversion rates are in the comments of the file); bridges and tunnels with a fixed price per passage (Great Belt, Austrian tunnels) are in `S03_toll_objects.sql` and the table `toll_objects`.

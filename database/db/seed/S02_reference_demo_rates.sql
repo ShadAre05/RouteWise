@@ -1,9 +1,9 @@
--- Reference seed 02: speed profiles, lodging rates, road charges.
--- !! Speed profiles and lodging rates are DEMO VALUES. They make the application work out of the box; they are NOT
+-- Reference seed 02: speed profiles, road charges (lodging rates are in S04).
+-- !! Speed profiles are DEMO VALUES. They make the application work out of the box; they are NOT
 -- !! verified data. The administrator must check each row against its official source and update 'source'/'checked_on'
 -- !! before production use (the 'source' column says so on every row).
 -- Road charges (the last statement) are the 2026 prices of the operators, see the comments there.
--- Idempotent: the demo rows are skipped when present (ON CONFLICT DO NOTHING), road charges are brought up to date.
+-- Idempotent: the demo speed rows are skipped when present (ON CONFLICT DO NOTHING), road charges are brought up to date.
 
 INSERT INTO speed_profiles (country_code, season, avg_speed_kmh, motorway_limit_kmh, limit_note, source, checked_on) VALUES
  ('LT','summer', 88, 130, NULL,                           'DEMO seed - not verified', current_date),
@@ -29,13 +29,6 @@ INSERT INTO speed_profiles (country_code, season, avg_speed_kmh, motorway_limit_
  ('SI','summer', 90, 130, NULL,                           'DEMO seed - not verified', current_date),
  ('SI','winter', 84, 130, NULL,                           'DEMO seed - not verified', current_date)
 ON CONFLICT (country_code, season) DO NOTHING;
-
-INSERT INTO lodging_rates (country_code, class, nightly_eur, checked_on)
-SELECT c.code, l.class, round(b.base * l.factor, 2), current_date
-  FROM (VALUES ('LT',55),('LV',58),('EE',65),('PL',52),('DE',90),('DK',110),('CZ',60),('SK',55),('AT',85),('HU',55),('SI',70)) AS b(code, base)
-  JOIN countries c ON c.code = b.code
- CROSS JOIN (VALUES ('economy'::lodging_class, 0.7), ('standard', 1.0), ('comfort', 1.8)) AS l(class, factor)
-ON CONFLICT (country_code, class) DO NOTHING;            -- DEMO values, verify before production
 
 -- Road charges for a passenger car, prices of 2026, checked on 15 Dec 2026. Currency conversion: ECB reference rates of
 -- 10 Dec 2026 (1 EUR = 4.4595 PLN, 24.474 CZK, 7.474 DKK, 367.63 HUF).
