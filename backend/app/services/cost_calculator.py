@@ -54,7 +54,9 @@ def road_lines(
     motorway_countries: set[str] | None = None,
     unpriced_ferry_country: str | None = None,
 ) -> list[CostLine]:
-    """Vignettes are charged once per country in which the route uses a motorway (not with the no-tolls variant);
+    """Vignettes are charged once per country in which the route uses a motorway, for every variant: "no tolls" avoids
+    the roads marked as toll roads but not the motorways with a vignette, which cannot be avoided without a detour
+    through the whole country. Per-km and other charges of toll roads are not counted with the no-tolls variant.
     `motorway_countries` None means that the engine did not say, then every country the route enters is charged.
     Per-km tolls use the km on charged roads reported by the routing engine, shared between the countries that
     have a per-km tariff in proportion to their route length. Bridges, tunnels and road sections with a fixed price
@@ -65,8 +67,7 @@ def road_lines(
     if unpriced_ferry_country:  # the route uses a ferry that is not in the table: say so instead of showing nothing
         object_lines = [*object_lines, CostLine(KIND_ROAD, unpriced_ferry_country, None, None, None, STATUS_NO_DATA)]
     with_objects = {line.country for line in object_lines}
-    if variant == VARIANT_NO_TOLLS:
-        return object_lines
+    no_tolls = variant == VARIANT_NO_TOLLS
     by_country: dict[str, list[Tariff]] = {}
     for tariff in tariffs:
         by_country.setdefault(tariff.country, []).append(tariff)
@@ -76,10 +77,12 @@ def road_lines(
     for leg in legs:
         country_tariffs = by_country.get(leg.country, [])
         if not country_tariffs:
-            if toll_km > 0 and leg.country not in with_objects:
+            if toll_km > 0 and leg.country not in with_objects and not no_tolls:
                 lines.append(CostLine(KIND_ROAD, leg.country, None, None, None, STATUS_NO_DATA))
             continue
         for tariff in country_tariffs:
+            if no_tolls and tariff.kind != TARIFF_VIGNETTE:
+                continue  # the route avoids the toll roads
             if tariff.unit == UNIT_PER_TRIP and tariff.kind in (TARIFF_VIGNETTE, TARIFF_TOLL):
                 if (
                     tariff.kind == TARIFF_VIGNETTE

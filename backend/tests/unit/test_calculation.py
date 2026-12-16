@@ -118,7 +118,16 @@ def test_road_vignette_per_country_and_no_tolls_variant():
     legs = [L("CZ", D(200)), L("DE", D(300))]
     tariffs = [Tariff("CZ", "vignette", D("12"), "per_trip")]
     assert calc.road_lines(legs, tariffs, "fastest", D(0))[0].amount_eur == D("12.00")
-    assert calc.road_lines(legs, tariffs, "no_tolls", D(0)) == []
+    # "no tolls" avoids toll roads, not the motorways with a vignette: it is charged where a motorway is used
+    assert calc.road_lines(legs, tariffs, "no_tolls", D(0), motorway_countries={"CZ"})[0].amount_eur == D("12.00")
+    assert calc.road_lines(legs, tariffs, "no_tolls", D(0), motorway_countries=set()) == []
+
+
+def test_no_tolls_does_not_count_per_km_tolls_or_no_data_lines():
+    legs = [L("PL", D(400)), L("DE", D(300))]
+    tariffs = [Tariff("PL", "toll", D("0.098"), "per_km")]
+    assert calc.road_lines(legs, tariffs, "fastest", D(100))[0].amount_eur == D("9.80")
+    assert calc.road_lines(legs, tariffs, "no_tolls", D(100)) == []
 
 
 def test_fixed_price_objects_make_one_line_per_country_and_replace_the_no_data_line():

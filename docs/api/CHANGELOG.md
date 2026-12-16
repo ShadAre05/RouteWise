@@ -7,6 +7,9 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 ## 1.7.0 - 2026-12-16
 Compatible change inside `v1`.
 
+**No tolls:** the variant avoids the toll roads but not the motorways with a vignette, so the vignette of a country
+is charged in it too where the route uses a motorway (before it was not charged, which overstated the saving).
+
 **Ferries:** the `fastest` and the `shortest` route may use a ferry again; `no_tolls` avoids ferries. `POST /trips`
 returns the new field `ferry_lines` (the ferry crossings as lines of `[lon, lat]` points, drawn dashed on the map).
 `GET /trips/{id}` and the list return an empty list: the history keeps no ferry lines. The price of a crossing is a
