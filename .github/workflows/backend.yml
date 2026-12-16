@@ -14,6 +14,11 @@ jobs:
     services:
       postgres:
         image: postgis/postgis:16-3.4
+        # Docker Hub limits anonymous pulls per IP address, and the addresses of GitHub runners are shared;
+        # a free Docker Hub account (token in the repository secrets) is counted by account instead.
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           POSTGRES_PASSWORD: ci_superuser_password
         ports: ["5432:5432"]
@@ -62,6 +67,10 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/login-action@v3          # Docker Hub: the base images and the Dockerfile frontend are pulled from there
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
