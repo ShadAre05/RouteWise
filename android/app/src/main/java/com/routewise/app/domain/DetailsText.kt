@@ -55,9 +55,9 @@ object DetailsText {
 
     private fun signed(value: BigDecimal): String =
         when (value.signum()) {
-            0 -> BigDecimal.ZERO.setScale(Money.fuelDecimals).toPlainString()
-            1 -> "+" + value.setScale(Money.fuelDecimals, RoundingMode.HALF_UP).toPlainString()
-            else -> "−" + value.abs().setScale(Money.fuelDecimals, RoundingMode.HALF_UP).toPlainString()
+            0 -> BigDecimal.ZERO.setScale(Money.fuelDecimals()).toPlainString()
+            1 -> "+" + value.setScale(Money.fuelDecimals(), RoundingMode.HALF_UP).toPlainString()
+            else -> "−" + value.abs().setScale(Money.fuelDecimals(), RoundingMode.HALF_UP).toPlainString()
         }
 
     fun trendNote(points: List<TrendPointDto>): String? = if (points.size in 1..11) Messages.fewWeeks(points.size) else null

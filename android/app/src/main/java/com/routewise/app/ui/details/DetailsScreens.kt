@@ -248,8 +248,8 @@ private fun TrendChart(points: List<TrendPointDto>) {
     SectionCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.height(140.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Text("%.${Money.fuelDecimals}f".format(java.util.Locale.ENGLISH, max), style = MaterialTheme.typography.labelSmall)
-                Text("%.${Money.fuelDecimals}f".format(java.util.Locale.ENGLISH, min), style = MaterialTheme.typography.labelSmall)
+                Text("%.${Money.fuelDecimals()}f".format(java.util.Locale.ENGLISH, max), style = MaterialTheme.typography.labelSmall)
+                Text("%.${Money.fuelDecimals()}f".format(java.util.Locale.ENGLISH, min), style = MaterialTheme.typography.labelSmall)
             }
             Canvas(Modifier.weight(1f).height(140.dp).testTag("trend_chart")) {
                 val pad = 8.dp.toPx()
