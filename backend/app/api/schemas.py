@@ -18,6 +18,7 @@ from app.core.constants import (
 
 FuelType = Literal["petrol95", "diesel"]
 Variant = Literal["fastest", "shortest", "no_tolls"]
+Currency = Literal["EUR", "PLN", "CZK", "DKK", "HUF"]
 LodgingClass = Literal["economy", "standard", "comfort"]
 StartFuel = Literal["full", "three_quarter", "half", "quarter"]
 Password = Annotated[str, StringConstraints(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)]
@@ -32,6 +33,8 @@ TRIP_EXAMPLE = {
     "departed_at": "2026-11-23T14:36:57.556210+02:00",
     "arrival_at": "2026-11-23T19:12:13.627639+01:00",
     "origin_country": "LT",
+    "display_currency": "EUR",
+    "fx_rate": "1",
     "destination_country": "PL",
     "variant": "fastest",
     "distance_km": "460.0",
@@ -256,6 +259,11 @@ class TripCreate(BaseModel):
     lodging_class: LodgingClass = Field(
         default="standard", description="Class of the typical nightly price: economy, standard or comfort"
     )
+    currency: Currency = Field(
+        default="EUR",
+        description="Currency the app shows the trip in. All amounts of the answer stay in euro; the server stores "
+        "this currency and the ECB rate of the moment with the trip, so the history shows it as it was calculated",
+    )
     lodging_entered_eur: Decimal | None = Field(
         default=None,
         gt=0,
@@ -356,6 +364,13 @@ class TripOut(ORMModel):
     )
     price_date: date = Field(description="Date of the fuel prices used")
     total_eur: Decimal = Field(description="Sum of all cost lines", examples=["50.46"])
+    display_currency: Currency = Field(
+        description="Currency the trip was shown in when it was calculated (all amounts are in euro)", examples=["PLN"]
+    )
+    fx_rate: Decimal = Field(
+        description="Units of `display_currency` for one euro at that time (ECB reference rate); 1 for EUR",
+        examples=["4.4595"],
+    )
     created_at: datetime | None
     lines: list[CostLineOut]
     refuel_stops: list[RefuelStopOut]

@@ -17,6 +17,8 @@ applied to every road with the OSM toll tag is removed (it counted truck-only ro
 **Currencies:** the new public `GET /currencies` returns the euro and the currencies of the supported countries (PLN, CZK,
 DKK, HUF) with the ECB reference rate (units per euro, `rates_date`, `source`; fixed rates of 10 Dec 2026 when the ECB
 does not answer). All amounts of the API stay in euro: the app converts them for display and a typed price back to euro.
+`POST /trips` takes the optional `currency` (EUR, PLN, CZK, DKK, HUF); the trip stores it with the ECB rate of the
+moment (`display_currency`, `fx_rate` in every trip answer), so the history shows it as it was calculated.
 
 **Ferries:** the `fastest` and the `shortest` route may use a ferry again; `no_tolls` avoids ferries. `POST /trips`
 returns the new field `ferry_lines` (the ferry crossings as lines of `[lon, lat]` points, drawn dashed on the map).

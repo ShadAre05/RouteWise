@@ -88,7 +88,7 @@ COL = {  # "table.column": description
  "trips.departed_at": "Device clock at calculation (US-29).", "trips.variant": "`fastest`, `shortest`, `no_tolls`.", "trips.distance_km": "Route length.",
  "trips.duration_min": "Driving time in minutes.", "trips.daily_limit_h": "Daily driving limit 4-14 h (US-08).", "trips.nights": "Number of overnight stops.",
  "trips.stop_city": "Overnight stop city (US-13).", "trips.stop_country": "Country of the stop.", "trips.arrival_at": "Arrival moment (shown in destination local time).",
- "trips.destination_country": "Destination country (time zone for arrival).", "trips.origin_country": "Country of the start point (time zone of the departure).", "trips.vehicle_name": "Snapshot of the vehicle name.", "trips.fuel_type": "Snapshot of the fuel type.",
+ "trips.destination_country": "Destination country (time zone for arrival).", "trips.origin_country": "Country of the start point (time zone of the departure).", "trips.display_currency": "Currency the trip was shown in (amounts stay in euro).", "trips.fx_rate": "Units of display_currency for one euro at calculation time.", "trips.vehicle_name": "Snapshot of the vehicle name.", "trips.fuel_type": "Snapshot of the fuel type.",
  "trips.consumption_l100": "Snapshot of consumption.", "trips.tank_l": "Snapshot of tank size.", "trips.start_fuel": "Start level for the refuel plan (US-30).",
  "trips.refuel_saving_eur": "Estimated saving of the refuel tip; not part of the total.", "trips.price_date": "Oldest bulletin date used.",
  "trips.lodging_entered_eur": "Lodging total typed by the user (US-24); NULL = estimate.", "trips.total_eur": "Sum of visible cost lines.", "trips.created_at": "Save time.",

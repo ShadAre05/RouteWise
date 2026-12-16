@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from app.clients.ecb import FALLBACK as FALLBACK_RATES
 from app.core.constants import (
     COUNTRY_TIMEZONES,
     DEFAULT_DAILY_LIMIT_H,
@@ -18,7 +19,7 @@ from app.core.constants import (
     WINTER_TIME_FACTOR,
 )
 from app.core.errors import NotFound, ValidationFailed
-from app.domain.models import CostLine, OvernightStop, Trip, Vehicle
+from app.domain.models import CostLine, CurrencyRates, OvernightStop, Trip, Vehicle
 from app.repositories.interfaces import (
     GeoRepository,
     ReferenceRepository,
@@ -58,12 +59,14 @@ class TripRequest:
         start_fuel: str | None = None,
         title: str | None = None,
         departure_at: datetime | None = None,
+        currency: str = "EUR",
     ) -> None:
         self.origin_label, self.destination_label = origin_label, destination_label
         self.origin, self.destination, self.variant = origin, destination, variant
         self.vehicle_id, self.lodging_class = vehicle_id, lodging_class
         self.daily_limit_h = daily_limit_h if daily_limit_h is not None else Decimal(str(DEFAULT_DAILY_LIMIT_H))
         self.lodging_entered_eur, self.start_fuel, self.title = lodging_entered_eur, start_fuel, title
+        self.currency = currency
         self.departure_at = departure_at  # None = now; a time without a zone is local time at the start point
 
 
@@ -77,6 +80,7 @@ class TripService:
         routing: RoutingClient,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         places: PlaceService | None = None,
+        currency_rates: Callable[[], CurrencyRates] = lambda: FALLBACK_RATES,
     ) -> None:
         self._trips, self._vehicles, self._ref, self._geo, self._routing, self._clock = (
             trips,
@@ -87,6 +91,7 @@ class TripService:
             clock,
         )
         self._places = places
+        self._currency_rates = currency_rates
 
     def _departure(self, requested: datetime | None, zone: ZoneInfo) -> datetime:
         """The departure moment: now when none is given; a time without a zone is local time at the start point.
@@ -193,6 +198,8 @@ class TripService:
             arrival_at=schedule.arrival_at,
             destination_country=destination_country,
             origin_country=legs[0].country,
+            display_currency=req.currency,
+            fx_rate=self._fx_rate(req.currency),
             vehicle_name=vehicle.name,
             fuel_type=vehicle.fuel_type,
             consumption_l100=vehicle.consumption_l100,
@@ -215,6 +222,12 @@ class TripService:
             extra={"trip_id": str(saved.id), "distance_km": str(saved.distance_km), "total_eur": str(saved.total_eur)},
         )
         return replace(saved, overnight_stops=stops, route_line=line, ferry_lines=ferry_lines)
+
+    def _fx_rate(self, currency: str) -> Decimal:
+        """Units of the display currency for one euro now (the euro itself is 1)."""
+        if currency == "EUR":
+            return Decimal(1)
+        return self._currency_rates().rates[currency].quantize(Decimal("0.000001"))
 
     def _with_towns(self, stops: list[OvernightStop]) -> list[OvernightStop]:
         """Adds the name of the nearest town to every stop; a stop without an answer keeps city=None."""

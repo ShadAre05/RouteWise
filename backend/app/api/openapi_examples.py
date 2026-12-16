@@ -46,6 +46,8 @@ TRIP_TWO_DAYS = {
     "departed_at": "2026-11-23T13:51:02.860132+01:00",
     "arrival_at": "2026-11-24T15:15:09.568207+01:00",
     "origin_country": "PL",
+    "display_currency": "PLN",
+    "fx_rate": "4.4595",
     "destination_country": "DE",
     "variant": "no_tolls",
     "distance_km": "460.0",

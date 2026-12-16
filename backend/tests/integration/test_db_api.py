@@ -370,3 +370,20 @@ def test_currencies_are_public_and_start_with_the_euro(client):
     assert [c["code"] for c in body["currencies"]] == ["EUR", "CZK", "DKK", "HUF", "PLN"]
     assert body["currencies"][0]["per_eur"] == "1" or float(body["currencies"][0]["per_eur"]) == 1.0
     assert next(c for c in body["currencies"] if c["code"] == "HUF")["decimals"] == 0
+
+
+def test_trip_is_stored_with_its_display_currency_and_rate(client):
+    anna = register(client)
+    client.post(
+        "/api/v1/vehicles",
+        headers=anna["headers"],
+        json={"name": "Octavia", "fuel_type": "petrol95", "consumption_l100": "7.0", "tank_l": "50"},
+    )
+    made = client.post("/api/v1/trips", headers=anna["headers"], json={**TRIP, "currency": "PLN"}).json()
+    assert made["display_currency"] == "PLN" and float(made["fx_rate"]) > 1
+    kept = client.get(f"/api/v1/trips/{made['id']}", headers=anna["headers"]).json()
+    assert (kept["display_currency"], kept["fx_rate"]) == (made["display_currency"], made["fx_rate"])
+    default = client.post("/api/v1/trips", headers=anna["headers"], json=TRIP).json()
+    assert default["display_currency"] == "EUR" and float(default["fx_rate"]) == 1.0
+    bad = client.post("/api/v1/trips", headers=anna["headers"], json={**TRIP, "currency": "USD"})
+    assert bad.status_code == 422

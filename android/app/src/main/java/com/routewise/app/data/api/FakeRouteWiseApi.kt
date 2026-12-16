@@ -3,6 +3,7 @@ package com.routewise.app.data.api
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
 import com.routewise.app.domain.DayPlan
+import com.routewise.app.domain.Money
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.Stops
@@ -317,6 +318,8 @@ class FakeRouteWiseApi(
             refuelSavingEur = stops?.let { if (it.isEmpty()) "0.00" else "2.40" },
             priceDate = demoPriceDate(),
             totalEur = total.setScale(2, RoundingMode.HALF_UP).toPlainString(),
+            displayCurrency = request.currency,
+            fxRate = Money.FALLBACK.firstOrNull { it.code == request.currency }?.perEur?.toPlainString() ?: "1",
             createdAt = now().toString(),
             lines = lines,
             refuelStops = stops.orEmpty(),

@@ -1,5 +1,7 @@
 package com.routewise.app.domain
 
+import com.routewise.app.data.api.TripDto
+import com.routewise.app.data.api.shown
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.After
@@ -49,5 +51,17 @@ class MoneyTest {
         Money.select("PLN")
         assertTrue(Stops.bookingUrl(stop, 2).endsWith("&group_adults=2&no_rooms=1&selected_currency=PLN"))
         assertTrue(!Stops.bookingUrl(stop, 2, "EUR").contains("selected_currency"))
+    }
+
+    @Test fun aTripIsShownInItsOwnCurrencyNotInTheCurrentOne() {
+        val trip = TripDto(
+            id = "1", title = "t", originLabel = "a", destinationLabel = "b", departedAt = "2026-12-10T08:00:00+02:00", variant = "fastest",
+            distanceKm = "100.0", durationMin = 60, vehicleName = "v", fuelType = "petrol95", consumptionL100 = "7.0", priceDate = "2026-12-01",
+            totalEur = "22.42", displayCurrency = "PLN", fxRate = "4.459500",
+        )
+        Money.select("CZK") // the user changed the setting later
+        assertEquals("99.98 zł", Formatting.eur(trip.totalEur, trip.shown()))
+        assertEquals("€22.42", Formatting.eur(trip.totalEur, Money.of("EUR", "1")))
+        assertEquals("EUR", Money.of("PLN", "0").code) // a bad stored rate does not break the screen
     }
 }

@@ -145,6 +145,8 @@ class Trip:
     total_eur: Decimal
     created_at: datetime | None = None
     origin_country: str | None = None  # the departure is shown in the local time of this country
+    display_currency: str = "EUR"  # the amounts are in euro; this pair says how the trip was shown when it was made
+    fx_rate: Decimal = Decimal(1)  # units of display_currency for one euro
     lines: list[CostLine] = field(default_factory=list)
     refuel_stops: list[RefuelStop] = field(default_factory=list)
     # POST /trips returns them exact; the repository stores a coarse copy (GET /trips/{id}), the list carries none.

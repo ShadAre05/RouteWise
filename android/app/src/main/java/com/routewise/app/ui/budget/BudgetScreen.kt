@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.routewise.app.core.Messages
 import com.routewise.app.data.Calculation
+import com.routewise.app.data.api.shown
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.MapGeometry
 import com.routewise.app.domain.TripText
@@ -100,6 +101,7 @@ fun BudgetScreen(
 @Composable
 private fun VariantChips(current: Calculation, disabled: Boolean, onSelect: (String) -> Unit) {
     val cheapest = current.cheapestVariant
+    val shown = current.selected.shown() // every route of one calculation is shown in the currency of the trip
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         current.summaries.values.forEach { summary ->
             val deltaEur = current.deltaEur(summary.variant)
@@ -110,11 +112,11 @@ private fun VariantChips(current: Calculation, disabled: Boolean, onSelect: (Str
                 label = {
                     Column {
                         Text(Formatting.variantName(summary.variant))
-                        Text(Formatting.eur(summary.totalEur.toPlainString()), style = MaterialTheme.typography.bodySmall)
+                        Text(Formatting.eur(summary.totalEur.toPlainString(), shown), style = MaterialTheme.typography.bodySmall)
                         if (summary.variant == Calculation.FASTEST) {
                             Text("reference", style = MaterialTheme.typography.bodySmall)
                         } else if (deltaEur != null && deltaMin != null) {
-                            Text("${Formatting.signedAmount(deltaEur)} · ${Formatting.signedMinutes(deltaMin)}", style = MaterialTheme.typography.bodySmall)
+                            Text("${Formatting.signedAmount(deltaEur, shown)} · ${Formatting.signedMinutes(deltaMin)}", style = MaterialTheme.typography.bodySmall)
                         }
                         if (summary.variant == cheapest) {
                             Text("✓ Cheapest", style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag("cheapest_badge"))

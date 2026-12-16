@@ -99,7 +99,7 @@ object TripText {
     }
 
     /** The second line of a cost row: how the figure was made, never hiding an estimate. */
-    fun lineDetail(line: CostLineDto, destinationLabel: String): String? = when (line.status) {
+    fun lineDetail(line: CostLineDto, destinationLabel: String, shown: DisplayCurrency = Money.current): String? = when (line.status) {
         "no_data" -> "No data for this country"
         "eu_average" -> "EU average used (no price)"
         "user_entered" -> "Entered by you"
@@ -110,8 +110,8 @@ object TripText {
                 val km = line.distanceKm?.toBigDecimalOrNull()?.setScale(0, RoundingMode.HALF_UP)?.toPlainString()
                 val unit = line.unitPrice?.toBigDecimalOrNull()
                 // the euro keeps two digits here, other currencies show the digits of the price per litre
-                val price = unit?.let { if (Money.code == "EUR") it.setScale(2, RoundingMode.HALF_UP).toPlainString() else Money.fuelValue(it).toPlainString() }
-                if (km != null && price != null) "$km km × $price ${Money.current.symbol}/l" else null
+                val price = unit?.let { if (shown.code == "EUR") it.setScale(2, RoundingMode.HALF_UP).toPlainString() else Money.fuelValue(it, shown).toPlainString() }
+                if (km != null && price != null) "$km km × $price ${shown.symbol}/l" else null
             }
             "road" -> if (line.amountEur?.toBigDecimalOrNull()?.signum() == 0) "No charge for passenger cars" else "Included in total"
             else -> null

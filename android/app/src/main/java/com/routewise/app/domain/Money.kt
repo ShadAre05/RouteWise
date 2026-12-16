@@ -47,28 +47,35 @@ object Money {
         currencies = rates
     }
 
-    /** Euro amount in the display currency, rounded to the digits of that currency. */
-    fun fromEur(eur: BigDecimal): BigDecimal = (eur * current.perEur).setScale(current.decimals, RoundingMode.HALF_UP)
-
-    /** An amount typed in the display currency, in euro with cents. */
-    fun toEur(local: BigDecimal): BigDecimal = local.divide(current.perEur, 2, RoundingMode.HALF_UP)
-
-    /** An amount that is already in the display currency: "€1,234.56" or "1,234.56 zł". */
-    fun formatLocal(local: BigDecimal, decimals: Int = current.decimals): String {
-        val number = String.format(Locale.ENGLISH, "%,.${decimals}f", local.setScale(decimals, RoundingMode.HALF_UP))
-        return if (current.symbolFirst) current.symbol + number else "$number ${current.symbol}"
+    /** The currency a trip was shown in when it was calculated, with the rate of that moment. */
+    fun of(code: String, rate: String): DisplayCurrency {
+        val perEur = rate.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return FALLBACK.first()
+        return DisplayCurrency(code, perEur, if (code == "HUF") 0 else 2, SYMBOLS[code] ?: code, code == "EUR")
     }
 
-    fun format(eur: BigDecimal): String = formatLocal(fromEur(eur))
+    /** Euro amount in the currency [to], rounded to the digits of that currency. */
+    fun fromEur(eur: BigDecimal, to: DisplayCurrency = current): BigDecimal = (eur * to.perEur).setScale(to.decimals, RoundingMode.HALF_UP)
+
+    /** An amount typed in the currency [from], in euro with cents. */
+    fun toEur(local: BigDecimal, from: DisplayCurrency = current): BigDecimal = local.divide(from.perEur, 2, RoundingMode.HALF_UP)
+
+    /** An amount that is already in [shown]: "€1,234.56" or "1,234.56 zł". */
+    fun formatLocal(local: BigDecimal, shown: DisplayCurrency = current, decimals: Int = shown.decimals): String {
+        val number = String.format(Locale.ENGLISH, "%,.${decimals}f", local.setScale(decimals, RoundingMode.HALF_UP))
+        return if (shown.symbolFirst) shown.symbol + number else "$number ${shown.symbol}"
+    }
+
+    fun format(eur: BigDecimal, shown: DisplayCurrency = current): String = formatLocal(fromEur(eur, shown), shown)
 
     /** Digits of a price per litre: three for the euro, as before; two for the other currencies, none for forints. */
-    val fuelDecimals: Int get() = if (current.code == "EUR") 3 else current.decimals
+    fun fuelDecimals(shown: DisplayCurrency = current): Int = if (shown.code == "EUR") 3 else shown.decimals
 
-    /** A price per litre of the API (euro) in the display currency. */
-    fun fuelValue(eur: BigDecimal): BigDecimal = (eur * current.perEur).setScale(fuelDecimals, RoundingMode.HALF_UP)
+    /** A price per litre of the API (euro) in [shown]. */
+    fun fuelValue(eur: BigDecimal, shown: DisplayCurrency = current): BigDecimal =
+        (eur * shown.perEur).setScale(fuelDecimals(shown), RoundingMode.HALF_UP)
 
-    fun perLiter(eur: BigDecimal): String {
-        val number = String.format(Locale.ENGLISH, "%,.${fuelDecimals}f", fuelValue(eur))
-        return "$number ${current.symbol}/l"
+    fun perLiter(eur: BigDecimal, shown: DisplayCurrency = current): String {
+        val number = String.format(Locale.ENGLISH, "%,.${fuelDecimals(shown)}f", fuelValue(eur, shown))
+        return "$number ${shown.symbol}/l"
     }
 }

@@ -11,24 +11,24 @@ object Formatting {
     private val timeFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH)
 
     /** An amount of the API (euro) in the currency chosen in Profile, for example "€166.44" or "742.18 zł". */
-    fun eur(amount: String?): String {
+    fun eur(amount: String?, shown: DisplayCurrency = Money.current): String {
         val value = amount?.toBigDecimalOrNull() ?: return "no data"
-        return Money.format(value)
+        return Money.format(value, shown)
     }
 
     /** A price per litre of the API (euro) in the chosen currency. */
-    fun perLiter(amount: String?): String = amount?.toBigDecimalOrNull()?.let { Money.perLiter(it) } ?: "-"
+    fun perLiter(amount: String?, shown: DisplayCurrency = Money.current): String =
+        amount?.toBigDecimalOrNull()?.let { Money.perLiter(it, shown) } ?: "-"
 
-    fun signedEur(delta: BigDecimal): String {
+    fun signedEur(delta: BigDecimal, shown: DisplayCurrency = Money.current): String {
         val sign = if (delta.signum() > 0) "+" else if (delta.signum() < 0) "−" else ""
-        return sign + eur(delta.abs().toPlainString())
+        return sign + eur(delta.abs().toPlainString(), shown)
     }
 
     /** Difference of two totals as in the route chips: "−8.32" (the unit is clear from the total next to it). */
-    fun signedAmount(delta: BigDecimal): String {
+    fun signedAmount(delta: BigDecimal, shown: DisplayCurrency = Money.current): String {
         val sign = if (delta.signum() > 0) "+" else if (delta.signum() < 0) "−" else ""
-        val decimals = Money.current.decimals
-        return sign + String.format(Locale.ENGLISH, "%,.${decimals}f", Money.fromEur(delta.abs()))
+        return sign + String.format(Locale.ENGLISH, "%,.${shown.decimals}f", Money.fromEur(delta.abs(), shown))
     }
 
     fun km(distance: String?): String {

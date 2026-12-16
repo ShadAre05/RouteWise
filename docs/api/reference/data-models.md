@@ -188,6 +188,7 @@ A suggested refuelling stop. Advice only; it is not part of the total.
 | `vehicle_id` | string (uuid), nullable | no | Omit to use the default vehicle |
 | `daily_limit_h` | decimal (number or numeric string), nullable | no | Maximum driving hours per day (4.0-14.0); splits the trip into days and nights (min 4.0; max 14.0) Example: `8`. |
 | `lodging_class` | one of `economy`, `standard`, `comfort` | no | Class of the typical nightly price: economy, standard or comfort (default standard) |
+| `currency` | one of `EUR`, `PLN`, `CZK`, `DKK`, `HUF` | no | Currency the app shows the trip in. All amounts of the answer stay in euro; the server stores this currency and the ECB rate of the moment with the trip, so the history shows it as it was calculated (default EUR) |
 | `lodging_entered_eur` | decimal (number or numeric string), nullable | no | Your own price per night; replaces the estimate (greater than 0.0) Example: `65.0`. |
 | `start_fuel` | one of `full`, `three_quarter`, `half`, `quarter`, nullable | no | Fuel level at departure (full, three_quarter, half, quarter); enables the refuel plan |
 | `title` | string, nullable | no | Name in the history; defaults to 'origin - destination' (min length 1; max length 120) |
@@ -220,6 +221,8 @@ A saved calculation. Vehicle data is a snapshot, so old trips never change.
 | `refuel_saving_eur` | string, nullable | yes | Saving of the refuel plan against a driver who fills the tank only when it is nearly empty. null when no plan was made (no start fuel, or the plan is impossible); 0.00 when a plan exists and saves nothing |
 | `price_date` | string (date) | yes | Date of the fuel prices used |
 | `total_eur` | string | yes | Sum of all cost lines Example: `"50.46"`. |
+| `display_currency` | one of `EUR`, `PLN`, `CZK`, `DKK`, `HUF` | yes | Currency the trip was shown in when it was calculated (all amounts are in euro) Example: `"PLN"`. |
+| `fx_rate` | string | yes | Units of `display_currency` for one euro at that time (ECB reference rate); 1 for EUR Example: `"4.4595"`. |
 | `created_at` | string (date-time), nullable | yes |  |
 | `lines` | array of [CostLineOut](data-models.md#costlineout) | yes |  |
 | `refuel_stops` | array of [RefuelStopOut](data-models.md#refuelstopout) | yes |  |

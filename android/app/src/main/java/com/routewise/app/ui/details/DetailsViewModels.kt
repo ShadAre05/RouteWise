@@ -10,6 +10,7 @@ import com.routewise.app.data.TripCalculator
 import com.routewise.app.data.api.ApiErrorKind
 import com.routewise.app.data.api.ApiException
 import com.routewise.app.data.api.TrendPointDto
+import com.routewise.app.data.api.shown
 import com.routewise.app.domain.DetailsText
 import com.routewise.app.domain.Money
 import com.routewise.app.domain.Validators
@@ -161,7 +162,7 @@ class LodgingViewModel(
             return
         }
         // the prices are typed in the display currency; the API takes euro
-        recalculate(Money.toEur(total).toPlainString())
+        recalculate(Money.toEur(total, holder.value?.selected?.shown() ?: Money.current).toPlainString())
     }
 
     fun useEstimate() {

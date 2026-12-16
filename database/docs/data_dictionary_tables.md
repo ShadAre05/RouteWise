@@ -304,14 +304,18 @@ Saved calculation (history, US-16/17). Immutable except the title; keeps a snaps
 | `total_eur` | numeric(9,2) |  | NN |  | Sum of visible cost lines. |
 | `created_at` | timestamp with time zone |  | NN | now() | Save time. |
 | `origin_country` | character(2) | FK -> countries | null |  | Country of the start point (time zone of the departure). |
+| `display_currency` | character(3) |  | NN | 'EUR'::bpchar | Currency the trip was shown in (amounts stay in euro). |
+| `fx_rate` | numeric(12,6) |  | NN | 1 | Units of display_currency for one euro at calculation time. |
 
 **Constraints**
 
 - `trips_arrival_after_departure`: `CHECK (((arrival_at IS NULL) OR (arrival_at >= departed_at)))`
 - `trips_consumption_l100_check`: `CHECK (((consumption_l100 >= 2.0) AND (consumption_l100 <= 30.0)))`
 - `trips_daily_limit_h_check`: `CHECK (((daily_limit_h >= (4)::numeric) AND (daily_limit_h <= (14)::numeric)))`
+- `trips_display_currency_check`: `CHECK ((display_currency = ANY (ARRAY['EUR'::bpchar, 'PLN'::bpchar, 'CZK'::bpchar, 'DKK'::bpchar, 'HUF'::bpchar])))`
 - `trips_distance_km_check`: `CHECK ((distance_km > (0)::numeric))`
 - `trips_duration_min_check`: `CHECK ((duration_min > 0))`
+- `trips_fx_rate_check`: `CHECK ((fx_rate > (0)::numeric))`
 - `trips_lodging_entered_eur_check`: `CHECK ((lodging_entered_eur > (0)::numeric))`
 - `trips_nights_check`: `CHECK ((nights >= 0))`
 - `trips_nights_need_stop`: `CHECK (((nights = 0) OR (daily_limit_h IS NOT NULL)))`

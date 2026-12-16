@@ -39,6 +39,7 @@ def create_trip(
         vehicle_id=body.vehicle_id,
         daily_limit_h=body.daily_limit_h,
         lodging_class=body.lodging_class,
+        currency=body.currency,
         lodging_entered_eur=body.lodging_entered_eur,
         start_fuel=body.start_fuel,
         title=body.title,

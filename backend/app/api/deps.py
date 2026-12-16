@@ -71,8 +71,22 @@ def place_service(request: Request) -> PlaceService:
     return request.app.state.places
 
 
+_currency_service: CurrencyService | None = None
+
+
+def currency_service(settings: Settings = Depends(settings_dep)) -> CurrencyService:
+    """One service per process: its cache keeps the ECB rates for six hours."""
+    global _currency_service
+    if _currency_service is None:
+        _currency_service = CurrencyService(EcbClient(settings.geocoder_user_agent))
+    return _currency_service
+
+
 def trip_service(
-    request: Request, session: Session = Depends(user_session), settings: Settings = Depends(settings_dep)
+    request: Request,
+    session: Session = Depends(user_session),
+    settings: Settings = Depends(settings_dep),
+    currency: CurrencyService = Depends(currency_service),
 ) -> TripService:
     routing = getattr(request.app.state, "routing", None) or OsrmClient(
         settings.osrm_base_url, settings.osrm_timeout_seconds, no_tolls_exclude=settings.osrm_no_tolls_exclude
@@ -84,6 +98,7 @@ def trip_service(
         sql.PostgisGeoRepository(session),
         routing,
         places=getattr(request.app.state, "places", None),
+        currency_rates=currency.latest,
     )
 
 
@@ -93,14 +108,3 @@ def reference_service(session: Session = Depends(anonymous_session)) -> Referenc
 
 def user_id_of(claims: TokenClaims = Depends(current_claims)) -> uuid.UUID:
     return claims.user_id
-
-
-_currency_service: CurrencyService | None = None
-
-
-def currency_service(settings: Settings = Depends(settings_dep)) -> CurrencyService:
-    """One service per process: its cache keeps the ECB rates for six hours."""
-    global _currency_service
-    if _currency_service is None:
-        _currency_service = CurrencyService(EcbClient(settings.geocoder_user_agent))
-    return _currency_service

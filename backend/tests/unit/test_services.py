@@ -351,3 +351,15 @@ def test_the_driving_time_is_the_duration_of_the_routing_engine():
 def test_the_driving_time_is_longer_in_winter():
     trip = _calculate_timed(datetime(2026, 12, 20, 12, 0, tzinfo=UTC))
     assert trip.duration_min == 648  # 600 minutes * 1.08
+
+
+def test_trip_keeps_the_currency_and_the_rate_of_the_moment():
+    service, vehicles = make_trip_service()
+    uid = uuid.uuid4()
+    add_vehicle(vehicles, uid)
+    euro = service.calculate_and_save(uid, request())
+    assert (euro.display_currency, euro.fx_rate) == ("EUR", D(1))
+    zloty = service.calculate_and_save(uid, request(currency="PLN"))
+    assert (zloty.display_currency, zloty.fx_rate) == ("PLN", D("4.459500"))
+    assert zloty.total_eur == euro.total_eur  # the amounts stay in euro
+    assert service.get(zloty.id).display_currency == "PLN"

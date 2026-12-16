@@ -13,6 +13,7 @@ import com.routewise.app.data.api.PointDto
 import com.routewise.app.data.api.TripRequest
 import com.routewise.app.data.api.VehicleDto
 import com.routewise.app.domain.DayPlan
+import com.routewise.app.domain.Money
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.PlaceLookup
@@ -266,6 +267,7 @@ class PlanViewModel(
             vehicleId = vehicle.id,
             dailyLimitH = s.dailyLimitH,
             lodgingClass = s.lodgingClass,
+            currency = Money.code,
             startFuel = if (s.showFuelAtStart) s.startFuel else null,
             departureAt = s.departure?.atZone(zoneOf(s))?.toOffsetDateTime()?.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
         )

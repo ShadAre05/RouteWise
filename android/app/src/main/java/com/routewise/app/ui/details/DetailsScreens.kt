@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.routewise.app.core.Messages
 import com.routewise.app.data.Calculation
 import com.routewise.app.data.api.TrendPointDto
+import com.routewise.app.data.api.shown
 import com.routewise.app.domain.DetailsText
+import com.routewise.app.domain.DisplayCurrency
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.Money
 import com.routewise.app.domain.RefuelTime
@@ -152,7 +154,7 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    "+${stop.liters} l · ${Formatting.perLiter(stop.priceEurL)}" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
+                    "+${stop.liters} l · ${Formatting.perLiter(stop.priceEurL, trip.shown())}" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -163,7 +165,7 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
         val saving = trip.refuelSavingEur?.toBigDecimalOrNull()
         if (saving != null && saving.signum() > 0) {
             InfoBanner(
-                "Tip: saves about ${Formatting.eur(trip.refuelSavingEur)} against filling up only when the tank is nearly empty. " +
+                "Tip: saves about ${Formatting.eur(trip.refuelSavingEur, trip.shown())} against filling up only when the tank is nearly empty. " +
                     "The budget total does not change.",
                 tag = "refuel_tip",
             )
@@ -279,11 +281,11 @@ private fun TrendChart(points: List<TrendPointDto>) {
 
 /** The price field of one night. The first night keeps the plain tag, the next ones get the number of the night. */
 @Composable
-private fun NightPriceField(state: LodgingState, viewModel: LodgingViewModel, night: Int, nights: Int) {
+private fun NightPriceField(state: LodgingState, viewModel: LodgingViewModel, night: Int, nights: Int, shown: DisplayCurrency) {
     FormField(
         value = state.prices.getOrElse(night - 1) { "" },
         onValueChange = { viewModel.onNightPrice(night, it) },
-        label = if (nights > 1) "Actual price for night $night, ${Money.current.code}" else "Actual price from the booking site, ${Money.current.code}",
+        label = if (nights > 1) "Actual price for night $night, ${shown.code}" else "Actual price from the booking site, ${shown.code}",
         error = state.fieldErrors.getOrNull(night - 1),
         tag = if (night == 1) "lodging_price" else "lodging_price_$night",
         keyboard = KeyboardType.Decimal,
@@ -312,6 +314,7 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
     val state by viewModel.state.collectAsState()
     val calculation by viewModel.calculation.collectAsState()
     val trip = calculation?.selected ?: return
+    val shown = trip.shown()
     val lodging = trip.lines.firstOrNull { it.kind == "lodging" }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -371,15 +374,15 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                 OutlinedButton(
                     onClick = {
                         try {
-                            uriHandler.openUri(Stops.bookingUrl(stop, state.guests))
+                            uriHandler.openUri(Stops.bookingUrl(stop, state.guests, shown.code))
                             linkFailed = null
                         } catch (e: Exception) {
-                            linkFailed = Stops.bookingUrl(stop, state.guests)
+                            linkFailed = Stops.bookingUrl(stop, state.guests, shown.code)
                         }
                     },
                     modifier = Modifier.fillMaxWidth().testTag("search_hotels$suffix"),
                 ) { Text(if (stops.size == 1) "Search accommodation ↗" else "Search accommodation, night ${stop.night} ↗") }
-                NightPriceField(state, viewModel, stop.night, trip.nights)
+                NightPriceField(state, viewModel, stop.night, trip.nights, shown)
             }
             Text(
                 "Opens Booking.com in your browser with the city and dates. Nothing is booked in RouteWise.",
@@ -389,11 +392,11 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
         }
         if (stops.isEmpty()) {
             LodgingClassChips(state, viewModel)
-            NightPriceField(state, viewModel, 1, 1)
+            NightPriceField(state, viewModel, 1, 1, shown)
         }
         if (state.prices.size > 1) {
             Text(
-                "Sum of the nights: ${Money.formatLocal(state.enteredTotal)} " +
+                "Sum of the nights: ${Money.formatLocal(state.enteredTotal, shown)} " +
                     "(${state.filledNights} of ${state.prices.size} nights filled)",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("nights_sum"),
@@ -405,8 +408,8 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                 if (lodging?.status == "user_entered") "Lodging · entered by you" else "Lodging · estimate",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Text(Formatting.eur(lodging?.amountEur), style = MaterialTheme.typography.titleMedium)
-            Text("New total: ${Formatting.eur(trip.totalEur)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("lodging_total"))
+            Text(Formatting.eur(lodging?.amountEur, shown), style = MaterialTheme.typography.titleMedium)
+            Text("New total: ${Formatting.eur(trip.totalEur, shown)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("lodging_total"))
         }
         if (lodging?.status == "user_entered") {
             OutlinedButton(onClick = viewModel::useEstimate, modifier = Modifier.fillMaxWidth().testTag("use_estimate")) { Text("Use estimate again") }

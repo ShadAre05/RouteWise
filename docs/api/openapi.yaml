@@ -776,6 +776,8 @@ paths:
                     departed_at: '2026-11-23T14:36:57.556210+02:00'
                     arrival_at: '2026-11-23T19:12:13.627639+01:00'
                     origin_country: LT
+                    display_currency: EUR
+                    fx_rate: '1'
                     destination_country: PL
                     variant: fastest
                     distance_km: '460.0'
@@ -826,6 +828,8 @@ paths:
                     departed_at: '2026-11-23T13:51:02.860132+01:00'
                     arrival_at: '2026-11-24T15:15:09.568207+01:00'
                     origin_country: PL
+                    display_currency: PLN
+                    fx_rate: '4.4595'
                     destination_country: DE
                     variant: no_tolls
                     distance_km: '460.0'
@@ -974,6 +978,8 @@ paths:
                       departed_at: '2026-11-23T13:51:02.860132+01:00'
                       arrival_at: '2026-11-24T15:15:09.568207+01:00'
                       origin_country: PL
+                      display_currency: PLN
+                      fx_rate: '4.4595'
                       destination_country: DE
                       variant: no_tolls
                       distance_km: '460.0'
@@ -1127,6 +1133,8 @@ paths:
                     departed_at: '2026-11-23T14:36:57.556210+02:00'
                     arrival_at: '2026-11-23T19:12:13.627639+01:00'
                     origin_country: LT
+                    display_currency: EUR
+                    fx_rate: '1'
                     destination_country: PL
                     variant: fastest
                     distance_km: '460.0'
@@ -2333,6 +2341,18 @@ components:
           title: Lodging Class
           description: 'Class of the typical nightly price: economy, standard or comfort'
           default: standard
+        currency:
+          type: string
+          enum:
+          - EUR
+          - PLN
+          - CZK
+          - DKK
+          - HUF
+          title: Currency
+          description: Currency the app shows the trip in. All amounts of the answer stay in euro; the server stores
+            this currency and the ECB rate of the moment with the trip, so the history shows it as it was calculated
+          default: EUR
         lodging_entered_eur:
           anyOf:
           - type: number
@@ -2502,6 +2522,24 @@ components:
           description: Sum of all cost lines
           examples:
           - '50.46'
+        display_currency:
+          type: string
+          enum:
+          - EUR
+          - PLN
+          - CZK
+          - DKK
+          - HUF
+          title: Display Currency
+          description: Currency the trip was shown in when it was calculated (all amounts are in euro)
+          examples:
+          - PLN
+        fx_rate:
+          type: string
+          title: Fx Rate
+          description: Units of `display_currency` for one euro at that time (ECB reference rate); 1 for EUR
+          examples:
+          - '4.4595'
         created_at:
           anyOf:
           - type: string
@@ -2582,6 +2620,8 @@ components:
       - refuel_saving_eur
       - price_date
       - total_eur
+      - display_currency
+      - fx_rate
       - created_at
       - lines
       - refuel_stops
@@ -2597,10 +2637,12 @@ components:
         departed_at: '2026-11-23T14:36:57.556210+02:00'
         destination_country: PL
         destination_label: Warsaw
+        display_currency: EUR
         distance_km: '460.0'
         duration_min: 335
         ferry_lines: []
         fuel_type: petrol95
+        fx_rate: '1'
         id: 6a1d0a76-0929-4e21-8aab-57a495838da8
         lines:
         - amount_eur: '21.85'

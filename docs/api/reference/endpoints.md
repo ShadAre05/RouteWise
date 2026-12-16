@@ -776,6 +776,8 @@ Example, status 200:
       "departed_at": "2026-11-23T13:51:02.860132+01:00",
       "arrival_at": "2026-11-24T15:15:09.568207+01:00",
       "origin_country": "PL",
+      "display_currency": "PLN",
+      "fx_rate": "4.4595",
       "destination_country": "DE",
       "variant": "no_tolls",
       "distance_km": "460.0",
@@ -830,6 +832,8 @@ Example, status 200:
       "departed_at": "2026-11-23T14:36:57.556210+02:00",
       "arrival_at": "2026-11-23T19:12:13.627639+01:00",
       "origin_country": "LT",
+      "display_currency": "EUR",
+      "fx_rate": "1",
       "destination_country": "PL",
       "variant": "fastest",
       "distance_km": "460.0",
@@ -931,6 +935,7 @@ Authentication: `Authorization: Bearer <access token>` required.
 | `vehicle_id` | string (uuid), nullable | no | Omit to use the default vehicle |
 | `daily_limit_h` | decimal (number or numeric string), nullable | no | Maximum driving hours per day (4.0-14.0); splits the trip into days and nights (min 4.0; max 14.0) Example: `8`. |
 | `lodging_class` | one of `economy`, `standard`, `comfort` | no | Class of the typical nightly price: economy, standard or comfort (default standard) |
+| `currency` | one of `EUR`, `PLN`, `CZK`, `DKK`, `HUF` | no | Currency the app shows the trip in. All amounts of the answer stay in euro; the server stores this currency and the ECB rate of the moment with the trip, so the history shows it as it was calculated (default EUR) |
 | `lodging_entered_eur` | decimal (number or numeric string), nullable | no | Your own price per night; replaces the estimate (greater than 0.0) Example: `65.0`. |
 | `start_fuel` | one of `full`, `three_quarter`, `half`, `quarter`, nullable | no | Fuel level at departure (full, three_quarter, half, quarter); enables the refuel plan |
 | `title` | string, nullable | no | Name in the history; defaults to 'origin - destination' (min length 1; max length 120) |
@@ -1001,6 +1006,8 @@ Example, status 201:
   "departed_at": "2026-11-23T14:36:57.556210+02:00",
   "arrival_at": "2026-11-23T19:12:13.627639+01:00",
   "origin_country": "LT",
+  "display_currency": "EUR",
+  "fx_rate": "1",
   "destination_country": "PL",
   "variant": "fastest",
   "distance_km": "460.0",
@@ -1060,6 +1067,8 @@ Example, status 201:
   "departed_at": "2026-11-23T13:51:02.860132+01:00",
   "arrival_at": "2026-11-24T15:15:09.568207+01:00",
   "origin_country": "PL",
+  "display_currency": "PLN",
+  "fx_rate": "4.4595",
   "destination_country": "DE",
   "variant": "no_tolls",
   "distance_km": "460.0",
@@ -1208,6 +1217,8 @@ Example, status 200:
   "departed_at": "2026-11-23T14:36:57.556210+02:00",
   "arrival_at": "2026-11-23T19:12:13.627639+01:00",
   "origin_country": "LT",
+  "display_currency": "EUR",
+  "fx_rate": "1",
   "destination_country": "PL",
   "variant": "fastest",
   "distance_km": "460.0",
@@ -1334,6 +1345,8 @@ Example, status 200:
   "departed_at": "2026-11-23T14:36:57.556210+02:00",
   "arrival_at": "2026-11-23T19:12:13.627639+01:00",
   "origin_country": "LT",
+  "display_currency": "EUR",
+  "fx_rate": "1",
   "destination_country": "PL",
   "variant": "fastest",
   "distance_km": "460.0",

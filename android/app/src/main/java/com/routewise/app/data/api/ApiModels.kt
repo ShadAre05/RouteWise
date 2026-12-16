@@ -67,6 +67,8 @@ data class TripRequest(
     @SerialName("start_fuel") val startFuel: String? = null,
     /** Departure moment with the offset of the start point (ISO 8601); null = now. */
     @SerialName("departure_at") val departureAt: String? = null,
+    /** The currency the app shows the trip in (API 1.7.0); the amounts of the answer stay in euro. */
+    val currency: String = "EUR",
 )
 
 @Serializable
@@ -131,6 +133,9 @@ data class TripDto(
     @SerialName("refuel_saving_eur") val refuelSavingEur: String? = null,
     @SerialName("price_date") val priceDate: String,
     @SerialName("total_eur") val totalEur: String,
+    /** The currency the trip was shown in when it was calculated and the rate of that moment (units per euro). */
+    @SerialName("display_currency") val displayCurrency: String = "EUR",
+    @SerialName("fx_rate") val fxRate: String = "1",
     @SerialName("created_at") val createdAt: String? = null,
     val lines: List<CostLineDto> = emptyList(),
     @SerialName("refuel_stops") val refuelStops: List<RefuelStopDto> = emptyList(),
@@ -183,3 +188,6 @@ data class CurrencyDto(
     @SerialName("per_eur") val perEur: String,
     val decimals: Int = 2,
 )
+
+/** The currency and the rate this trip was calculated with; the history shows the trip in them, not at today's rate. */
+fun TripDto.shown(): com.routewise.app.domain.DisplayCurrency = com.routewise.app.domain.Money.of(displayCurrency, fxRate)

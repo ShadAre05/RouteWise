@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.routewise.app.data.api.TripDto
+import com.routewise.app.data.api.shown
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.MapGeometry
 import com.routewise.app.domain.TripFilter
@@ -235,7 +236,7 @@ private fun TripRow(trip: TripDto, onOpen: (String) -> Unit, onAskDelete: (TripD
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                Text(Formatting.eur(trip.totalEur), style = MaterialTheme.typography.titleMedium)
+                Text(Formatting.eur(trip.totalEur, trip.shown()), style = MaterialTheme.typography.titleMedium)
             }
         }
     }

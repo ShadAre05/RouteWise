@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.routewise.app.data.api.CostLineDto
 import com.routewise.app.data.api.TripDto
+import com.routewise.app.data.api.shown
 import com.routewise.app.domain.Formatting
 import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.TripText
@@ -24,12 +25,12 @@ private fun CostRow(line: CostLineDto, trip: TripDto) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f)) {
             Text(TripText.lineTitle(line, trip.nights), style = MaterialTheme.typography.bodyLarge)
-            TripText.lineDetail(line, trip.destinationLabel)?.let {
+            TripText.lineDetail(line, trip.destinationLabel, trip.shown())?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall)
             }
         }
         Text(
-            if (line.status == "no_data") "no data" else Formatting.eur(line.amountEur),
+            if (line.status == "no_data") "no data" else Formatting.eur(line.amountEur, trip.shown()),
             style = MaterialTheme.typography.bodyLarge,
         )
     }
@@ -44,7 +45,7 @@ fun CostCard(trip: TripDto) {
             HorizontalDivider()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Total", style = MaterialTheme.typography.titleMedium)
-                Text(Formatting.eur(trip.totalEur), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("total"))
+                Text(Formatting.eur(trip.totalEur, trip.shown()), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("total"))
             }
         }
     }
@@ -60,10 +61,15 @@ fun RefuelCard(trip: TripDto) {
         trip.refuelStops.forEachIndexed { index, stop ->
             Text(
                 "${stop.seq}. ${Formatting.countryName(stop.country)} · km ${Formatting.km(stop.kmFromStart).removeSuffix(" km")} · " +
-                    "${stop.liters} l · ${Formatting.perLiter(stop.priceEurL)}" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
+                    "${stop.liters} l · ${Formatting.perLiter(stop.priceEurL, trip.shown())}" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        trip.refuelSavingEur?.let { Text("Saving against filling up only when the tank is nearly empty: ${Formatting.eur(it)}", style = MaterialTheme.typography.bodySmall) }
+        trip.refuelSavingEur?.let {
+            Text(
+                "Saving against filling up only when the tank is nearly empty: ${Formatting.eur(it, trip.shown())}",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
