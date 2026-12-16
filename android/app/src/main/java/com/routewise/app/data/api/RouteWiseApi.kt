@@ -30,4 +30,7 @@ interface RouteWiseApi {
     /** Public reference data. */
     suspend fun fuelTrend(country: String, fuelType: String): List<TrendPointDto>
     suspend fun speedProfiles(): List<SpeedProfileDto>
+
+    /** Euro and the currencies the user can pick for the display, with the rates of the ECB (public). */
+    suspend fun currencies(): CurrenciesDto
 }

@@ -60,7 +60,7 @@ fun RefuelCard(trip: TripDto) {
         trip.refuelStops.forEachIndexed { index, stop ->
             Text(
                 "${stop.seq}. ${Formatting.countryName(stop.country)} · km ${Formatting.km(stop.kmFromStart).removeSuffix(" km")} · " +
-                    "${stop.liters} l · ${stop.priceEurL} €/l" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
+                    "${stop.liters} l · ${Formatting.perLiter(stop.priceEurL)}" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

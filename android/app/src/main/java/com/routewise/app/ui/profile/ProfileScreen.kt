@@ -2,6 +2,7 @@ package com.routewise.app.ui.profile
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.routewise.app.domain.Money
 import com.routewise.app.domain.ThemeMode
 import com.routewise.app.ui.auth.PrivacyDialog
 import com.routewise.app.ui.components.FormField
@@ -29,7 +31,13 @@ import com.routewise.app.ui.components.InfoBanner
 import com.routewise.app.ui.components.LoadingButton
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel, themeMode: ThemeMode = ThemeMode.SYSTEM, onThemeMode: (ThemeMode) -> Unit = {}) {
+fun ProfileScreen(
+    viewModel: ProfileViewModel,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeMode: (ThemeMode) -> Unit = {},
+    currency: String = "EUR",
+    onCurrency: (String) -> Unit = {},
+) {
     val s by viewModel.state.collectAsState()
     BackHandler(enabled = s.changeOpen) { viewModel.closeChange() }
 
@@ -45,6 +53,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, themeMode: ThemeMode = ThemeMode.
             Text("Driver account", style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
             AppearanceRow(themeMode, onThemeMode)
+            CurrencyRow(currency, onCurrency)
             ProfileRow("Privacy notice", "What is stored and why", "privacy_row") { viewModel.showPrivacy(true) }
             ProfileRow("Change password", "Update your sign-in password", "change_password_row", onClick = viewModel::openChange)
             ProfileRow("Log out", null, "logout", onClick = viewModel::logout)
@@ -70,6 +79,28 @@ private fun AppearanceRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** Choice of the currency of all prices (euro or the currency of a supported country). */
+@Composable
+private fun CurrencyRow(selected: String, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Currency", style = MaterialTheme.typography.titleSmall)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Money.currencies.forEach { c ->
+                FilterChip(
+                    selected = c.code == selected,
+                    onClick = { onSelect(c.code) },
+                    label = { Text(c.code) },
+                    modifier = Modifier.testTag("currency_${c.code.lowercase()}"),
+                )
+            }
+        }
+        Text(
+            "Prices, tolls and hotel prices are shown and entered in this currency. Rates: European Central Bank.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

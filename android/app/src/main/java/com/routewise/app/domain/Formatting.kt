@@ -1,7 +1,6 @@
 package com.routewise.app.domain
 
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -11,10 +10,14 @@ object Formatting {
     private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val timeFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH)
 
+    /** An amount of the API (euro) in the currency chosen in Profile, for example "€166.44" or "742.18 zł". */
     fun eur(amount: String?): String {
         val value = amount?.toBigDecimalOrNull() ?: return "no data"
-        return "€" + String.format(Locale.ENGLISH, "%,.2f", value.setScale(2, RoundingMode.HALF_UP))
+        return Money.format(value)
     }
+
+    /** A price per litre of the API (euro) in the chosen currency. */
+    fun perLiter(amount: String?): String = amount?.toBigDecimalOrNull()?.let { Money.perLiter(it) } ?: "-"
 
     fun signedEur(delta: BigDecimal): String {
         val sign = if (delta.signum() > 0) "+" else if (delta.signum() < 0) "−" else ""
@@ -24,7 +27,8 @@ object Formatting {
     /** Difference of two totals as in the route chips: "−8.32" (the unit is clear from the total next to it). */
     fun signedAmount(delta: BigDecimal): String {
         val sign = if (delta.signum() > 0) "+" else if (delta.signum() < 0) "−" else ""
-        return sign + String.format(Locale.ENGLISH, "%,.2f", delta.abs().setScale(2, RoundingMode.HALF_UP))
+        val decimals = Money.current.decimals
+        return sign + String.format(Locale.ENGLISH, "%,.${decimals}f", Money.fromEur(delta.abs()))
     }
 
     fun km(distance: String?): String {

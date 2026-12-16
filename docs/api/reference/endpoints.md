@@ -1671,6 +1671,60 @@ Example, status 200:
 ]
 ```
 
+### GET /api/v1/currencies
+
+**Display currencies and rates**
+
+The euro and the currencies of the supported countries with the ECB reference rate (units per euro).
+All amounts of the API are in euro; the app converts them for display and converts a price typed in
+the chosen currency back to euro. Public. `source` is `fallback` when the ECB could not be reached.
+
+Authentication: none (public).
+
+**Responses**
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Success | [CurrenciesOut](data-models.md#currenciesout) |
+
+Example, status 200:
+
+*Rates of the ECB of 10 Dec 2026*
+
+```json
+{
+  "rates_date": "2026-12-10",
+  "source": "ecb",
+  "currencies": [
+    {
+      "code": "EUR",
+      "per_eur": "1",
+      "decimals": 2
+    },
+    {
+      "code": "CZK",
+      "per_eur": "24.474",
+      "decimals": 2
+    },
+    {
+      "code": "DKK",
+      "per_eur": "7.474",
+      "decimals": 2
+    },
+    {
+      "code": "HUF",
+      "per_eur": "367.63",
+      "decimals": 0
+    },
+    {
+      "code": "PLN",
+      "per_eur": "4.4595",
+      "decimals": 2
+    }
+  ]
+}
+```
+
 ### GET /api/v1/fuel-prices
 
 **Latest national fuel prices (US-09)**

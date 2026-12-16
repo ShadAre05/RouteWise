@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.clients.ecb import EcbClient
 from app.clients.osrm import OsrmClient
 from app.core.config import Settings, get_settings
 from app.core.constants import ROLE_ADMIN
@@ -15,6 +16,7 @@ from app.core.security import TokenClaims, decode_access_token
 from app.db.session import transactional_session
 from app.repositories import sql_repositories as sql
 from app.services.auth_service import AuthService
+from app.services.currency_service import CurrencyService
 from app.services.place_service import PlaceService
 from app.services.reference_service import ReferenceService
 from app.services.trip_service import TripService
@@ -91,3 +93,14 @@ def reference_service(session: Session = Depends(anonymous_session)) -> Referenc
 
 def user_id_of(claims: TokenClaims = Depends(current_claims)) -> uuid.UUID:
     return claims.user_id
+
+
+_currency_service: CurrencyService | None = None
+
+
+def currency_service(settings: Settings = Depends(settings_dep)) -> CurrencyService:
+    """One service per process: its cache keeps the ECB rates for six hours."""
+    global _currency_service
+    if _currency_service is None:
+        _currency_service = CurrencyService(EcbClient(settings.geocoder_user_agent))
+    return _currency_service

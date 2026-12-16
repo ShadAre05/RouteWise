@@ -362,3 +362,11 @@ def test_polish_concession_sections_are_charged_by_the_route_line_in_the_real_da
             "A4 Myslowice plaza",
         ]
     engine.dispose()
+
+
+def test_currencies_are_public_and_start_with_the_euro(client):
+    body = client.get("/api/v1/currencies").json()
+    assert body["source"] in ("ecb", "fallback")
+    assert [c["code"] for c in body["currencies"]] == ["EUR", "CZK", "DKK", "HUF", "PLN"]
+    assert body["currencies"][0]["per_eur"] == "1" or float(body["currencies"][0]["per_eur"]) == 1.0
+    assert next(c for c in body["currencies"] if c["code"] == "HUF")["decimals"] == 0

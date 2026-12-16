@@ -38,8 +38,8 @@ object DetailsText {
     fun trendRows(points: List<TrendPointDto>): List<TrendRow> {
         val sorted = points.sortedBy { it.bulletinDate }
         return sorted.mapIndexed { index, point ->
-            val price = BigDecimal(point.priceEurL)
-            val change = if (index == 0) null else price - BigDecimal(sorted[index - 1].priceEurL)
+            val price = Money.fuelValue(BigDecimal(point.priceEurL))
+            val change = if (index == 0) null else price - Money.fuelValue(BigDecimal(sorted[index - 1].priceEurL))
             TrendRow(shortDate(point.bulletinDate), "${price.toPlainString()}" + (change?.let { " · ${signed(it)}" } ?: ""))
         }.reversed()
     }
@@ -55,9 +55,9 @@ object DetailsText {
 
     private fun signed(value: BigDecimal): String =
         when (value.signum()) {
-            0 -> "0.000"
-            1 -> "+" + value.setScale(3, RoundingMode.HALF_UP).toPlainString()
-            else -> "−" + value.abs().setScale(3, RoundingMode.HALF_UP).toPlainString()
+            0 -> BigDecimal.ZERO.setScale(Money.fuelDecimals).toPlainString()
+            1 -> "+" + value.setScale(Money.fuelDecimals, RoundingMode.HALF_UP).toPlainString()
+            else -> "−" + value.abs().setScale(Money.fuelDecimals, RoundingMode.HALF_UP).toPlainString()
         }
 
     fun trendNote(points: List<TrendPointDto>): String? = if (points.size in 1..11) Messages.fewWeeks(points.size) else null

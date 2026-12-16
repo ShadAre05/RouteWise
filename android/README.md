@@ -362,3 +362,14 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
   engine.
 - The release build is not signed and not obfuscated; only the debug APK is produced.
 - Adaptive layout follows the window width (phone, small tablet or unfolded foldable, tablet). The posture of a foldable (half-opened, table-top) is not used, only the size of the window; it is not checked on a real foldable device.
+
+## Display currency (Profile)
+Profile has a currency setting: EUR, CZK, DKK, HUF or PLN (kept in the preferences of the app). The API calculates and
+stores euro only. `domain/Money.kt` converts every amount for display (fuel, roads, lodging, differences between
+routes, prices per litre, the trend of fuel prices); a price typed for a night is read in the chosen currency and sent
+to the server in euro (`lodging_entered_eur`). The rates come from `GET /currencies` (ECB reference rates, loaded at the
+start); without a connection the rates of 10 Dec 2026 built into the app are used. The link to Booking.com gets
+`selected_currency=<code>` for the currencies other than the euro (the parameter is not documented by Booking.com;
+if the site ignores it, the prices there stay in its own currency). Rounding: every amount is converted and rounded
+on its own, so a total can differ from the sum of its lines by a few hundredths. An old trip in the history is shown at
+the rate of today.

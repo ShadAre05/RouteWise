@@ -152,3 +152,12 @@ class Trip:
     route_line: list[tuple[float, float]] = field(default_factory=list)  # (lon, lat); stored coarsened
     # ferry crossings of the route (POST /trips only; not stored): drawn dashed on the map
     ferry_lines: list[list[tuple[float, float]]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class CurrencyRates:
+    """Units of each currency for one euro on a day; `source` is "ecb" or "fallback" (fixed values of 10 Dec 2026)."""
+
+    day: date
+    rates: dict[str, Decimal]
+    source: str

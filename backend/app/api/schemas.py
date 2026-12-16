@@ -440,3 +440,17 @@ class LodgingRateOut(BaseModel):
     checked_on: date
 
     model_config = ConfigDict(populate_by_name=True)
+
+
+class CurrencyOut(BaseModel):
+    code: str = Field(description="ISO 4217 code of the currency", examples=["PLN"])
+    per_eur: Decimal = Field(description="Units of the currency for one euro", examples=["4.4595"])
+    decimals: int = Field(description="Digits after the decimal point that the currency shows", examples=[2])
+
+
+class CurrenciesOut(BaseModel):
+    rates_date: date = Field(description="Day of the ECB reference rates", examples=["2026-12-10"])
+    source: Literal["ecb", "fallback"] = Field(
+        description="`ecb`: the daily reference rates; `fallback`: fixed values of 10 Dec 2026 (the ECB did not answer)"
+    )
+    currencies: list[CurrencyOut]

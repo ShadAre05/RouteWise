@@ -11,6 +11,7 @@ import com.routewise.app.data.api.VehicleDto
 import com.routewise.app.data.api.VehicleRequest
 import com.routewise.app.data.session.Session
 import com.routewise.app.data.session.Tokens
+import com.routewise.app.domain.Money
 import com.routewise.app.domain.Place
 import com.routewise.app.domain.PlaceCatalog
 import com.routewise.app.domain.PlaceLookup
@@ -135,4 +136,14 @@ class ReferenceRepository(private val api: RouteWiseApi) {
         api.fuelTrend(country, fuelType).sortedBy { it.bulletinDate }
 
     suspend fun speedProfiles(): List<SpeedProfileDto> = api.speedProfiles()
+
+    /** Takes the current rates of the server into [Money]; when the server cannot be reached the built-in rates stay. */
+    suspend fun refreshCurrencies() {
+        val dto = api.currencies()
+        Money.update(
+            dto.currencies.mapNotNull { c ->
+                c.perEur.toBigDecimalOrNull()?.let { Money.build(c.code, c.perEur, c.decimals) }
+            },
+        )
+    }
 }

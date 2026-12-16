@@ -35,6 +35,7 @@ import com.routewise.app.data.Calculation
 import com.routewise.app.data.api.TrendPointDto
 import com.routewise.app.domain.DetailsText
 import com.routewise.app.domain.Formatting
+import com.routewise.app.domain.Money
 import com.routewise.app.domain.RefuelTime
 import com.routewise.app.domain.Stops
 import com.routewise.app.domain.TripText
@@ -151,7 +152,7 @@ fun RefuelPlanScreen(calculation: Calculation?, onAddFuelLevel: () -> Unit) {
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    "+${stop.liters} l · ${stop.priceEurL} €/l" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
+                    "+${stop.liters} l · ${Formatting.perLiter(stop.priceEurL)}" + (stopMinutes.getOrNull(index)?.let { " · $it min" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -205,7 +206,7 @@ fun FuelTrendScreen(viewModel: FuelTrendViewModel) {
             }
         }
         Text(
-            "${Formatting.fuelName(state.fuelType)} · ${state.country?.let { Formatting.countryName(it) } ?: ""} · EUR per liter",
+            "${Formatting.fuelName(state.fuelType)} · ${state.country?.let { Formatting.countryName(it) } ?: ""} · ${Money.current.code} per liter",
             style = MaterialTheme.typography.titleSmall,
         )
         when (val points = state.points) {
@@ -235,7 +236,7 @@ fun FuelTrendScreen(viewModel: FuelTrendViewModel) {
 
 @Composable
 private fun TrendChart(points: List<TrendPointDto>) {
-    val values = points.map { it.priceEurL.toFloatOrNull() ?: 0f }
+    val values = points.map { it.priceEurL.toBigDecimalOrNull()?.let { eur -> Money.fuelValue(eur).toFloat() } ?: 0f }
     if (values.size < 2) return
     val line = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
@@ -245,8 +246,8 @@ private fun TrendChart(points: List<TrendPointDto>) {
     SectionCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.height(140.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Text("%.3f".format(java.util.Locale.ENGLISH, max), style = MaterialTheme.typography.labelSmall)
-                Text("%.3f".format(java.util.Locale.ENGLISH, min), style = MaterialTheme.typography.labelSmall)
+                Text("%.${Money.fuelDecimals}f".format(java.util.Locale.ENGLISH, max), style = MaterialTheme.typography.labelSmall)
+                Text("%.${Money.fuelDecimals}f".format(java.util.Locale.ENGLISH, min), style = MaterialTheme.typography.labelSmall)
             }
             Canvas(Modifier.weight(1f).height(140.dp).testTag("trend_chart")) {
                 val pad = 8.dp.toPx()
@@ -282,7 +283,7 @@ private fun NightPriceField(state: LodgingState, viewModel: LodgingViewModel, ni
     FormField(
         value = state.prices.getOrElse(night - 1) { "" },
         onValueChange = { viewModel.onNightPrice(night, it) },
-        label = if (nights > 1) "Actual price for night $night, EUR" else "Actual price from the booking site, EUR",
+        label = if (nights > 1) "Actual price for night $night, ${Money.current.code}" else "Actual price from the booking site, ${Money.current.code}",
         error = state.fieldErrors.getOrNull(night - 1),
         tag = if (night == 1) "lodging_price" else "lodging_price_$night",
         keyboard = KeyboardType.Decimal,
@@ -392,7 +393,7 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
         }
         if (state.prices.size > 1) {
             Text(
-                "Sum of the nights: ${Formatting.eur(state.enteredTotal.setScale(2).toPlainString())} " +
+                "Sum of the nights: ${Money.formatLocal(state.enteredTotal)} " +
                     "(${state.filledNights} of ${state.prices.size} nights filled)",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("nights_sum"),

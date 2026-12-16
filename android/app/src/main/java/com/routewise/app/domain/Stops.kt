@@ -79,10 +79,10 @@ object Stops {
     fun firstStop(request: TripRequest, trip: TripDto): OvernightStop? = stops(request, trip).firstOrNull()
 
     /** Link that opens a hotel search with the city, dates and guests filled in. */
-    fun bookingUrl(stop: OvernightStop, guests: Int): String {
+    fun bookingUrl(stop: OvernightStop, guests: Int, currency: String = Money.code): String {
         val city = URLEncoder.encode("${stop.place.name}, ${Formatting.countryName(stop.place.countryCode)}", "UTF-8")
         return "https://www.booking.com/searchresults.html?ss=$city&checkin=${stop.checkIn}&checkout=${stop.checkOut}" +
-            "&group_adults=$guests&no_rooms=1"
+            "&group_adults=$guests&no_rooms=1" + if (currency == "EUR") "" else "&selected_currency=$currency"
     }
 
     fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

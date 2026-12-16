@@ -110,6 +110,8 @@ class HttpRouteWiseApi(
 
     override suspend fun speedProfiles(): List<SpeedProfileDto> = decode(call("GET", "speed-profiles", null, false))
 
+    override suspend fun currencies(): CurrenciesDto = decode(call("GET", "currencies", null, false))
+
     // ---- transport ------------------------------------------------------------------------------------------
 
     /** Sends the request; on 401 renews the tokens once and repeats it. Throws [ApiException] unless 2xx. */

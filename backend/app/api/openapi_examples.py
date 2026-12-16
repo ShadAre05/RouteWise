@@ -317,6 +317,20 @@ RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Example]] = {
             {"code": "DK", "name": "Denmark", "timezone": "Europe/Copenhagen"},
         ],
     ),
+    ("currencies", "200"): one(
+        "Rates of the ECB of 10 Dec 2026",
+        {
+            "rates_date": "2026-12-10",
+            "source": "ecb",
+            "currencies": [
+                {"code": "EUR", "per_eur": "1", "decimals": 2},
+                {"code": "CZK", "per_eur": "24.474", "decimals": 2},
+                {"code": "DKK", "per_eur": "7.474", "decimals": 2},
+                {"code": "HUF", "per_eur": "367.63", "decimals": 0},
+                {"code": "PLN", "per_eur": "4.4595", "decimals": 2},
+            ],
+        },
+    ),
     ("fuel_prices", "200"): one(
         "Latest petrol 95 prices (first three of eleven)",
         [

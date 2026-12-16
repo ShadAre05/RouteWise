@@ -132,6 +132,16 @@ fun RouteWiseRoot(container: AppContainer) {
     LaunchedEffect(container) {
         container.notifier.events.collect { snackbar.showSnackbar(it) }
     }
+    LaunchedEffect(container) {
+        // current rates of the server; without them the built-in rates of 10 Dec 2026 are used
+        try {
+            container.reference.refreshCurrencies()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            container.logger.warn("currency rates not loaded: ${e.message}")
+        }
+    }
     val tokens by container.session.tokens.collectAsState()
     val expired by container.session.expired.collectAsState()
     LaunchedEffect(tokens == null) {
@@ -296,7 +306,8 @@ private fun MainApp(container: AppContainer) {
                                 ProfileViewModel(container.auth, container.errors, container.notifier)
                             })
                             val themeMode by container.themeStore.mode.collectAsState()
-                            ProfileScreen(vm, themeMode, container.themeStore::set)
+                            val currency by container.currencyStore.code.collectAsState()
+                            ProfileScreen(vm, themeMode, container.themeStore::set, currency, container.currencyStore::set)
                         }
                     }
                 }

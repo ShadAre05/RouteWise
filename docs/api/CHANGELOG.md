@@ -14,6 +14,10 @@ is charged in it too where the route uses a motorway (before it was not charged,
 two plazas) are charged as fixed-price sections found by the route line; the per-km average (0.098 EUR/km) that was
 applied to every road with the OSM toll tag is removed (it counted truck-only roads, about 29 EUR on Vilnius–Vienna).
 
+**Currencies:** the new public `GET /currencies` returns the euro and the currencies of the supported countries (PLN, CZK,
+DKK, HUF) with the ECB reference rate (units per euro, `rates_date`, `source`; fixed rates of 10 Dec 2026 when the ECB
+does not answer). All amounts of the API stay in euro: the app converts them for display and a typed price back to euro.
+
 **Ferries:** the `fastest` and the `shortest` route may use a ferry again; `no_tolls` avoids ferries. `POST /trips`
 returns the new field `ferry_lines` (the ferry crossings as lines of `[lon, lat]` points, drawn dashed on the map).
 `GET /trips/{id}` and the list return an empty list: the history keeps no ferry lines. The price of a crossing is a

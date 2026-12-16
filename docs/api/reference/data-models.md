@@ -33,6 +33,22 @@ One line of the cost breakdown. The total of a trip is the sum of its lines.
 | `name` | string | yes |  |
 | `timezone` | string | yes |  |
 
+## CurrenciesOut
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `rates_date` | string (date) | yes | Day of the ECB reference rates Example: `"2026-12-10"`. |
+| `source` | one of `ecb`, `fallback` | yes | `ecb`: the daily reference rates; `fallback`: fixed values of 10 Dec 2026 (the ECB did not answer) |
+| `currencies` | array of [CurrencyOut](data-models.md#currencyout) | yes |  |
+
+## CurrencyOut
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `code` | string | yes | ISO 4217 code of the currency Example: `"PLN"`. |
+| `per_eur` | string | yes | Units of the currency for one euro Example: `"4.4595"`. |
+| `decimals` | integer | yes | Digits after the decimal point that the currency shows Example: `2`. |
+
 ## ErrorBody
 
 | Field | Type | Required | Description |

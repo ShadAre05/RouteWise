@@ -168,3 +168,18 @@ data class ErrorBodyDto(
     val message: String,
     @SerialName("request_id") val requestId: String? = null,
 )
+
+/** Rates of the display currencies (`GET /currencies`): [CurrencyDto.perEur] units of the currency for one euro. */
+@Serializable
+data class CurrenciesDto(
+    @SerialName("rates_date") val ratesDate: String = "",
+    val source: String = "",
+    val currencies: List<CurrencyDto> = emptyList(),
+)
+
+@Serializable
+data class CurrencyDto(
+    val code: String,
+    @SerialName("per_eur") val perEur: String,
+    val decimals: Int = 2,
+)

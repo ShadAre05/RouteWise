@@ -11,6 +11,7 @@ import com.routewise.app.data.api.ApiErrorKind
 import com.routewise.app.data.api.ApiException
 import com.routewise.app.data.api.TrendPointDto
 import com.routewise.app.domain.DetailsText
+import com.routewise.app.domain.Money
 import com.routewise.app.domain.Validators
 import com.routewise.app.ui.Load
 import java.math.BigDecimal
@@ -159,7 +160,8 @@ class LodgingViewModel(
             _state.update { it.copy(fieldErrors = it.fieldErrors.toMutableList().also { list -> list[list.lastIndex] = message }) }
             return
         }
-        recalculate(total.toPlainString())
+        // the prices are typed in the display currency; the API takes euro
+        recalculate(Money.toEur(total).toPlainString())
     }
 
     fun useEstimate() {

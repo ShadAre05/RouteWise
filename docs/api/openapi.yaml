@@ -1693,6 +1693,45 @@ paths:
                     class: comfort
                     nightly_eur: '108.00'
                     checked_on: '2026-11-22'
+  /api/v1/currencies:
+    get:
+      tags:
+      - reference data
+      summary: Display currencies and rates
+      description: |
+        The euro and the currencies of the supported countries with the ECB reference rate (units per euro).
+        All amounts of the API are in euro; the app converts them for display and converts a price typed in
+        the chosen currency back to euro. Public. `source` is `fallback` when the ECB could not be reached.
+      operationId: currencies
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrenciesOut'
+              examples:
+                default:
+                  summary: Rates of the ECB of 10 Dec 2026
+                  value:
+                    rates_date: '2026-12-10'
+                    source: ecb
+                    currencies:
+                    - code: EUR
+                      per_eur: '1'
+                      decimals: 2
+                    - code: CZK
+                      per_eur: '24.474'
+                      decimals: 2
+                    - code: DKK
+                      per_eur: '7.474'
+                      decimals: 2
+                    - code: HUF
+                      per_eur: '367.63'
+                      decimals: 0
+                    - code: PLN
+                      per_eur: '4.4595'
+                      decimals: 2
 components:
   schemas:
     ChangePasswordRequest:
@@ -1794,6 +1833,60 @@ components:
       - name
       - timezone
       title: CountryOut
+    CurrenciesOut:
+      properties:
+        rates_date:
+          type: string
+          format: date
+          title: Rates Date
+          description: Day of the ECB reference rates
+          examples:
+          - '2026-12-10'
+        source:
+          type: string
+          enum:
+          - ecb
+          - fallback
+          title: Source
+          description: '`ecb`: the daily reference rates; `fallback`: fixed values of 10 Dec 2026 (the ECB did not
+            answer)'
+        currencies:
+          items:
+            $ref: '#/components/schemas/CurrencyOut'
+          type: array
+          title: Currencies
+      type: object
+      required:
+      - rates_date
+      - source
+      - currencies
+      title: CurrenciesOut
+    CurrencyOut:
+      properties:
+        code:
+          type: string
+          title: Code
+          description: ISO 4217 code of the currency
+          examples:
+          - PLN
+        per_eur:
+          type: string
+          title: Per Eur
+          description: Units of the currency for one euro
+          examples:
+          - '4.4595'
+        decimals:
+          type: integer
+          title: Decimals
+          description: Digits after the decimal point that the currency shows
+          examples:
+          - 2
+      type: object
+      required:
+      - code
+      - per_eur
+      - decimals
+      title: CurrencyOut
     ErrorBody:
       properties:
         code:

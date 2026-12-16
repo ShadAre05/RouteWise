@@ -108,8 +108,10 @@ object TripText {
         else -> when (line.kind) {
             "fuel" -> {
                 val km = line.distanceKm?.toBigDecimalOrNull()?.setScale(0, RoundingMode.HALF_UP)?.toPlainString()
-                val price = line.unitPrice?.toBigDecimalOrNull()?.setScale(2, RoundingMode.HALF_UP)?.toPlainString()
-                if (km != null && price != null) "$km km × $price €/l" else null
+                val unit = line.unitPrice?.toBigDecimalOrNull()
+                // the euro keeps two digits here, other currencies show the digits of the price per litre
+                val price = unit?.let { if (Money.code == "EUR") it.setScale(2, RoundingMode.HALF_UP).toPlainString() else Money.fuelValue(it).toPlainString() }
+                if (km != null && price != null) "$km km × $price ${Money.current.symbol}/l" else null
             }
             "road" -> if (line.amountEur?.toBigDecimalOrNull()?.signum() == 0) "No charge for passenger cars" else "Included in total"
             else -> null

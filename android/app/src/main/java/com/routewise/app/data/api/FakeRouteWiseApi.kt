@@ -197,6 +197,21 @@ class FakeRouteWiseApi(
         }
     }
 
+    override suspend fun currencies(): CurrenciesDto {
+        pause()
+        return CurrenciesDto(
+            "2026-12-10",
+            "fallback",
+            listOf(
+                CurrencyDto("EUR", "1", 2),
+                CurrencyDto("CZK", "24.474", 2),
+                CurrencyDto("DKK", "7.474", 2),
+                CurrencyDto("HUF", "367.63", 0),
+                CurrencyDto("PLN", "4.4595", 2),
+            ),
+        )
+    }
+
     // ---- helpers --------------------------------------------------------------------------------------------
 
     private suspend fun pause() {
