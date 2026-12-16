@@ -17,9 +17,11 @@
 Android app (Kotlin, Jetpack Compose)
         │  HTTPS / JSON
 FastAPI back-end ──► OSRM (self-hosted routing)
-        │          └► Mapbox (map tiles and geocoding only)
+        │          └► Nominatim / OpenStreetMap (place search and naming of map points)
+        │  ECB rates (display currencies)
 PostgreSQL 16 + PostGIS   (borders, prices, tariffs, users, history)
 ```
+The map in the app is osmdroid with OpenStreetMap tiles; the weather note is read by the app from Open-Meteo.
 Everything on the server side runs in Docker Compose. Images, containers, environment variables, diagrams and the "claimed → where → how to verify" table: [docs/containerization.md](docs/containerization.md).
 
 ## Repository
@@ -58,10 +60,11 @@ after the first start, remove the old database volume first: `docker compose dow
 | Android app | demo mode needs no server: download the APK from the latest run of the **Android** workflow (Actions, artifact `routewise-debug-apk`), log in with `demo@routewise.app` / `demo-password-1`. The artifact `routewise-server-apk` is the same app against the production server (register a new account). With the real back-end: `android/README.md`, section 2.3 |
 
 ## Status
-The database, the back-end, the Android client and the containerized deployment are implemented and tested. A production
+The database, the back-end (API 1.7.0, 26 operations), the Android client and the containerized deployment are implemented and tested:
+257 back-end tests (coverage 90 % unit, 96 % with integration), 97 database checks, 188 Android unit tests. A production
 instance runs on a Hetzner server behind HTTPS (`docs/deployment.md`, `docs/containerization.md`). The production server
-uses its own OSRM with the map data of eleven countries (LT, LV, EE, PL, CZ, SK, DE, DK, AT, HU, SI). Not done yet: automatic
-deployment after a push. Cities and addresses are searched by text or chosen on a map (OpenStreetMap).
+uses its own OSRM with the map data of eleven countries (LT, LV, EE, PL, CZ, SK, DE, DK, AT, HU, SI). Road charges cover vignettes, bridges, ferries and the Polish concession motorways; amounts can be shown in EUR, PLN, CZK, DKK or HUF; a night is estimated at 60 EUR (or the price the user types). Not done yet: automatic
+deployment after a push, the usability test with real users and the load test. Cities and addresses are searched by text or chosen on a map (OpenStreetMap).
 
 ## Security note
 No keys or passwords are stored in this repository. Credentials are read from environment variables (see `.env.example`, `backend/.env.example`, `database/.env.example`).

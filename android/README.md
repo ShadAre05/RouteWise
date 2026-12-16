@@ -20,7 +20,7 @@ Status of this document: it describes the code in this folder. Everything that i
 | 401 / 403 / 404 / 500 handling | `data/api/ApiException.kt` maps status and error code, `HttpRouteWiseApi` renews the token on 401 |
 | Typed API layer | `data/api/ApiModels.kt` (DTOs), `RouteWiseApi.kt` (interface), `HttpRouteWiseApi.kt` (HTTP) |
 | No tokens in code | Tokens are received at run time and kept in `EncryptedSharedPreferences` (`data/session/Session.kt`) |
-| Unit tests (>= 3 components) | `app/src/test/.../domain`, `.../data`, `.../ui` – 85 tests, see [Tests](#5-tests) |
+| Unit tests (>= 3 components) | `app/src/test/.../domain`, `.../data`, `.../ui` – 188 tests, see [Tests](#5-tests) |
 | UI / e2e tests | `app/src/test/.../ui/AppFlowTest.kt` – 2 tests with Compose test and Robolectric |
 
 ## 2. How to get and run the app
@@ -152,7 +152,7 @@ flowchart LR
     Start([Open app]) --> Has{Session?}
     Has -- no --> Login[Log in / Create account]
     Login -- valid --> Plan
-    Has -- yes --> Plan[Plan: from, to, hours per day, lodging]
+    Has -- yes --> Plan[Plan: from, to, hours per day]
     Plan -- "no car" --> Cars[Vehicles: add a car]
     Cars --> Plan
     Plan -- Calculate --> Budget[Budget: total, costs, 3 route chips]
@@ -172,7 +172,7 @@ flowchart LR
    An invalid form shows the banner "The car was not saved. Fix the N fields marked above." The first car explains
    why it is needed and returns to Plan after saving. Delete is in the edit form and asks for confirmation.
 3. **Plan (SCR-03).** From / To by the name of a city or an address (at least three letters; suggestions appear after a short pause), optional *Departure* (date and time, local time at the start; "Now" by default), daily limit stepper 4–14 h, *Fuel at start*
-   (Full, ¾, ½, ¼; only for a car with a tank size), overnight class, car selector. **Calculate** is disabled and
+   (Full, ¾, ½, ¼; only for a car with a tank size), car selector. **Calculate** is disabled and
    says why ("Set the destination to calculate"). Places outside the eleven countries are refused with the message of
    the specification. Without a car a banner leads to *Vehicles*.
 4. **Trip budget (SCR-04).** Route chips with total and the difference to the fastest route ("−8.32 · +35 min",
@@ -269,21 +269,27 @@ Run with `./gradlew testDebugUnitTest`. All tests run on the JVM; no emulator is
 |---|---|---|
 | `ValidatorsTest` | validation rules | 9 |
 | `FormattingTest` | money, time and name formatting | 4 |
+| `MoneyTest` | display currency: conversion, rounding, typed price back to euro, the trip in its own currency, Booking.com currency parameter | 7 |
 | `TripFilterTest` | History search, fuel filter and the five sort orders | 10 |
-| `ThemeModeTest`, `ThemeTest` | choice of the theme and its storage, contrast of both palettes, the chosen theme reaches the screen | 6 |
+| `ThemeModeTest`, `ThemeTest` | choice of the theme and its storage, contrast of both palettes, the chosen theme reaches the screen | 8 |
 | `AdaptiveTest` | width class for a phone, an unfolded foldable and a tablet | 3 |
-| `TripTextTest` | texts of a trip: route title, km per country, price age, arrival and check-in hint, cost explanations | 9 |
-| `HttpRouteWiseApiTest` | API client against a mock HTTP server: bearer header, token refresh and retry, failed refresh, 403/404/422/500 mapping, unreachable server | 9 |
+| `TripTextTest` | texts of a trip: route title, km per country, price age, arrival and check-in hint, cost explanations | 14 |
+| `DayPlanTest`, `RefuelTimeTest` | night hours, start of each day at 08:00, arrival, the 30-minute tolerance of the last day, time of a refuel stop by local time | 11 |
+| `MapGeometryTest` | coordinates of the route line, bounds, markers of the nights, saved trip without a line | 6 |
+| `HttpRouteWiseApiTest` | API client against a mock HTTP server: bearer header, token refresh and retry, failed refresh, 403/404/422/500 mapping, unreachable server | 14 |
+| `PlaceRepositoryTest`, `PickPlaceViewModelTest` | place search with the built-in list as fallback, naming of a map point, long press, own position, late answers dropped | 15 |
 | `TripCalculatorTest` | one history entry per calculation, switching the route, deltas, a variant with no route and a variant that failed | 6 |
+| `DemoRefuelTimeTest`, `DemoPriceDateTest` | demo mode: refuel stop time, dates of demo prices | 5 |
 | `AuthViewModelTest` | tabs, validation, live counter, wrong password, taken e-mail | 7 |
 | `VehiclesViewModelTest` | list, invalid form, add, delete with confirmation | 4 |
-| `PlanViewModelTest` | disabled Calculate with a reason, unsupported place, search rules, limit stepper, fuel at start, result | 6 |
+| `PlanViewModelTest` | disabled Calculate with a reason, unsupported place, search rules, limit stepper, fuel at start, departure, result | 20 |
 | `ProfileViewModelTest` | password rules, wrong current password, delete with password | 7 |
 | `DetailsTextTest` | speed rows and limits, season, price trend rows and changes, lodging price rules | 8 |
 | `DetailsViewModelsTest` | lodging price per night and their sum, restore, trend load and empty history, route details, offline History from the cache | 10 |
-| `StopsWeatherTest` | overnight stops (points of the real route from the server, straight-line fallback, one stop per night), dates, decoding of `overnight_stops`, hotel search link, weather response parsing and text | 11 |
+| `StopsWeatherTest` | overnight stops (points of the real route, one stop per night), town names, dates, hotel search link, weather parsing and text | 14 |
 | `TripCacheTest` | offline History file: save and read after a restart, missing file, damaged file, clear | 4 |
 | `AppFlowTest` | UI: validation messages on the login screen. End to end: log in, plan Vilnius → Warsaw, see the total, the route chips and the saved badge | 2 |
+| **Total** | | **188** |
 
 ## 6. Technology choices
 
@@ -373,6 +379,6 @@ The fuel price trend uses the current setting. A price typed for a night is read
 to the server in euro (`lodging_entered_eur`). The rates come from `GET /currencies` (ECB reference rates, loaded at the
 start); without a connection the rates of 10 Dec 2026 built into the app are used. The link to Booking.com gets
 `selected_currency=<code>`, also for the euro (without it the site shows the currency of the device's region; the
-parameter is not documented by Booking.com, and it is not verified that the site always follows it). A town name that
+parameter is not documented by Booking.com; it was checked by hand in the app that the site follows it). A town name that
 the geocoder gives with a municipality prefix ("Gmina Lyszkowice") is cleaned before the search. Rounding: every amount is converted and rounded
 on its own, so a total can differ from the sum of its lines by a few hundredths.
