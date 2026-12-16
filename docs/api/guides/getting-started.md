@@ -5,7 +5,7 @@ This guide takes you from nothing to your first saved trip calculation in about 
 ## 1. What the API does
 RouteWise calculates what a car trip across Europe costs before you leave: fuel, road charges (tolls and
 vignettes) and lodging for multi-day trips. It covers Lithuania, Latvia, Estonia, Poland, Germany, Denmark,
-Czechia and Slovakia. Every calculation can be saved to a per-user history.
+Czechia, Slovakia, Austria, Hungary and Slovenia. Every calculation can be saved to a per-user history.
 
 | Fact | Value |
 |---|---|

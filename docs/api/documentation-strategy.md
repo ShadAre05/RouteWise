@@ -66,6 +66,6 @@ silently disagree with the implementation. The generated file is committed to th
   repository yet.
 - The mock server is the Prism tool run locally; there is no hosted sandbox, and no consumer-driven contract test
   (for example Pact) because the Android application, the only consumer, is not written yet.
-- The reference pages list the first rows of long reference lists (for example three of eight countries) in
+- The reference pages list the first rows of long reference lists (for example three of eleven countries) in
   the examples.
 - The documentation is in English only.
