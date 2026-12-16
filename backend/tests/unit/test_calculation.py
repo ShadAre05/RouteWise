@@ -10,7 +10,7 @@ from app.services import cost_calculator as calc
 from app.services.country_split import normalize_legs
 from app.services.refuel_planner import plan_refuel
 from app.services.schedule import day_start, plan_schedule, season_for
-from app.services.travel_time import driving_minutes
+from app.services.travel_time import driving_minutes, leg_minutes
 
 START = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 
@@ -69,6 +69,26 @@ def test_driving_minutes_uses_profile_and_falls_back_to_osrm_share():
     legs = [L("LT", D(100)), L("XX", D(100))]
     minutes = driving_minutes(legs, {"LT": SpeedProfile("LT", D(100), 130, None)}, D(200))
     assert minutes == D(60) + D(100)  # 100 km at 100 km/h + half of 200 minutes
+
+
+def test_leg_minutes_split_the_time_of_the_steps_between_countries():
+    # 100 km in LT take 1 hour, the next 100 km in PL take 2 hours: the legs follow the steps, not the average speed
+    legs = [L("LT", D(100)), L("PL", D(100))]
+    timeline = [(100_000.0, 3_600.0), (200_000.0, 10_800.0)]
+    assert leg_minutes(legs, {}, D(999), timeline) == [D(60), D(120)]
+    assert leg_minutes(legs, {}, D(999), timeline, D("1.5")) == [D(90), D(180)]
+
+
+def test_leg_minutes_cut_a_step_where_the_border_lies():
+    # one step of 200 km and 4 hours: a border after 50 km takes a quarter of the time
+    legs = [L("LT", D(50)), L("PL", D(150))]
+    assert leg_minutes(legs, {}, D(999), [(200_000.0, 14_400.0)]) == [D(60), D(180)]
+
+
+def test_leg_minutes_scale_the_steps_to_the_normalised_legs():
+    # the legs add up to 100 km while the steps say 200 km: the time of the whole route stays the same
+    legs = [L("LT", D(50)), L("PL", D(50))]
+    assert sum(leg_minutes(legs, {}, D(999), [(100_000.0, 3_600.0), (200_000.0, 7_200.0)]), D(0)) == D(120)
 
 
 def test_driving_minutes_empty_route_is_zero():

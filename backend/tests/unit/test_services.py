@@ -316,45 +316,32 @@ def test_rename_and_delete_trip():
 class _Geo:
     """One leg in Poland; its length is scaled to the distance of the route."""
 
-    calls = 0
-
     def split_route(self, coordinates):
-        self.calls += 1
         return [L("PL", D("1"))]
 
 
-class _VariantRouting:
-    def __init__(self, km_by_variant):
-        self.km, self.asked = km_by_variant, []
+class _TimedRouting:
+    """A route of 1000 km whose steps give 600 minutes."""
 
     def route(self, origin, destination, variant):
         from app.domain.models import RouteResult
 
-        self.asked.append(variant)
-        return RouteResult(D(self.km[variant]), D("700.0"), [(25.28, 54.69), (21.01, 52.23)], D("0"))
+        steps = [(400_000.0, 12_000.0), (1_000_000.0, 36_000.0)]
+        return RouteResult(D("1000.0"), D("600.0"), [(25.28, 54.69), (21.01, 52.23)], D("0"), steps)
 
 
-def _calculate(variant, km_by_variant):
-    geo, routing = _Geo(), _VariantRouting(km_by_variant)
-    service, vehicles = make_trip_service(geo=geo, routing=routing)
+def _calculate_timed(departure):
+    service, vehicles = make_trip_service(geo=_Geo(), routing=_TimedRouting())
     uid = uuid.uuid4()
     add_vehicle(vehicles, uid)
-    return service.calculate_and_save(uid, request(variant=variant)), geo, routing
+    return service.calculate_and_save(uid, request(departure_at=departure))
 
 
-def test_a_variant_is_never_faster_than_the_fastest_route():
-    # 900 km would take 643 minutes at 84 km/h, but the fastest route (1000 km) takes 714
-    trip, _, routing = _calculate("no_tolls", {"no_tolls": "900.0", "fastest": "1000.0"})
-    assert trip.duration_min == 714
-    assert routing.asked == ["no_tolls", "fastest"]
+def test_the_driving_time_is_the_duration_of_the_routing_engine():
+    trip = _calculate_timed(datetime(2027, 7, 1, 12, 0, tzinfo=UTC))
+    assert trip.duration_min == 600
 
 
-def test_a_slower_variant_keeps_its_own_time():
-    trip, _, _ = _calculate("shortest", {"shortest": "1000.0", "fastest": "900.0"})
-    assert trip.duration_min == 714
-
-
-def test_the_fastest_variant_needs_no_second_route():
-    trip, geo, routing = _calculate("fastest", {"fastest": "900.0"})
-    assert trip.duration_min == 643
-    assert routing.asked == ["fastest"] and geo.calls == 1
+def test_the_driving_time_is_longer_in_winter():
+    trip = _calculate_timed(datetime(2026, 12, 20, 12, 0, tzinfo=UTC))
+    assert trip.duration_min == 648  # 600 minutes * 1.08

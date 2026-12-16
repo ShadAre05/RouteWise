@@ -4,6 +4,16 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 `v1`, breaking changes need `v2`. The version of the specification is `info.version` in
 [`openapi.yaml`](openapi.yaml).
 
+## 1.5.1 - 2026-12-16
+Compatible change inside `v1`, no change of the fields.
+
+**Trips:** the driving time comes from the routing engine: every step of the route has a duration, and the time of a
+country is the time of the steps that lie in it (before it was `km / average speed of the country`, which ignored the
+type of the road). In winter (1 Nov - 31 Mar by the departure date) the time is taken 8 % longer, because the engine knows
+no season. The average speeds of `/speed-profiles` are only a fallback when the engine gives no steps. Because every
+variant now has its own time, the rule "never below the time of the `fastest` route" and its second routing request are
+removed; `duration_min`, `arrival_at` and the places of the overnight stops follow the new time.
+
 ## 1.5.0 - 2026-12-14
 Compatible change inside `v1`.
 

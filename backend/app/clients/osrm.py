@@ -65,9 +65,16 @@ class OsrmClient:
             for step in leg.get("steps", [])
             if any(TOLL_CLASS in inter.get("classes", []) for inter in step.get("intersections", []))
         )
+        timeline, metres, seconds = [], 0.0, 0.0
+        for leg in route.get("legs", []):
+            for step in leg.get("steps", []):
+                metres += float(step.get("distance", 0))
+                seconds += float(step.get("duration", 0))
+                timeline.append((metres, seconds))
         return RouteResult(
             distance_km=(Decimal(str(route["distance"])) / METERS_PER_KM).quantize(Decimal("0.1")),
             duration_min=(Decimal(str(route["duration"])) / SECONDS_PER_MINUTE).quantize(Decimal("0.1")),
             coordinates=[(float(x), float(y)) for x, y in route["geometry"]["coordinates"]],
             toll_km=(Decimal(str(toll_m)) / METERS_PER_KM).quantize(Decimal("0.1")),
+            timeline=timeline,
         )

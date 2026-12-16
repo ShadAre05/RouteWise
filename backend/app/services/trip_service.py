@@ -14,9 +14,9 @@ from app.core.constants import (
     DEPARTURE_PAST_TOLERANCE_MIN,
     MINUTES_PER_HOUR,
     START_FUEL_FRACTION,
-    VARIANT_FASTEST,
+    WINTER_TIME_FACTOR,
 )
-from app.core.errors import NoRouteFound, NotFound, UpstreamUnavailable, ValidationFailed
+from app.core.errors import NotFound, ValidationFailed
 from app.domain.models import CostLine, OvernightStop, Trip, Vehicle
 from app.repositories.interfaces import (
     GeoRepository,
@@ -34,7 +34,7 @@ from app.services.refuel_planner import plan_refuel
 from app.services.route_line import simplify
 from app.services.schedule import count_days, plan_schedule, season_for
 from app.services.stop_time import total_stop_minutes
-from app.services.travel_time import driving_minutes, leg_minutes
+from app.services.travel_time import leg_minutes
 
 log = logging.getLogger(__name__)
 
@@ -98,15 +98,6 @@ class TripService:
             raise ValidationFailed("departure time is in the past")
         return moment.astimezone(UTC)
 
-    def _fastest_minutes(self, req: TripRequest, profiles: dict) -> Decimal | None:
-        """Driving time of the fastest route between the same points; None when it cannot be found."""
-        try:
-            route = self._routing.route(req.origin, req.destination, VARIANT_FASTEST)
-            legs = normalize_legs(self._geo.split_route(route.coordinates), route.distance_km)
-        except (NoRouteFound, UpstreamUnavailable):
-            return None
-        return driving_minutes(legs, profiles, route.duration_min) if legs else None
-
     def calculate_and_save(self, user_id: uuid.UUID, req: TripRequest) -> Trip:
         vehicle = self._pick_vehicle(user_id, req.vehicle_id)
         if req.start_fuel and vehicle.tank_l is None:
@@ -133,16 +124,11 @@ class TripService:
                 prices=prices,
             )
 
-        profiles = self._ref.speed_profiles(season_for(departed.date()))
-        country_profiles = {c: p for c, p in profiles.items() if c in countries}
-        minutes = driving_minutes(legs, country_profiles, route.duration_min)
-        minutes_per_leg = leg_minutes(legs, country_profiles, route.duration_min)
-        fastest = self._fastest_minutes(req, profiles) if req.variant != VARIANT_FASTEST else None
-        if fastest is not None and fastest > minutes:
-            # the time is estimated from the average speed of each country, which ignores the type of the road: a
-            # shorter route can look faster. The fastest route is the one with the least time by definition.
-            minutes_per_leg = [m * fastest / minutes for m in minutes_per_leg]
-            minutes = fastest
+        season = season_for(departed.date())
+        country_profiles = {c: p for c, p in self._ref.speed_profiles(season).items() if c in countries}
+        factor = WINTER_TIME_FACTOR if season == "winter" else Decimal(1)
+        minutes_per_leg = leg_minutes(legs, country_profiles, route.duration_min, route.timeline, factor)
+        minutes = sum(minutes_per_leg, Decimal(0))
         if plan:  # the time on the road includes the refuel stops: 15 minutes by day, 5 at night
             minutes += total_stop_minutes(
                 plan.stops,

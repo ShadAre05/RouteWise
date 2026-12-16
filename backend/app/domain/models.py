@@ -89,6 +89,8 @@ class RouteResult:
     duration_min: Decimal
     coordinates: list[tuple[float, float]]  # (lon, lat) of the route line
     toll_km: Decimal = Decimal(0)  # km on charged roads reported by the routing engine
+    # (cumulative metres, cumulative seconds) at the end of every step: lets the time be split between countries
+    timeline: list[tuple[float, float]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

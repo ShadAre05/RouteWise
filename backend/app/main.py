@@ -65,7 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="RouteWise API",
-        version="1.5.0",
+        version="1.5.1",
         description=API_DESCRIPTION,
         contact={"name": "RouteWise (EHU diploma project)", "url": "https://github.com/ShadAre05/RouteWise"},
         license_info={"name": "See the repository"},

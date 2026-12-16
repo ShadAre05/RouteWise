@@ -59,6 +59,16 @@ def route_body(distance, toll=False):
     }
 
 
+def test_osrm_keeps_the_cumulative_distance_and_time_of_the_steps():
+    body = route_body(30000.0)
+    body["routes"][0]["legs"] = [
+        {"steps": [{"distance": 10000.0, "duration": 600.0}, {"distance": 5000.0, "duration": 400.0}]},
+        {"steps": [{"distance": 15000.0, "duration": 900.0}]},
+    ]
+    result = osrm(lambda request: httpx.Response(200, json=body)).route((1, 2), (3, 4), "fastest")
+    assert result.timeline == [(10000.0, 600.0), (15000.0, 1000.0), (30000.0, 1900.0)]
+
+
 def test_osrm_parses_route_and_toll_distance():
     client = osrm(lambda request: httpx.Response(200, json=route_body(100000.0, toll=True)))
     result = client.route((25.0, 54.0), (21.0, 52.0), "fastest")

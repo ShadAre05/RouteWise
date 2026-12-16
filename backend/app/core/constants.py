@@ -41,6 +41,9 @@ START_FUEL_FRACTION = {
     "quarter": Decimal("0.25"),
 }
 WINTER_MONTHS = frozenset({11, 12, 1, 2, 3})  # US-26: 1 Nov - 31 Mar
+WINTER_TIME_FACTOR = Decimal(
+    "1.08"
+)  # the routing engine knows no season: in winter its driving time is 8 % longer (assumption)
 HOURS_PER_DAY = 24
 MINUTES_PER_HOUR = 60
 METERS_PER_KM = 1000
