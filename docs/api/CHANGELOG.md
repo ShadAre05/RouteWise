@@ -20,6 +20,10 @@ does not answer). All amounts of the API stay in euro: the app converts them for
 `POST /trips` takes the optional `currency` (EUR, PLN, CZK, DKK, HUF); the trip stores it with the ECB rate of the
 moment (`display_currency`, `fx_rate` in every trip answer), so the history shows it as it was calculated.
 
+**No tolls to an island:** when a place cannot be reached without a toll road or a ferry (Zealand and Copenhagen), the
+variant is calculated again with toll roads excluded and ferries allowed; the ferry crossing is priced and returned in
+`ferry_lines`. Only when even that finds no route the variant is unavailable.
+
 **Ferries:** the `fastest` and the `shortest` route may use a ferry again; `no_tolls` avoids ferries. `POST /trips`
 returns the new field `ferry_lines` (the ferry crossings as lines of `[lon, lat]` points, drawn dashed on the map).
 `GET /trips/{id}` and the list return an empty list: the history keeps no ferry lines. The price of a crossing is a

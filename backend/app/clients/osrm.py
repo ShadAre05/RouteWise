@@ -30,12 +30,31 @@ class OsrmClient:
     def route(self, origin: tuple[float, float], destination: tuple[float, float], variant: str) -> RouteResult:
         coords = f"{origin[0]},{origin[1]};{destination[0]},{destination[1]}"
         params = {"overview": "full", "geometries": "geojson", "steps": "true", "alternatives": "true"}
-        # The fastest and the shortest route may use a ferry (drawn dashed, priced from toll_objects). "No tolls" avoids
-        # ferries too. OSRM takes only the exclude combinations that the map data was prepared with. With the default
-        # data (one class each) "no tolls" cannot also exclude ferries: a route of this variant that uses a ferry is
-        # refused below. Data prepared with deploy/osrm/prepare.sh takes "toll,ferry" (setting OSRM_NO_TOLLS_EXCLUDE).
-        if variant == VARIANT_NO_TOLLS:
-            params["exclude"] = self._no_tolls_exclude
+        if variant != VARIANT_NO_TOLLS:
+            # The fastest and the shortest route may use a ferry (drawn dashed, priced from toll_objects).
+            routes = self._routes(coords, params)
+            if not routes:
+                raise NoRouteFound("no route between these points")
+            chosen = min(routes, key=lambda r: r["distance"]) if variant == VARIANT_SHORTEST else routes[0]
+            return self._parse(chosen)
+        # "No tolls" avoids toll roads and, when possible, ferries. OSRM takes only the exclude combinations that the
+        # map data was prepared with: data from deploy/osrm/prepare.sh takes "toll,ferry" (setting
+        # OSRM_NO_TOLLS_EXCLUDE), the default data one class each, so a route that uses a ferry is skipped below.
+        strict = self._routes(coords, {**params, "exclude": self._no_tolls_exclude})
+        without_ferry = [r for r in strict if not self._uses_ferry(r)]
+        if without_ferry:
+            return self._parse(without_ferry[0])
+        # An island (Zealand) is reached only by a toll bridge or a ferry. A ferry is a priced crossing, not a toll
+        # road, so the toll roads stay excluded and the ferry is allowed; the caller sees it in `ferry_lines`.
+        relaxed = (
+            strict if self._no_tolls_exclude == TOLL_CLASS else self._routes(coords, {**params, "exclude": TOLL_CLASS})
+        )
+        if relaxed:
+            return self._parse(relaxed[0])
+        raise NoRouteFound("no route without toll roads")
+
+    def _routes(self, coords: str, params: dict) -> list[dict]:
+        """The routes of one request; an empty list when OSRM knows no route (NoRoute) for it."""
         try:
             response = self._http.get(f"{self._base}/route/v1/driving/{coords}", params=params)
             body = response.json()
@@ -44,20 +63,12 @@ class OsrmClient:
             raise UpstreamUnavailable("routing engine is not available") from exc
         code = body.get("code")
         if code == OSRM_NO_ROUTE:
-            raise NoRouteFound("no route between these points")
+            return []
         if code != OSRM_OK:
             # for example InvalidValue: the public demo server does not support exclude=toll. That is a problem of the
             # engine, not proof that no route exists, so it must not be reported as "no route"
             raise UpstreamUnavailable(f"routing engine error: {code}")
-        if not body.get("routes"):
-            raise NoRouteFound("no route between these points")
-        routes = body["routes"]
-        if variant == VARIANT_NO_TOLLS:
-            routes = [r for r in routes if not self._uses_ferry(r)]
-            if not routes:
-                raise NoRouteFound("no route without toll roads and ferries")
-        chosen = min(routes, key=lambda r: r["distance"]) if variant == VARIANT_SHORTEST else routes[0]
-        return self._parse(chosen)
+        return body.get("routes") or []
 
     @staticmethod
     def _uses_ferry(route: dict) -> bool:

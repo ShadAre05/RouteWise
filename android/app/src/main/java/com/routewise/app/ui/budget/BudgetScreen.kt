@@ -65,6 +65,9 @@ fun BudgetScreen(
         } else if (Calculation.NO_TOLLS in current.failed) {
             InfoBanner(Messages.NO_TOLLS_FAILED, tag = "no_tolls_failed")
         }
+        if (!switching && trip.variant == Calculation.NO_TOLLS && trip.ferryLines.isNotEmpty()) {
+            InfoBanner(Messages.NO_TOLLS_FERRY, tag = "no_tolls_ferry")
+        }
         if (switching) {
             SkeletonBox(Modifier.fillMaxWidth().height(240.dp).testTag("switching"))
         } else {

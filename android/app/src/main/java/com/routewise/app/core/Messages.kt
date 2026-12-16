@@ -31,7 +31,9 @@ object Messages {
         "You arrive before the usual check-in (~14:00). Early check-in is not guaranteed: ask the hotel in advance. " +
             "Luggage can usually be left."
     const val NEXT_DAY_START = "Next day: departure at 08:00."
-    const val NO_TOLLS_UNAVAILABLE = "“No tolls” is not available: every route in this area uses toll roads."
+    const val NO_TOLLS_UNAVAILABLE = "“No tolls” is not available: every route to this place needs a toll road."
+    const val NO_TOLLS_FERRY =
+        "“No tolls” avoids toll roads and bridges, but this place cannot be reached without a ferry. The ferry is in the price."
     const val NO_TOLLS_FAILED = "“No tolls” could not be calculated right now. The other routes are shown."
     const val TRIP_DELETED = "Trip deleted"
     const val PASSWORD_CHANGED = "Password changed"

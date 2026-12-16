@@ -92,7 +92,7 @@ def test_osrm_variants_change_the_request_and_pick_the_shortest():
     assert seen["query"]["exclude"] == "toll"
 
 
-def test_osrm_no_tolls_skips_routes_with_a_ferry_and_refuses_when_only_such_routes_exist():
+def test_osrm_no_tolls_prefers_a_route_without_a_ferry():
     with_ferry = route_body(100000.0)
     with_ferry["routes"][0]["legs"][0]["steps"].append({"distance": 5000.0, "mode": "ferry", "intersections": []})
     plain = route_body(120000.0)
@@ -100,8 +100,39 @@ def test_osrm_no_tolls_skips_routes_with_a_ferry_and_refuses_when_only_such_rout
 
     result = osrm(lambda request: httpx.Response(200, json=both)).route((1, 2), (3, 4), "no_tolls")
     assert result.distance_km == Decimal("120.0")
+
+
+def test_osrm_no_tolls_allows_a_ferry_when_an_island_cannot_be_reached_otherwise():
+    ferry = route_body(100000.0)
+    ferry["routes"][0]["legs"][0]["steps"].append({"distance": 5000.0, "mode": "ferry", "intersections": []})
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.params["exclude"])
+        if request.url.params["exclude"] == "toll,ferry":
+            return httpx.Response(200, json={"code": "NoRoute", "routes": []})
+        return httpx.Response(200, json=ferry)
+
+    client = OsrmClient(
+        "http://osrm.test", 1.0, httpx.Client(transport=httpx.MockTransport(handler)), no_tolls_exclude="toll,ferry"
+    )
+    result = client.route((1, 2), (3, 4), "no_tolls")
+    assert seen == ["toll,ferry", "toll"]  # first without toll roads and ferries, then with a ferry allowed
+    assert result.distance_km == Decimal("100.0")
+    # nothing at all, even with a ferry: no route
+    nothing = OsrmClient(
+        "http://osrm.test",
+        1.0,
+        httpx.Client(
+            transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"code": "NoRoute", "routes": []}))
+        ),
+        no_tolls_exclude="toll,ferry",
+    )
     with pytest.raises(NoRouteFound):
-        osrm(lambda request: httpx.Response(200, json=with_ferry)).route((1, 2), (3, 4), "no_tolls")
+        nothing.route((1, 2), (3, 4), "no_tolls")
+    # data with the single class "toll": a route that needs a ferry is accepted after the first request, no second one
+    only_ferry = osrm(lambda request: httpx.Response(200, json=ferry))
+    assert only_ferry.route((1, 2), (3, 4), "no_tolls").distance_km == Decimal("100.0")
 
 
 @pytest.mark.parametrize(
