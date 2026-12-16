@@ -24,8 +24,18 @@ moment (`display_currency`, `fx_rate` in every trip answer), so the history show
 variant is calculated again with toll roads excluded and ferries allowed; the ferry crossing is priced and returned in
 `ferry_lines`. Only when even that finds no route the variant is unavailable.
 
-**Shortest route:** the `shortest` variant picks the shortest of the OSRM alternatives and of the routes found with toll
-roads excluded, so a different, shorter corridor is found too (Vilnius to Copenhagen via Rostock-Gedser, 151 km shorter).
+**Lodging estimate:** the estimate of a night is one price of 60 EUR in every country (reference seed S04). The app offers no
+hotel class any more and always sends `standard`; `lodging_class` stays in the API, so clients that send it still get
+economy 42 EUR and comfort 108 EUR.
+
+**Town of a night:** `overnight_stops[].city` is a city or a town only. Villages, hamlets and municipalities (for example
+"Temnitzquell", "Gmina Lyszkowice") are not returned, because the hotel search of Booking.com does not find them; `city` is
+`null` there and the app takes the nearest city of its own list.
+
+**Fastest and shortest route:** both variants choose from the OSRM alternatives and from the routes found with toll
+roads excluded, so a different corridor is found too (Vilnius to Copenhagen via Rostock-Gedser, 151 km shorter): the
+`fastest` one by time, the `shortest` one by distance. OSRM's own best route is the one of the least weight, which is not
+always the one of the least time.
 
 **Ferries:** the `fastest` and the `shortest` route may use a ferry again; `no_tolls` avoids ferries. `POST /trips`
 returns the new field `ferry_lines` (the ferry crossings as lines of `[lon, lat]` points, drawn dashed on the map).

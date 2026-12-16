@@ -189,7 +189,6 @@ class PlanViewModel(
         it.copy(dailyLimitH = (it.dailyLimitH + delta).coerceIn(Validators.MIN_DAILY_LIMIT_H, Validators.MAX_DAILY_LIMIT_H))
     }
 
-    fun onLodging(value: String) = _state.update { it.copy(lodgingClass = value) }
     fun onFuelAtStart(value: String) = _state.update { it.copy(startFuel = value) }
     fun onVehicle(id: String) = _state.update { it.copy(vehicleId = id) }
     fun dismissFailure() = _state.update { it.copy(failure = null) }

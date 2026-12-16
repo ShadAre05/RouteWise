@@ -292,23 +292,7 @@ private fun NightPriceField(state: LodgingState, viewModel: LodgingViewModel, ni
     )
 }
 
-/** The hotel level that the estimate of every night is based on; it sits next to the number of guests, at the top. */
-@Composable
-private fun LodgingClassChips(state: LodgingState, viewModel: LodgingViewModel) {
-    Text("Hotel level (for the estimate)", style = MaterialTheme.typography.bodyLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("economy" to "Economy", "standard" to "Standard", "comfort" to "Comfort").forEach { (value, label) ->
-            FilterChip(
-                selected = state.lodgingClass == value,
-                onClick = { viewModel.chooseClass(value) },
-                label = { Text(label) },
-                modifier = Modifier.testTag("class_$value"),
-            )
-        }
-    }
-}
-
-/** SCR-05: lodging class and the price the user found on a booking site; the budget is calculated again. */
+/** SCR-05: the price the user found on a booking site; the budget is calculated again. */
 @Composable
 fun LodgingScreen(viewModel: LodgingViewModel) {
     val state by viewModel.state.collectAsState()
@@ -341,7 +325,6 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
                     OutlinedButton(onClick = { viewModel.changeGuests(1) }, modifier = Modifier.testTag("guests_plus")) { Text("+") }
                 }
             }
-            LodgingClassChips(state, viewModel)
             stops.forEach { stop ->
                 // the first stop keeps the plain tags, the next ones get the number of the night
                 val suffix = if (stop.night == 1) "" else "_${stop.night}"
@@ -391,7 +374,6 @@ fun LodgingScreen(viewModel: LodgingViewModel) {
             linkFailed?.let { InfoBanner("Could not open the browser. Copy the link instead:\n$it", warning = true, tag = "link_failed") }
         }
         if (stops.isEmpty()) {
-            LodgingClassChips(state, viewModel)
             NightPriceField(state, viewModel, 1, 1, shown)
         }
         if (state.prices.size > 1) {

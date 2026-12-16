@@ -142,13 +142,6 @@ fun PlanScreen(viewModel: PlanViewModel, onCalculated: () -> Unit, onAddCar: () 
             }
         }
 
-        Text("Overnight stay", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("economy" to "Economy", "standard" to "Standard", "comfort" to "Comfort").forEach { (value, label) ->
-                FilterChip(s.lodgingClass == value, { viewModel.onLodging(value) }, { Text(label) }, modifier = Modifier.testTag("lodging_$value"))
-            }
-        }
-
         CarSelector(s, viewModel)
 
         s.formError?.let { InfoBanner(it, warning = true, tag = "plan_error") }

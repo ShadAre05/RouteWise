@@ -95,7 +95,7 @@ fun BudgetScreen(
                 CostCard(trip)
                 RefuelCard(trip)
                 NavRow("Route details", "Speed and limit of each country", "open_details", onDetails)
-                if (trip.nights > 0) NavRow("Overnight stop", "Choose a lodging class or enter the price you found", "open_lodging", onLodging)
+                if (trip.nights > 0) NavRow("Overnight stop", "Search for a hotel or enter the price you found", "open_lodging", onLodging)
             }
         }
     }

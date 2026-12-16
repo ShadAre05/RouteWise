@@ -141,12 +141,6 @@ class LodgingViewModel(
     /** The price of the first night; for a trip with one night this is the whole price. */
     fun onPrice(value: String) = onNightPrice(1, value)
 
-    fun chooseClass(value: String) {
-        if (_state.value.busy || value == _state.value.lodgingClass) return
-        _state.update { it.copy(lodgingClass = value) }
-        recalculate(entered = null)
-    }
-
     /** Every night needs a price; the sum of them becomes the lodging line of the budget. */
     fun apply() {
         val state = _state.value

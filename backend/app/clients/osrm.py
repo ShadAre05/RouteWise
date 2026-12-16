@@ -35,12 +35,13 @@ class OsrmClient:
             routes = self._routes(coords, params)
             if not routes:
                 raise NoRouteFound("no route between these points")
-            if variant != VARIANT_SHORTEST:
-                return self._parse(routes[0])
-            # OSRM alternatives are variations of the fastest route, so a different corridor that is much shorter (for
-            # example to Copenhagen via Rostock-Gedser instead of Puttgarden) is not among them. The routes found with
-            # toll roads excluded are real candidates too, and the shortest of all of them wins.
-            return self._parse(min(routes + self._toll_free_candidates(coords, params), key=lambda r: r["distance"]))
+            # OSRM alternatives are variations of one route, and its "best" route is the one of the least weight, not
+            # always of the least time. A different corridor (to Copenhagen via Rostock-Gedser instead of Puttgarden)
+            # is not among them. The routes found with toll roads excluded are real candidates too, so both variants
+            # choose from all of them: the fastest by time, the shortest by distance.
+            routes = routes + self._toll_free_candidates(coords, params)
+            key = "distance" if variant == VARIANT_SHORTEST else "duration"
+            return self._parse(min(routes, key=lambda r: r[key]))
         # "No tolls" avoids toll roads and, when possible, ferries. OSRM takes only the exclude combinations that the
         # map data was prepared with: data from deploy/osrm/prepare.sh takes "toll,ferry" (setting
         # OSRM_NO_TOLLS_EXCLUDE), the default data one class each, so a route that uses a ferry is skipped below.

@@ -104,20 +104,21 @@ def test_unexpected_json_shape_gives_no_places_instead_of_an_error():
     assert client.search("kaunas", 5) == []
 
 
-def test_nearest_town_tries_city_then_locality():
-    layers: list[str] = []
-
+def test_nearest_town_takes_a_city_or_a_town_and_skips_villages_and_hamlets():
     def handler(request):
-        layers.append(request.url.params["layer"])
-        found = (
-            [feature(name="Szamotuly", type="city", countrycode="PL")]
-            if request.url.params["layer"] == "locality"
-            else []
+        assert request.url.params["layer"] == "city"
+        return httpx.Response(
+            200,
+            json={
+                "features": [
+                    feature(name="Temnitzquell", type="city", countrycode="DE", osm_value="hamlet"),
+                    feature(name="Obrzycko", type="city", countrycode="PL", osm_value="village"),
+                    feature(name="Szamotuly", type="city", countrycode="PL", osm_value="town"),
+                ]
+            },
         )
-        return httpx.Response(200, json={"features": found})
 
     assert photon(handler).nearest_town(16.5, 52.6) == "Szamotuly"
-    assert layers == ["city", "locality"]
 
 
 def test_nearest_town_ignores_foreign_towns_and_empty_answers():
@@ -277,11 +278,12 @@ def test_nominatim_search_sends_the_documented_parameters_and_drops_duplicates()
     assert seen["q"] == "Klaipeda" and seen["format"] == "jsonv2" and "lt" in seen["countrycodes"].split(",")
 
 
-def test_nominatim_nearest_town_uses_town_village_or_nothing():
+def test_nominatim_nearest_town_uses_a_city_a_town_or_nothing():
     def reverse(address):
         return nominatim(lambda r: httpx.Response(200, json={"address": address})).nearest_town(16.6, 52.6)
 
-    assert reverse({"village": "Obrzycko", "country_code": "pl"}) == "Obrzycko"
+    assert reverse({"village": "Obrzycko", "country_code": "pl"}) is None
+    assert reverse({"municipality": "Gmina Lyszkowice", "hamlet": "Temnitzquell", "country_code": "pl"}) is None
     assert reverse({"town": "Szamotuly", "country_code": "pl"}) == "Szamotuly"
     assert reverse({"town": "Brest", "country_code": "by"}) is None
     assert reverse({"road": "A2", "country_code": "pl"}) is None

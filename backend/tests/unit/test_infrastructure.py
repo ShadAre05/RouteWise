@@ -101,6 +101,15 @@ def test_osrm_shortest_also_considers_the_routes_found_with_toll_roads_excluded(
     assert osrm(handler).route((1, 2), (3, 4), "shortest").distance_km == Decimal("150.0")
 
 
+def test_osrm_fastest_takes_the_quickest_of_all_candidates_by_time():
+    def handler(request):
+        body = route_body(150000.0 if "exclude" in request.url.params else 200000.0)
+        body["routes"][0]["duration"] = 3000.0 if "exclude" in request.url.params else 3600.0
+        return httpx.Response(200, json=body)
+
+    assert osrm(handler).route((1, 2), (3, 4), "fastest").duration_min == Decimal("50.0")
+
+
 def test_osrm_shortest_still_works_when_the_engine_cannot_exclude_toll_roads():
     def handler(request):
         if "exclude" in request.url.params:
@@ -230,7 +239,7 @@ def test_no_tolls_exclude_can_be_toll_and_ferry_for_data_prepared_with_the_custo
     assert seen["exclude"] == "toll,ferry"
     seen.clear()
     client.route((25.0, 54.0), (24.0, 56.0), "fastest")
-    assert "exclude" not in seen
+    assert seen["exclude"] == "toll"  # the extra candidates; the ferry is not excluded for the fastest route
 
 
 def test_osrm_collects_points_of_long_motorway_stretches_only():
@@ -255,7 +264,7 @@ def test_osrm_collects_ferry_lines_and_does_not_exclude_ferries_for_the_fastest_
     body["routes"][0]["legs"] = [{"steps": [{"distance": 1000.0, "duration": 60.0}, ferry]}]
 
     def handler(request):
-        seen["query"] = dict(request.url.params)
+        seen.setdefault("query", dict(request.url.params))  # the first request is the one without exclusions
         return httpx.Response(200, json=body)
 
     result = osrm(handler).route((1, 2), (3, 4), "fastest")

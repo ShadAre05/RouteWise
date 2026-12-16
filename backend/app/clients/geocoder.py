@@ -56,14 +56,16 @@ class PhotonClient:
         return rank_places(query, places)[:limit]
 
     def nearest_town(self, lon: float, lat: float) -> str | None:
-        """Name of the nearest town or village (city layer, then smaller localities); None when there is none."""
-        for layer in ("city", "locality"):
-            params = {"lon": lon, "lat": lat, "radius": REVERSE_RADIUS_KM, "limit": 1, "layer": layer, "lang": LANGUAGE}
-            for feature in self._get("/reverse", params):
-                props = feature.get("properties") or {}
-                name = props.get("name") or props.get("city")
-                if name and (props.get("countrycode") or "").upper() in SUPPORTED_COUNTRIES:
-                    return str(name)
+        """Name of the nearest city or town (not a village or a hamlet); None when there is none."""
+        params = {"lon": lon, "lat": lat, "radius": REVERSE_RADIUS_KM, "limit": 5, "layer": "city", "lang": LANGUAGE}
+        for feature in self._get("/reverse", params):
+            props = feature.get("properties") or {}
+            place_type = props.get("osm_value")  # place=city|town|village|hamlet; absent in some answers
+            name = props.get("name") or props.get("city")
+            if place_type is not None and place_type not in STOP_TOWN_TYPES:
+                continue
+            if name and (props.get("countrycode") or "").upper() in SUPPORTED_COUNTRIES:
+                return str(name)
         return None
 
     def reverse_place(self, lon: float, lat: float) -> Place | None:
@@ -115,6 +117,11 @@ def parse_place(feature: dict) -> Place | None:
 
 
 TOWN_KEYS = ("city", "town", "village", "municipality", "hamlet", "suburb")
+# A night is searched on Booking.com by the name, and the site knows towns, not hamlets, springs or municipalities
+# ("Temnitzquell", "Gmina Lyszkowice"). Only a city or a town is a name for the stop; otherwise the app takes the
+# nearest city of its own list.
+STOP_TOWN_KEYS = ("city", "town")
+STOP_TOWN_TYPES = frozenset({"city", "town"})
 
 
 class NominatimClient:
@@ -147,7 +154,7 @@ class NominatimClient:
         return rank_places(query, places)[:limit]
 
     def nearest_town(self, lon: float, lat: float) -> str | None:
-        """Name of the town or village the point belongs to (zoom 10 = city level); None when there is none."""
+        """Name of the city or town the point belongs to (zoom 10 = city level); None when there is none."""
         params = {
             "lon": lon,
             "lat": lat,
@@ -160,7 +167,7 @@ class NominatimClient:
         address = body.get("address") if isinstance(body, dict) else None
         if not isinstance(address, dict) or str(address.get("country_code", "")).upper() not in SUPPORTED_COUNTRIES:
             return None
-        return next((str(address[k]) for k in TOWN_KEYS if address.get(k)), None)
+        return next((str(address[k]) for k in STOP_TOWN_KEYS if address.get(k)), None)
 
     def reverse_place(self, lon: float, lat: float) -> Place | None:
         """The address or place at a point touched on the map; None when there is nothing in the supported countries."""

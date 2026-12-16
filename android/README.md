@@ -193,7 +193,7 @@ flowchart LR
    (`GET /fuel-prices/{country}/trend`).
 5d. **Overnight stop (SCR-05).** One card for every night (estimated city, night number and dates), guests 1–8,
    **Search accommodation ↗** for each night (opens Booking.com in the browser with city, dates and guests; copy-link fallback),
-   a price field under every night (the sum of the nights is shown and becomes the lodging line), lodging class chips for the estimate; the trip is calculated again
+   a price field under every night (the sum of the nights is shown and becomes the lodging line); without a price the estimate is a flat 60 EUR a night in every country (no class choice in the app); the trip is calculated again
    with the sum and the lodging row becomes "entered by you". "Use estimate again" restores the estimate. Prices are
    validated as in the specification.
 5. **History and trip detail (SCR-06).** Newest first by default. A search field (route, car or country), fuel chips
