@@ -31,7 +31,7 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['users','refresh_tokens','vehicles','countries','fuel_prices','fuel_import_log',
-                           'toll_tariffs','lodging_rates','speed_profiles','trips','trip_cost_lines','trip_refuel_stops',
+                           'toll_tariffs','toll_objects','lodging_rates','speed_profiles','trips','trip_cost_lines','trip_refuel_stops',
                            'trip_route_points','trip_night_stops'] LOOP
     PERFORM rw_test.check(EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = ('rw.'||t)::regclass AND c.contype = 'p'),
                           'table ' || t || ' has a primary key');
@@ -176,7 +176,7 @@ BEGIN
   SELECT count(*) INTO n FROM v_trip_history;  PERFORM rw_test.check(n = 2, 'view v_trip_history respects RLS (security_invoker)');
   PERFORM rw_test.check((SELECT arrival_local FROM v_trip_history WHERE id='c0000000-0000-0000-0000-000000000002') = timestamp '2026-10-12 16:00',
                         'arrival is shown in destination local time (CZ, UTC+2 in October)');
-  SELECT count(*) INTO n FROM countries;  PERFORM rw_test.check(n = 8, 'rw_app can read reference data');
+  SELECT count(*) INTO n FROM countries;  PERFORM rw_test.check(n = 11, 'rw_app can read reference data');
   PERFORM rw_test.check((SELECT price_eur_l FROM mv_latest_fuel_prices WHERE country_code='LT' AND fuel_type='diesel') > 0, 'rw_app can read latest fuel prices');
   PERFORM set_config('app.current_user_id', '', true);
   SELECT count(*) INTO n FROM vehicles;   PERFORM rw_test.check(n = 0, 'without a user context nothing is visible');
@@ -202,6 +202,8 @@ BEGIN
   SET LOCAL ROLE rw_admin_user;
   UPDATE toll_tariffs SET rate_eur = 13.000 WHERE country_code = 'CZ';
   PERFORM rw_test.check(FOUND, 'administrator can update tariffs');
+  UPDATE toll_objects SET price_eur = price_eur WHERE name = 'Great Belt Bridge';
+  PERFORM rw_test.check(FOUND, 'administrator can update toll objects');
   CALL import_fuel_price('LT', 'diesel', 1.499, date '2026-11-16');
   CALL finish_fuel_import('ok', date '2026-11-16', 'test');
   PERFORM rw_test.check((SELECT bulletin_date FROM mv_latest_fuel_prices WHERE country_code='LT' AND fuel_type='diesel') = date '2026-11-16',
@@ -225,7 +227,7 @@ BEGIN
   PERFORM rw_test.check((SELECT count(*) FROM v_fuel_price_trend WHERE country_code='DE' AND fuel_type='diesel') = 12, 'price trend returns at most 12 bulletins');
   PERFORM rw_test.check((SELECT bulletin_date FROM mv_latest_fuel_prices WHERE country_code='EE' AND fuel_type='petrol95') = date '2026-11-02',
                         'a country without the newest bulletin keeps its latest older price');
-  PERFORM rw_test.check((SELECT count(*) FROM v_current_speed_profiles) = 8, 'one speed profile per country for the current season');
+  PERFORM rw_test.check((SELECT count(*) FROM v_current_speed_profiles) = 11, 'one speed profile per country for the current season');
   PERFORM rw_test.check((SELECT fuel_eur FROM v_trip_cost_summary WHERE trip_id = 'c0000000-0000-0000-0000-000000000002') = 102.49
                         AND (SELECT lodging_eur FROM v_trip_cost_summary WHERE trip_id = 'c0000000-0000-0000-0000-000000000002') = 70.00, 'cost summary view adds lines by kind');
   PERFORM rw_test.check((SELECT has_missing_data FROM v_trip_cost_summary WHERE trip_id = 'c0000000-0000-0000-0000-000000000004'), 'cost summary flags missing data');

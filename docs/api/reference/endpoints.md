@@ -1466,7 +1466,7 @@ Search of cities and addresses (geocoder, cached and rate limited).
 **The place at a point of the map (US-05)**
 
 Names the point that the user touched on the map: the address if there is one, otherwise the town or the nearest
-named place. The returned point is the touched one. 404 `not_found` when the point is outside the eight supported
+named place. The returned point is the touched one. 404 `not_found` when the point is outside the eleven supported
 countries or nothing is known there. The limits and the 429 and 502 answers are the same as for the search.
 
 Authentication: `Authorization: Bearer <access token>` required.
@@ -1545,7 +1545,7 @@ Example, status 422:
 
 **Search a city or an address (US-05, US-06)**
 
-Finds cities, addresses and other places by text, only in the eight supported countries. The data comes from
+Finds cities, addresses and other places by text, only in the eleven supported countries. The data comes from
 OpenStreetMap through the Nominatim geocoder. Answers are cached for 24 hours and the number of searches is limited
 (a user may send about one per second, the service about one per second in total): 429 `rate_limited` when the
 limit is used up, 502 `upstream_unavailable` when the geocoder does not answer. The app then falls back to its
@@ -1631,7 +1631,7 @@ Public data: countries, fuel prices, speed profiles, lodging rates.
 
 **Supported countries**
 
-The eight countries the service covers. Public, no token needed.
+The eleven countries the service covers. Public, no token needed.
 
 Authentication: none (public).
 
@@ -1643,7 +1643,7 @@ Authentication: none (public).
 
 Example, status 200:
 
-*Supported countries (first three of eight)*
+*Supported countries (first three of eleven)*
 
 ```json
 [
@@ -1686,7 +1686,7 @@ Authentication: none (public).
 
 Example, status 200:
 
-*Latest petrol 95 prices (first three of eight)*
+*Latest petrol 95 prices (first three of eleven)*
 
 ```json
 [
@@ -1837,7 +1837,7 @@ Authentication: none (public).
 
 Example, status 200:
 
-*Winter profiles (first two of eight)*
+*Winter profiles (first two of eleven)*
 
 ```json
 [

@@ -9,7 +9,7 @@ router = APIRouter(tags=["reference data"])
 
 @router.get("/countries", response_model=list[schemas.CountryOut], summary="Supported countries")
 def countries(service: ReferenceService = Depends(deps.reference_service)):
-    """The eight countries the service covers. Public, no token needed."""
+    """The eleven countries the service covers. Public, no token needed."""
     return service.countries()
 
 

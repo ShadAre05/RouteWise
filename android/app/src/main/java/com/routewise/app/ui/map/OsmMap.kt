@@ -39,7 +39,7 @@ private const val ROUTE_WIDTH_PX = 10f
 private const val START_ZOOM = 5.0
 private const val POINT_ZOOM = 14.0
 private const val FIT_BORDER_PX = 96
-private val START_CENTER = GeoPoint(53.5, 21.0) // between the eight countries
+private val START_CENTER = GeoPoint(53.5, 21.0) // between the eleven countries
 
 // Start green, destination red, nights purple (never the colour of an end of the route), a touched point orange.
 private fun colorOf(kind: MarkerKind): Int = when (kind) {

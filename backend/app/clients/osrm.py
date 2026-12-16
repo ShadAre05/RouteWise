@@ -19,17 +19,21 @@ FERRY_MODE = "ferry"
 
 
 class OsrmClient:
-    def __init__(self, base_url: str, timeout: float, http: httpx.Client | None = None) -> None:
+    def __init__(
+        self, base_url: str, timeout: float, http: httpx.Client | None = None, no_tolls_exclude: str = TOLL_CLASS
+    ) -> None:
         self._base = base_url.rstrip("/")
+        self._no_tolls_exclude = no_tolls_exclude
         self._http = http or httpx.Client(timeout=timeout)
 
     def route(self, origin: tuple[float, float], destination: tuple[float, float], variant: str) -> RouteResult:
         coords = f"{origin[0]},{origin[1]};{destination[0]},{destination[1]}"
         params = {"overview": "full", "geometries": "geojson", "steps": "true", "alternatives": "true"}
         # Ferries are not supported yet (no price, no time, no line on the map), so the routes avoid them. OSRM takes
-        # only the exclude combinations that the map data was prepared with (one class each), so "no tolls" cannot
-        # also exclude ferries: a route of this variant that uses a ferry is refused below.
-        params["exclude"] = TOLL_CLASS if variant == VARIANT_NO_TOLLS else FERRY_CLASS
+        # only the exclude combinations that the map data was prepared with. With the default data (one class each)
+        # "no tolls" cannot also exclude ferries: a route of this variant that uses a ferry is refused below. Data
+        # prepared with deploy/osrm/prepare.sh takes "toll,ferry" (setting OSRM_NO_TOLLS_EXCLUDE).
+        params["exclude"] = self._no_tolls_exclude if variant == VARIANT_NO_TOLLS else FERRY_CLASS
         try:
             response = self._http.get(f"{self._base}/route/v1/driving/{coords}", params=params)
             body = response.json()

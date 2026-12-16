@@ -151,7 +151,13 @@ class TripService:
         destination_country = legs[-1].country
         lines: list[CostLine] = [
             *calc.fuel_lines(legs, vehicle.consumption_l100, prices),
-            *calc.road_lines(legs, self._ref.tariffs(countries), req.variant, route.toll_km),
+            *calc.road_lines(
+                legs,
+                self._ref.tariffs(countries),
+                req.variant,
+                route.toll_km,
+                self._geo.toll_objects_on_route(route.coordinates),
+            ),
             *calc.lodging_lines(
                 schedule.nights,
                 destination_country,

@@ -339,12 +339,14 @@ class FakeRouteWiseApi(
         private val PETROL = mapOf(
             "LT" to "1.554", "LV" to "1.520", "EE" to "1.580", "PL" to "1.400",
             "DE" to "1.712", "DK" to "1.854", "CZ" to "1.476", "SK" to "1.620",
+            "AT" to "1.640", "HU" to "1.560", "SI" to "1.520",
         )
         private val SPEEDS = mapOf<String, Pair<String, Int?>>(
             "LT" to ("85.0" to 110), "LV" to ("82.0" to 110), "EE" to ("80.0" to 110), "PL" to ("92.0" to 140),
             "DE" to ("103.0" to null), "DK" to ("98.0" to 130), "CZ" to ("84.0" to 130),
+            "AT" to ("98.0" to 130), "HU" to ("92.0" to 130), "SI" to ("90.0" to 130),
         )
-        private val VIGNETTES = mapOf("CZ" to "12.26", "SK" to "10.80")
+        private val VIGNETTES = mapOf("CZ" to "12.26", "SK" to "10.80", "AT" to "12.80", "HU" to "19.01", "SI" to "16.00")
         private val LODGING = mapOf(
             "economy" to BigDecimal("45.00"),
             "standard" to BigDecimal("70.00"),

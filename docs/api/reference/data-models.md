@@ -89,7 +89,7 @@ Where the daily driving limit is reached after a night, on the route line of the
 
 ## PlaceOut
 
-A place found by the search, inside one of the eight supported countries.
+A place found by the search, inside one of the eleven supported countries.
 
 | Field | Type | Required | Description |
 |---|---|---|---|

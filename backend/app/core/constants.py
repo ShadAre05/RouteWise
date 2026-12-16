@@ -33,6 +33,9 @@ COUNTRY_TIMEZONES = {
     "DK": "Europe/Copenhagen",
     "CZ": "Europe/Prague",
     "SK": "Europe/Bratislava",
+    "AT": "Europe/Vienna",
+    "HU": "Europe/Budapest",
+    "SI": "Europe/Ljubljana",
 }
 START_FUEL_FRACTION = {
     "full": Decimal("1.00"),

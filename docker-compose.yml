@@ -76,6 +76,7 @@ services:
       DATABASE_URL: postgresql+psycopg://rw_app:${RW_APP_PASSWORD}@db:5432/${PGDATABASE}
       JWT_SECRET: ${JWT_SECRET}
       OSRM_BASE_URL: ${OSRM_BASE_URL}
+      OSRM_NO_TOLLS_EXCLUDE: ${OSRM_NO_TOLLS_EXCLUDE:-toll}   # "toll,ferry" after the map data is prepared with the custom profile of deploy/osrm/prepare.sh
       OSRM_TIMEOUT_SECONDS: ${OSRM_TIMEOUT_SECONDS:-30}   # the first long route after a restart reads the map from disk (about 7 s on the 4 GB server)
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:

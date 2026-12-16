@@ -18,7 +18,7 @@ from app.core.constants import (
     UNIT_PER_TRIP,
     VARIANT_NO_TOLLS,
 )
-from app.domain.models import CostLine, CountryLeg, Tariff
+from app.domain.models import CostLine, CountryLeg, Tariff, TollObject
 
 HUNDRED = Decimal(100)
 
@@ -45,13 +45,23 @@ def fuel_lines(legs: list[CountryLeg], consumption_l100: Decimal, prices: dict[s
     return lines
 
 
-def road_lines(legs: list[CountryLeg], tariffs: list[Tariff], variant: str, toll_km: Decimal) -> list[CostLine]:
+def road_lines(
+    legs: list[CountryLeg],
+    tariffs: list[Tariff],
+    variant: str,
+    toll_km: Decimal,
+    objects: list[TollObject] | None = None,
+) -> list[CostLine]:
     """Vignettes are charged once per country the route enters (not with the no-tolls variant).
     Per-km tolls use the km on charged roads reported by the routing engine, shared between the countries that
-    have a per-km tariff in proportion to their route length. A country without a tariff row gives a "no data"
-    line, but only when the route uses charged roads at all."""
+    have a per-km tariff in proportion to their route length. Bridges, tunnels and road sections with a fixed price
+    (`objects`, found by the route line) are added as one line per country, for every variant: a route that passes
+    them pays. A country without a tariff row gives a "no data" line, but only when the route uses charged roads at
+    all and no fixed-price object explains them."""
+    object_lines = _object_lines(objects or [])
+    with_objects = {line.country for line in object_lines}
     if variant == VARIANT_NO_TOLLS:
-        return []
+        return object_lines
     by_country: dict[str, list[Tariff]] = {}
     for tariff in tariffs:
         by_country.setdefault(tariff.country, []).append(tariff)
@@ -61,7 +71,7 @@ def road_lines(legs: list[CountryLeg], tariffs: list[Tariff], variant: str, toll
     for leg in legs:
         country_tariffs = by_country.get(leg.country, [])
         if not country_tariffs:
-            if toll_km > 0:
+            if toll_km > 0 and leg.country not in with_objects:
                 lines.append(CostLine(KIND_ROAD, leg.country, None, None, None, STATUS_NO_DATA))
             continue
         for tariff in country_tariffs:
@@ -79,7 +89,15 @@ def road_lines(legs: list[CountryLeg], tariffs: list[Tariff], variant: str, toll
                         STATUS_ESTIMATE,
                     )
                 )
-    return lines
+    return [*lines, *object_lines]
+
+
+def _object_lines(objects: list[TollObject]) -> list[CostLine]:
+    """One line per country: the sum of the fixed prices of the objects the route passes."""
+    totals: dict[str, Decimal] = {}
+    for obj in objects:
+        totals[obj.country] = totals.get(obj.country, Decimal(0)) + obj.price_eur
+    return [CostLine(KIND_ROAD, country, None, None, money(total), STATUS_OK) for country, total in totals.items()]
 
 
 def lodging_lines(

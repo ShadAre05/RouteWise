@@ -73,7 +73,7 @@ def trip_service(
     request: Request, session: Session = Depends(user_session), settings: Settings = Depends(settings_dep)
 ) -> TripService:
     routing = getattr(request.app.state, "routing", None) or OsrmClient(
-        settings.osrm_base_url, settings.osrm_timeout_seconds
+        settings.osrm_base_url, settings.osrm_timeout_seconds, no_tolls_exclude=settings.osrm_no_tolls_exclude
     )
     return TripService(
         sql.SqlTripRepository(session),

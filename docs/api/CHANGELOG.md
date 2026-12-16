@@ -4,6 +4,19 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 `v1`, breaking changes need `v2`. The version of the specification is `info.version` in
 [`openapi.yaml`](openapi.yaml).
 
+## 1.6.0 - 2026-12-16
+Compatible change inside `v1`, no change of the fields.
+
+**Countries:** Austria (`AT`), Hungary (`HU`) and Slovenia (`SI`) are added, so `/countries`, `/fuel-prices`,
+`/speed-profiles` and `/tariffs` list eleven countries. Their vignettes are counted once per country the route enters.
+The borders of all countries are taken from Natural Earth 1:10m (the accuracy of the kilometres per country is about
+50 m).
+
+**Road charges:** bridges, tunnels and section tolls with a fixed price per passage (Great Belt Bridge, the Austrian
+Tauern/Katschberg, Arlberg, Karawanken, Bosruck tunnels and the Brenner motorway) are counted when the route passes
+the object. They are summed into one `road` line of the country. They are also counted for the `no_tolls` variant,
+because a bridge or tunnel has no way round. Denmark shows this line instead of "no data".
+
 ## 1.5.1 - 2026-12-16
 Compatible change inside `v1`, no change of the fields.
 

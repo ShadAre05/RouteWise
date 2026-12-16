@@ -17,6 +17,7 @@ object RefuelTime {
     private val ZONES = mapOf(
         "LT" to "Europe/Vilnius", "LV" to "Europe/Riga", "EE" to "Europe/Tallinn", "PL" to "Europe/Warsaw",
         "DE" to "Europe/Berlin", "DK" to "Europe/Copenhagen", "CZ" to "Europe/Prague", "SK" to "Europe/Bratislava",
+        "AT" to "Europe/Vienna", "HU" to "Europe/Budapest", "SI" to "Europe/Ljubljana",
     )
 
     /** The time zone of a country of the app; Lithuania's when the country is not known. */

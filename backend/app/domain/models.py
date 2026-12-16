@@ -69,6 +69,15 @@ class Tariff:
 
 
 @dataclass(frozen=True)
+class TollObject:
+    """A bridge, tunnel or road section with a fixed price per passage (the route line goes through its gate)."""
+
+    country: str
+    name: str
+    price_eur: Decimal
+
+
+@dataclass(frozen=True)
 class SpeedProfile:
     country: str
     avg_speed_kmh: Decimal

@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
-from app.domain.models import CountryLeg, RouteResult, SpeedProfile, Tariff, Trip, Vehicle
+from app.domain.models import CountryLeg, RouteResult, SpeedProfile, Tariff, TollObject, Trip, Vehicle
 
 
 class UserRepository(Protocol):
@@ -52,6 +52,10 @@ class ReferenceRepository(Protocol):
 class GeoRepository(Protocol):
     def split_route(self, coordinates: list[tuple[float, float]]) -> list[CountryLeg]:
         """Km of the route inside each country, in the order the route enters them."""
+        ...
+
+    def toll_objects_on_route(self, coordinates: list[tuple[float, float]]) -> list[TollObject]:
+        """Bridges, tunnels and road sections with a fixed price that the route line passes."""
         ...
 
 

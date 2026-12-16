@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = Field(default=30, ge=1, le=365)
     osrm_base_url: str = "http://localhost:5000"
     osrm_timeout_seconds: float = Field(default=10.0, gt=0)
+    # "toll,ferry" once the map data is prepared with the profile of deploy/osrm/prepare.sh (both classes at once)
+    osrm_no_tolls_exclude: str = "toll"
     geocoder_provider: str = Field(
         default="nominatim", pattern="^(nominatim|photon)$", description="Geocoder used for place search"
     )

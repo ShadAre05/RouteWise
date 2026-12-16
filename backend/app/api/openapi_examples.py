@@ -308,7 +308,7 @@ RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Example]] = {
     ("delete_trip", "401"): UNAUTHORIZED_TOKEN,
     ("delete_trip", "404"): one("Unknown or already deleted trip", error("not_found", "trip not found")),
     ("countries", "200"): one(
-        "Supported countries (first three of eight)",
+        "Supported countries (first three of eleven)",
         [
             {"code": "CZ", "name": "Czechia", "timezone": "Europe/Prague"},
             {"code": "DE", "name": "Germany", "timezone": "Europe/Berlin"},
@@ -316,7 +316,7 @@ RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Example]] = {
         ],
     ),
     ("fuel_prices", "200"): one(
-        "Latest petrol 95 prices (first three of eight)",
+        "Latest petrol 95 prices (first three of eleven)",
         [
             {"country": "CZ", "price_eur_l": "1.476", "bulletin_date": "2026-11-09"},
             {"country": "DE", "price_eur_l": "1.712", "bulletin_date": "2026-11-09"},
@@ -352,7 +352,7 @@ RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Example]] = {
         ),
     ),
     ("speed_profiles", "200"): one(
-        "Winter profiles (first two of eight)",
+        "Winter profiles (first two of eleven)",
         [
             {
                 "country": "CZ",

@@ -319,6 +319,9 @@ class _Geo:
     def split_route(self, coordinates):
         return [L("PL", D("1"))]
 
+    def toll_objects_on_route(self, coordinates):
+        return []
+
 
 class _TimedRouting:
     """A route of 1000 km whose steps give 600 minutes."""

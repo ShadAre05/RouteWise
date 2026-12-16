@@ -19,8 +19,8 @@ from app.domain.models import Place
 log = logging.getLogger(__name__)
 
 SUPPORTED_COUNTRIES = frozenset(COUNTRY_TIMEZONES)
-# lon_min, lat_min, lon_max, lat_max around the eight countries; it only ranks the answers, the country code decides
-REGION_BBOX = "5.8,47.2,28.3,60.0"
+# lon_min, lat_min, lon_max, lat_max around the supported countries; it only ranks the answers, the country code decides
+REGION_BBOX = "5.8,45.4,28.3,60.0"
 REVERSE_RADIUS_KM = 30  # how far from the route point the nearest town may be (Photon takes the radius in km)
 LANGUAGE = "en"  # Photon supports a few languages; English names match the built-in list of cities
 CITY_TYPES = frozenset({"city", "locality", "district"})

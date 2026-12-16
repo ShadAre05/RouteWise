@@ -77,8 +77,10 @@ object Formatting {
         "DK" -> "Denmark"
         "CZ" -> "Czechia"
         "SK" -> "Slovakia"
-        "BY" -> "Belarus"
         "AT" -> "Austria"
+        "HU" -> "Hungary"
+        "SI" -> "Slovenia"
+        "BY" -> "Belarus"
         "FR" -> "France"
         null -> "-"
         else -> code

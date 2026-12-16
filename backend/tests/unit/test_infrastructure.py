@@ -165,3 +165,19 @@ def test_configure_logging_installs_a_json_handler():
     finally:
         root.handlers[:] = saved
         root.setLevel(logging.INFO)
+
+
+def test_no_tolls_exclude_can_be_toll_and_ferry_for_data_prepared_with_the_custom_profile():
+    seen = {}
+
+    def handler(request):
+        seen["exclude"] = request.url.params["exclude"]
+        return httpx.Response(200, json=route_body(10000))
+
+    client = OsrmClient(
+        "http://osrm.test", 1.0, httpx.Client(transport=httpx.MockTransport(handler)), no_tolls_exclude="toll,ferry"
+    )
+    client.route((25.0, 54.0), (24.0, 56.0), "no_tolls")
+    assert seen["exclude"] == "toll,ferry"
+    client.route((25.0, 54.0), (24.0, 56.0), "fastest")
+    assert seen["exclude"] == "ferry"

@@ -18,8 +18,8 @@ object Messages {
     const val SLOW = "This takes longer than usual"
     const val SET_DESTINATION = "Set the destination to calculate"
     const val SET_START = "Set the start to calculate"
-    const val OUTSIDE_AREA = "Destination is outside the supported countries. Choose a point in LT, LV, EE, PL, DE, DK, CZ or SK."
-    const val START_OUTSIDE_AREA = "Start is outside the supported countries. Choose a point in LT, LV, EE, PL, DE, DK, CZ or SK."
+    const val OUTSIDE_AREA = "Destination is outside the supported countries. Choose a point in LT, LV, EE, PL, DE, DK, CZ, SK, AT, HU or SI."
+    const val START_OUTSIDE_AREA = "Start is outside the supported countries. Choose a point in LT, LV, EE, PL, DE, DK, CZ, SK, AT, HU or SI."
     const val PASSWORD_MISMATCH = "Passwords do not match"
     const val PASSWORD_SAME = "The new password must differ from the current one"
     const val DELETE_WRONG_PASSWORD = "Wrong password. Nothing was deleted."
@@ -49,7 +49,7 @@ object Messages {
 
     fun passwordShort(length: Int) = "Use at least 10 characters (now $length)"
 
-    const val PICK_NOTHING_HERE = "Nothing is known at this point. Choose a point in LT, LV, EE, PL, DE, DK, CZ or SK."
+    const val PICK_NOTHING_HERE = "Nothing is known at this point. Choose a point in LT, LV, EE, PL, DE, DK, CZ, SK, AT, HU or SI."
     const val LOCATION_DENIED = "Location permission was not given. Long-press the map to choose a point."
     const val LOCATION_UNAVAILABLE = "Your location is not available right now. Long-press the map to choose a point."
 

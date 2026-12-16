@@ -15,7 +15,17 @@ from app.core.constants import (
 from app.core.errors import Conflict, ValidationFailed
 from app.db import models as m
 from app.db.session import set_rls_user
-from app.domain.models import CostLine, CountryLeg, OvernightStop, RefuelStop, SpeedProfile, Tariff, Trip, Vehicle
+from app.domain.models import (
+    CostLine,
+    CountryLeg,
+    OvernightStop,
+    RefuelStop,
+    SpeedProfile,
+    Tariff,
+    TollObject,
+    Trip,
+    Vehicle,
+)
 
 TRIP_HISTORY_MAX_TREND_WEEKS = 12
 
@@ -365,6 +375,14 @@ SELECT code,
 """)
 
 
+_TOLL_OBJECTS_SQL = text("""
+SELECT o.country_code, o.name, o.price_eur
+  FROM rw.toll_objects o
+ WHERE ST_DWithin(o.geom::geography, ST_SetSRID(ST_GeomFromGeoJSON(:geojson), 4326)::geography, o.radius_m)
+ ORDER BY o.country_code, o.name
+""")
+
+
 class PostgisGeoRepository:
     """Splits the route line by country borders with PostGIS (US-07)."""
 
@@ -377,3 +395,10 @@ class PostgisGeoRepository:
         geojson = json.dumps({"type": "LineString", "coordinates": coordinates})
         rows = self._s.execute(_SPLIT_SQL, {"geojson": geojson})
         return [CountryLeg(r.code, Decimal(str(r.km))) for r in rows]
+
+    def toll_objects_on_route(self, coordinates: list[tuple[float, float]]) -> list[TollObject]:
+        import json
+
+        geojson = json.dumps({"type": "LineString", "coordinates": coordinates})
+        rows = self._s.execute(_TOLL_OBJECTS_SQL, {"geojson": geojson})
+        return [TollObject(r.country_code, r.name, Decimal(str(r.price_eur))) for r in rows]

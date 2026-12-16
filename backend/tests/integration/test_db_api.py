@@ -81,11 +81,11 @@ def register(client) -> dict:
 
 def test_ready_and_reference_data(client):
     assert client.get("/health/ready").json() == {"status": "ready"}
-    assert len(client.get("/api/v1/countries").json()) == 8
+    assert len(client.get("/api/v1/countries").json()) == 11
     prices = client.get("/api/v1/fuel-prices?fuel_type=diesel").json()
     assert {p["country"] for p in prices} >= {"LT", "PL", "DE"}
     assert len(client.get("/api/v1/fuel-prices/DE/trend?fuel_type=diesel").json()) <= 12
-    assert len(client.get("/api/v1/speed-profiles").json()) == 8
+    assert len(client.get("/api/v1/speed-profiles").json()) == 11
     assert client.get("/api/v1/lodging-rates").json()
 
 
@@ -282,3 +282,27 @@ def test_departure_time_and_a_daily_limit_of_14_hours_are_stored(client):
     assert (
         client.post("/api/v1/trips", headers=user["headers"], json={**TRIP, "daily_limit_h": "15"}).status_code == 422
     )
+
+
+def test_toll_objects_and_borders_of_the_new_countries_in_the_real_database():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.repositories.sql_repositories import PostgisGeoRepository
+
+    engine = create_engine(URL)
+    with Session(engine) as session:
+        geo = PostgisGeoRepository(session)
+        # Odense - the middle of the Great Belt - Zealand: the bridge is on the line
+        belt = [(10.40, 55.40), (10.97, 55.34), (11.35, 55.30)]
+        assert [(o.country, o.name, str(o.price_eur)) for o in geo.toll_objects_on_route(belt)] == [
+            ("DK", "Great Belt Bridge", "31.44")
+        ]
+        # Hamburg - Rostock - Copenhagen by the Baltic coast: no fixed-price object on the line
+        assert geo.toll_objects_on_route([(9.99, 53.55), (11.2, 54.0), (11.9, 54.6), (12.57, 55.68)]) == []
+        # Vienna - Budapest: the borders of Austria and Hungary are in the database; the straight line also touches
+        # Slovakia, so only the presence of both countries is checked
+        legs = geo.split_route([(16.37, 48.21), (17.1, 47.9), (19.04, 47.5)])
+        assert legs[0].country == "AT"
+        assert {"AT", "HU"} <= {leg.country for leg in legs}
+    engine.dispose()

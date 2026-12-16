@@ -173,7 +173,7 @@ flowchart LR
    why it is needed and returns to Plan after saving. Delete is in the edit form and asks for confirmation.
 3. **Plan (SCR-03).** From / To by the name of a city or an address (at least three letters; suggestions appear after a short pause), optional *Departure* (date and time, local time at the start; "Now" by default), daily limit stepper 4–14 h, *Fuel at start*
    (Full, ¾, ½, ¼; only for a car with a tank size), overnight class, car selector. **Calculate** is disabled and
-   says why ("Set the destination to calculate"). Places outside the eight countries are refused with the message of
+   says why ("Set the destination to calculate"). Places outside the eleven countries are refused with the message of
    the specification. Without a car a banner leads to *Vehicles*.
 4. **Trip budget (SCR-04).** Route chips with total and the difference to the fastest route ("−8.32 · +35 min",
    "✓ Cheapest"), distance and time, kilometres per country, arrival line with the check-in hint, the date of the
@@ -319,7 +319,7 @@ Deviations from the UX specification (`docs/RouteWise_UX_Design_Specification.pd
   of reach instead of asking to check the spelling. A server that answered with nothing still gives "No places found".
 - **Not implemented:** SCR-09 *Reference data (admin)*
   (the API has no admin endpoints). **Place search (API 1.2.0):** the suggestions come from `GET /places/search` (cities and
-  addresses of the eight countries, OpenStreetMap data through the Nominatim geocoder; `data/Repositories.kt`,
+  addresses of the eleven countries, OpenStreetMap data through the Nominatim geocoder; `data/Repositories.kt`,
   `PlaceRepository`). The cities of the built-in list (45 cities and towns, `domain/Places.kt`) are shown at once while
   the typing pauses, and they replace the server answer when the server cannot be reached, is rate limited, or finds
   nothing (also three cities outside the area that exist to show the "outside the supported countries" message). Demo

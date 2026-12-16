@@ -28,7 +28,7 @@ enum class PlanField { ORIGIN, DESTINATION }
 data class PickedPlace(val field: PlanField, val place: Place)
 
 /**
- * Built-in list of cities of the eight supported countries. It is the fallback of the place search of the server
+ * Built-in list of cities of the eleven supported countries. It is the fallback of the place search of the server
  * (SCR-03): when the server cannot be reached, a point is chosen by typing at least three characters of a city name.
  */
 object PlaceCatalog {
@@ -56,6 +56,14 @@ object PlaceCatalog {
         Place("Ostrava", "CZ", 18.2625, 49.8209),
         Place("Bratislava", "SK", 17.1077, 48.1486),
         Place("Kosice", "SK", 21.2611, 48.7164),
+        Place("Vienna", "AT", 16.3738, 48.2082),
+        Place("Salzburg", "AT", 13.0550, 47.8095),
+        Place("Innsbruck", "AT", 11.4041, 47.2692),
+        Place("Graz", "AT", 15.4395, 47.0707),
+        Place("Budapest", "HU", 19.0402, 47.4979),
+        Place("Debrecen", "HU", 21.6273, 47.5316),
+        Place("Ljubljana", "SI", 14.5058, 46.0569),
+        Place("Maribor", "SI", 15.6459, 46.5547),
         // Towns along the main corridors, so that an overnight stop is not placed in a far-away big city.
         Place("Panevezys", "LT", 24.3575, 55.7348),
         Place("Marijampole", "LT", 23.3540, 54.5599),
@@ -79,12 +87,16 @@ object PlaceCatalog {
         Place("Pilsen", "CZ", 13.3736, 49.7384),
         Place("Olomouc", "CZ", 17.2509, 49.5938),
         Place("Zilina", "SK", 18.7394, 49.2231),
+        Place("Linz", "AT", 14.2858, 48.3069),
+        Place("Klagenfurt", "AT", 14.3050, 46.6247),
+        Place("Gyor", "HU", 17.6504, 47.6875),
+        Place("Szeged", "HU", 20.1414, 46.2530),
+        Place("Celje", "SI", 15.2677, 46.2364),
     )
 
-    /** Well-known places outside the eight countries. They are found by the search so that the app can explain the rule. */
+    /** Well-known places outside the eleven countries. They are found by the search so that the app can explain the rule. */
     val unsupported: List<Place> = listOf(
         Place("Minsk", "BY", 27.5615, 53.9006),
-        Place("Vienna", "AT", 16.3738, 48.2082),
         Place("Paris", "FR", 2.3522, 48.8566),
     )
 

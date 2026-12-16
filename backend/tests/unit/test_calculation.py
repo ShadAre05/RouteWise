@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.domain.models import CostLine, SpeedProfile, Tariff
+from app.domain.models import CostLine, SpeedProfile, Tariff, TollObject
 from app.domain.models import CountryLeg as L
 from app.services import cost_calculator as calc
 from app.services.country_split import normalize_legs
@@ -119,6 +119,23 @@ def test_road_vignette_per_country_and_no_tolls_variant():
     tariffs = [Tariff("CZ", "vignette", D("12"), "per_trip")]
     assert calc.road_lines(legs, tariffs, "fastest", D(0))[0].amount_eur == D("12.00")
     assert calc.road_lines(legs, tariffs, "no_tolls", D(0)) == []
+
+
+def test_fixed_price_objects_make_one_line_per_country_and_replace_the_no_data_line():
+    legs = [L("DK", D(200))]
+    bridge = TollObject("DK", "Great Belt Bridge", D("31.44"))
+    lines = calc.road_lines(legs, [], "fastest", D(20), [bridge])
+    assert lines == [CostLine("road", "DK", None, None, D("31.44"), "ok")]  # no "no data" line for Denmark
+    assert calc.road_lines(legs, [], "no_tolls", D(0), [bridge]) == lines  # a route that passes it pays in any variant
+    assert calc.road_lines(legs, [], "fastest", D(0), []) == []
+
+
+def test_fixed_price_objects_of_one_country_are_added_up_next_to_its_vignette():
+    legs = [L("AT", D(400))]
+    tariffs = [Tariff("AT", "vignette", D("12.80"), "per_trip")]
+    objects = [TollObject("AT", "A10 Tauern", D("15.00")), TollObject("AT", "A13 Brenner", D("12.50"))]
+    lines = calc.road_lines(legs, tariffs, "fastest", D(0), objects)
+    assert [(line.country, line.amount_eur) for line in lines] == [("AT", D("12.80")), ("AT", D("27.50"))]
 
 
 def test_road_per_km_toll_is_shared_and_missing_country_is_no_data_only_when_tolls_are_used():

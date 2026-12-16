@@ -84,7 +84,7 @@ def test_import_calls_the_procedures_and_finishes_with_ok():
     conn = FakeConnection()
     bulletin = import_source(conn, workbook())
     prices = [c for c in conn.calls if c[0].startswith("CALL import_fuel_price")]
-    assert len(prices) == len(bulletin.rows) == 16
+    assert len(prices) == len(bulletin.rows) == 2 * len(COUNTRIES)
     assert conn.calls[-1][0].startswith("CALL finish_fuel_import('ok'")
     assert conn.calls[-1][1][0] == dt.date(2026, 11, 16)
 

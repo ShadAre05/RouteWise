@@ -388,7 +388,7 @@ class TripPage(BaseModel):
 
 # ---------- places
 class PlaceOut(BaseModel):
-    """A place found by the search, inside one of the eight supported countries."""
+    """A place found by the search, inside one of the eleven supported countries."""
 
     name: str = Field(
         description="Display name; an address or a district includes the city", examples=["Laisves al. 50, Kaunas"]

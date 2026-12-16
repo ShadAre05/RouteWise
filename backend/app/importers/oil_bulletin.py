@@ -25,6 +25,9 @@ COUNTRIES = {
     "Denmark": "DK",
     "Czechia": "CZ",
     "Slovakia": "SK",
+    "Austria": "AT",
+    "Hungary": "HU",
+    "Slovenia": "SI",
 }
 # header text (lower case, a part of it) -> fuel_type of the database
 PRODUCTS = {"euro-super 95": "petrol95", "gas oil automobile": "diesel"}
