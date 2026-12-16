@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
@@ -36,6 +37,9 @@ import org.osmdroid.views.overlay.Polyline
 
 private const val ROUTE_COLOR = 0xFF2E4B7C.toInt()
 private const val ROUTE_WIDTH_PX = 10f
+private const val FERRY_COLOR = 0xFF1E88E5.toInt()
+private const val FERRY_DASH_PX = 24f
+private const val FERRY_GAP_PX = 18f
 private const val START_ZOOM = 5.0
 private const val POINT_ZOOM = 14.0
 private const val FIT_BORDER_PX = 96
@@ -92,6 +96,7 @@ fun OsmMap(
     line: List<LatLon>,
     markers: List<MapMarker>,
     fit: GeoBounds?,
+    ferryLines: List<List<LatLon>> = emptyList(),
     centerOn: LatLon? = null,
     centerRequest: Int = 0,
     onLongPress: ((LatLon) -> Unit)? = null,
@@ -154,6 +159,16 @@ fun OsmMap(
                         setPoints(line.map { GeoPoint(it.lat, it.lon) })
                         outlinePaint.color = ROUTE_COLOR
                         outlinePaint.strokeWidth = ROUTE_WIDTH_PX
+                    },
+                )
+            }
+            ferryLines.forEach { ferry ->
+                map.overlays.add(
+                    Polyline().apply {
+                        setPoints(ferry.map { GeoPoint(it.lat, it.lon) })
+                        outlinePaint.color = FERRY_COLOR
+                        outlinePaint.strokeWidth = ROUTE_WIDTH_PX
+                        outlinePaint.pathEffect = DashPathEffect(floatArrayOf(FERRY_DASH_PX, FERRY_GAP_PX), 0f)
                     },
                 )
             }

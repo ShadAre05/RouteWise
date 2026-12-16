@@ -137,6 +137,8 @@ data class TripDto(
     @SerialName("overnight_stops") val overnightStops: List<OvernightStopDto> = emptyList(),
     /** The route for the map as [lon, lat] points (API 1.3.0); only in the answer of the calculation, empty in the history. */
     @SerialName("route_line") val routeLine: List<List<Double>> = emptyList(),
+    /** The ferry crossings of the route, one line of [lon, lat] points each (API 1.6.0); only in the answer of the calculation. */
+    @SerialName("ferry_lines") val ferryLines: List<List<List<Double>>> = emptyList(),
 )
 
 @Serializable

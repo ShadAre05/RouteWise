@@ -12,6 +12,7 @@ from app.core.constants import (
     COUNTRY_TIMEZONES,
     DEFAULT_DAILY_LIMIT_H,
     DEPARTURE_PAST_TOLERANCE_MIN,
+    FERRY_OBJECT_PREFIX,
     MINUTES_PER_HOUR,
     START_FUEL_FRACTION,
     WINTER_TIME_FACTOR,
@@ -152,6 +153,11 @@ class TripService:
         motorway_countries = (
             self._geo.countries_at(route.motorway_points) if route.motorway_points is not None else None
         )
+        objects = self._geo.toll_objects_on_route(route.coordinates)
+        unpriced_ferry = None
+        if route.ferry_lines and not any(o.name.startswith(FERRY_OBJECT_PREFIX) for o in objects):
+            on_land = self._geo.countries_at(route.ferry_lines[0][:1])
+            unpriced_ferry = next(iter(on_land), legs[0].country)
         lines: list[CostLine] = [
             *calc.fuel_lines(legs, vehicle.consumption_l100, prices),
             *calc.road_lines(
@@ -159,8 +165,9 @@ class TripService:
                 self._ref.tariffs(countries),
                 req.variant,
                 route.toll_km,
-                self._geo.toll_objects_on_route(route.coordinates),
+                objects,
                 motorway_countries,
+                unpriced_ferry,
             ),
             *calc.lodging_lines(
                 schedule.nights,
@@ -201,12 +208,13 @@ class TripService:
         stops = self._with_towns(stops)
         # History keeps only a coarse copy of the route (see coarse_route); the answer below has the exact one.
         line = simplify(route.coordinates)
+        ferry_lines = [simplify(f) for f in route.ferry_lines]
         saved = self._trips.add(replace(trip, route_line=coarsen_line(line), overnight_stops=coarsen_stops(stops)))
         log.info(
             "trip calculated",
             extra={"trip_id": str(saved.id), "distance_km": str(saved.distance_km), "total_eur": str(saved.total_eur)},
         )
-        return replace(saved, overnight_stops=stops, route_line=line)
+        return replace(saved, overnight_stops=stops, route_line=line, ferry_lines=ferry_lines)
 
     def _with_towns(self, stops: list[OvernightStop]) -> list[OvernightStop]:
         """Adds the name of the nearest town to every stop; a stop without an answer keeps city=None."""

@@ -14,7 +14,6 @@ OSRM_OK = "Ok"
 OSRM_NO_ROUTE = "NoRoute"
 SECONDS_PER_MINUTE = 60
 TOLL_CLASS = "toll"
-FERRY_CLASS = "ferry"
 FERRY_MODE = "ferry"
 MOTORWAY_CLASS = "motorway"
 MOTORWAY_MIN_M = 1000  # shorter stretches (a slip road, a short link) do not make a vignette necessary
@@ -31,11 +30,12 @@ class OsrmClient:
     def route(self, origin: tuple[float, float], destination: tuple[float, float], variant: str) -> RouteResult:
         coords = f"{origin[0]},{origin[1]};{destination[0]},{destination[1]}"
         params = {"overview": "full", "geometries": "geojson", "steps": "true", "alternatives": "true"}
-        # Ferries are not supported yet (no price, no time, no line on the map), so the routes avoid them. OSRM takes
-        # only the exclude combinations that the map data was prepared with. With the default data (one class each)
-        # "no tolls" cannot also exclude ferries: a route of this variant that uses a ferry is refused below. Data
-        # prepared with deploy/osrm/prepare.sh takes "toll,ferry" (setting OSRM_NO_TOLLS_EXCLUDE).
-        params["exclude"] = self._no_tolls_exclude if variant == VARIANT_NO_TOLLS else FERRY_CLASS
+        # The fastest and the shortest route may use a ferry (drawn dashed, priced from toll_objects). "No tolls" avoids
+        # ferries too. OSRM takes only the exclude combinations that the map data was prepared with. With the default
+        # data (one class each) "no tolls" cannot also exclude ferries: a route of this variant that uses a ferry is
+        # refused below. Data prepared with deploy/osrm/prepare.sh takes "toll,ferry" (setting OSRM_NO_TOLLS_EXCLUDE).
+        if variant == VARIANT_NO_TOLLS:
+            params["exclude"] = self._no_tolls_exclude
         try:
             response = self._http.get(f"{self._base}/route/v1/driving/{coords}", params=params)
             body = response.json()
@@ -73,8 +73,13 @@ class OsrmClient:
         )
         timeline, metres, seconds = [], 0.0, 0.0
         motorway_points: list[tuple[float, float]] = []
+        ferry_lines: list[list[tuple[float, float]]] = []
         for leg in route.get("legs", []):
             for step in leg.get("steps", []):
+                if step.get("mode") == FERRY_MODE:
+                    coords = step.get("geometry", {}).get("coordinates", [])
+                    if len(coords) >= 2:
+                        ferry_lines.append([(float(x), float(y)) for x, y in coords])
                 if float(step.get("distance", 0)) >= MOTORWAY_MIN_M and any(
                     MOTORWAY_CLASS in inter.get("classes", []) for inter in step.get("intersections", [])
                 ):
@@ -92,4 +97,5 @@ class OsrmClient:
             toll_km=(Decimal(str(toll_m)) / METERS_PER_KM).quantize(Decimal("0.1")),
             timeline=timeline,
             motorway_points=motorway_points if timeline else None,
+            ferry_lines=ferry_lines,
         )

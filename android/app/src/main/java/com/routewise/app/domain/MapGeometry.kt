@@ -15,7 +15,13 @@ enum class MarkerKind { START, DESTINATION, NIGHT, PICKED }
 data class MapMarker(val position: LatLon, val title: String, val kind: MarkerKind, val label: String = "")
 
 /** Everything the route map draws: the line, the markers and the rectangle that contains them. */
-data class RouteMapScene(val line: List<LatLon>, val markers: List<MapMarker>, val bounds: GeoBounds)
+data class RouteMapScene(
+    val line: List<LatLon>,
+    val markers: List<MapMarker>,
+    val bounds: GeoBounds,
+    /** Ferry crossings, drawn dashed over the line. */
+    val ferryLines: List<List<LatLon>> = emptyList(),
+)
 
 object MapGeometry {
     /** The points of the API ([lon, lat] pairs); a pair that is not a valid point is skipped. */
@@ -54,7 +60,7 @@ object MapGeometry {
             add(MapMarker(LatLon(request.destination.lat, request.destination.lon), TripText.city(request.destinationLabel), MarkerKind.DESTINATION, "B"))
         }
         val bounds = bounds(line + markers.map { it.position }) ?: return null
-        return RouteMapScene(line, markers, bounds)
+        return RouteMapScene(line, markers, bounds, trip.ferryLines.map { this.line(it) }.filter { it.size >= 2 })
     }
 
     /**

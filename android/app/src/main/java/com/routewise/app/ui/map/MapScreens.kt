@@ -122,7 +122,13 @@ fun RouteMapScreen(calculation: Calculation?) {
                 modifier = Modifier.padding(16.dp).testTag("route_map_empty"),
             )
         } else {
-            OsmMap(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp).testTag("route_map"), scene.line, scene.markers, scene.bounds)
+            OsmMap(
+                Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp).testTag("route_map"),
+                scene.line,
+                scene.markers,
+                scene.bounds,
+                scene.ferryLines,
+            )
             Text(
                 "A start · B destination" + if (scene.markers.any { it.kind == MarkerKind.NIGHT }) " · numbers: nights" else "",
                 style = MaterialTheme.typography.bodyMedium,
@@ -137,7 +143,7 @@ fun RouteMapScreen(calculation: Calculation?) {
 @Composable
 fun RoutePreview(scene: RouteMapScene, onOpen: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT).clip(RoundedCornerShape(12.dp)).testTag("route_preview")) {
-        OsmMap(Modifier.fillMaxSize(), scene.line, scene.markers, scene.bounds, interactive = false)
+        OsmMap(Modifier.fillMaxSize(), scene.line, scene.markers, scene.bounds, scene.ferryLines, interactive = false)
         // lies over the map, so that a tap opens the full map and a drag still scrolls the page
         Box(Modifier.fillMaxSize().clickable(onClickLabel = "Open the map", onClick = onOpen).testTag("open_map"))
         Text(
@@ -153,7 +159,7 @@ fun RoutePreview(scene: RouteMapScene, onOpen: () -> Unit) {
 fun SavedRoutePreview(scene: RouteMapScene) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT).clip(RoundedCornerShape(12.dp)).testTag("saved_route_map")) {
-            OsmMap(Modifier.fillMaxSize(), scene.line, scene.markers, scene.bounds, interactive = false)
+            OsmMap(Modifier.fillMaxSize(), scene.line, scene.markers, scene.bounds, scene.ferryLines, interactive = false)
         }
         Text(
             "Approximate route: for privacy the history keeps a line rounded to about 1 km, and A and B are not the exact start and destination.",

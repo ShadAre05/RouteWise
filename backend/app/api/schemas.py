@@ -68,6 +68,7 @@ TRIP_EXAMPLE = {
     "refuel_stops": [{"seq": 1, "country": "PL", "km_from_start": "187.5", "liters": "14.5", "price_eur_l": "1.400"}],
     "overnight_stops": [],
     "route_line": [],
+    "ferry_lines": [],
 }
 
 
@@ -367,6 +368,13 @@ class TripOut(ORMModel):
         "the exact line; GET /trips/{id} returns the stored coarse copy (points rounded to about 1 km, the first and "
         "last 2 km cut off, so the start and the destination are not in it); the list GET /trips returns an empty list",
         examples=[[[25.28, 54.69], [21.01, 52.23]]],
+    )
+    ferry_lines: list[list[list[float]]] = Field(
+        default_factory=list,
+        description="The ferry crossings of the route, one line of [lon, lat] points each, drawn dashed on the map. "
+        "Only POST /trips returns them; GET /trips/{id} and the list return an empty list (the history keeps no ferry "
+        "lines)",
+        examples=[[[[11.22, 54.5], [11.35, 54.65]]]],
     )
 
     @model_validator(mode="after")

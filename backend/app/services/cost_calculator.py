@@ -52,6 +52,7 @@ def road_lines(
     toll_km: Decimal,
     objects: list[TollObject] | None = None,
     motorway_countries: set[str] | None = None,
+    unpriced_ferry_country: str | None = None,
 ) -> list[CostLine]:
     """Vignettes are charged once per country in which the route uses a motorway (not with the no-tolls variant);
     `motorway_countries` None means that the engine did not say, then every country the route enters is charged.
@@ -61,6 +62,8 @@ def road_lines(
     them pays. A country without a tariff row gives a "no data" line, but only when the route uses charged roads at
     all and no fixed-price object explains them."""
     object_lines = _object_lines(objects or [])
+    if unpriced_ferry_country:  # the route uses a ferry that is not in the table: say so instead of showing nothing
+        object_lines = [*object_lines, CostLine(KIND_ROAD, unpriced_ferry_country, None, None, None, STATUS_NO_DATA)]
     with_objects = {line.country for line in object_lines}
     if variant == VARIANT_NO_TOLLS:
         return object_lines

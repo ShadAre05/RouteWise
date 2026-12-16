@@ -321,3 +321,18 @@ def test_countries_at_finds_the_country_of_points_in_the_real_database():
         assert geo.countries_at([(0.0, 0.0)]) == set()
         assert geo.countries_at([]) == set()
     engine.dispose()
+
+
+def test_ferry_prices_are_found_by_the_crossing_line_in_the_real_database():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.repositories.sql_repositories import PostgisGeoRepository
+
+    engine = create_engine(URL)
+    with Session(engine) as session:
+        geo = PostgisGeoRepository(session)
+        names = lambda line: [o.name for o in geo.toll_objects_on_route(line)]  # noqa: E731
+        assert names([(10.2, 53.9), (11.226, 54.499), (11.352, 54.652), (12.2, 55.0)]) == ["Ferry Puttgarden-Rodby"]
+        assert names([(12.10, 54.15), (11.93, 54.57)]) == ["Ferry Rostock-Gedser"]
+    engine.dispose()

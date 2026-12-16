@@ -302,3 +302,12 @@ def test_vignette_only_for_countries_where_the_route_uses_a_motorway():
     assert calc.road_lines(legs, tariffs, "fastest", D(0), motorway_countries=set()) == []
     unknown = calc.road_lines(legs, tariffs, "fastest", D(0), motorway_countries=None)
     assert [x.country for x in unknown] == ["CZ", "SK"]
+
+
+def test_a_ferry_that_is_not_in_the_table_gives_a_no_data_line_of_the_country():
+    legs = [L("DK", D(100))]
+    lines = calc.road_lines(legs, [], "fastest", D(0), [], None, "DK")
+    assert [(x.country, x.status, x.amount_eur) for x in lines] == [("DK", "no_data", None)]
+    priced = [TollObject("DK", "Ferry Rostock-Gedser", D("114.00"))]
+    lines = calc.road_lines(legs, [], "fastest", D(0), priced, None, None)
+    assert [(x.country, x.amount_eur) for x in lines] == [("DK", D("114.00"))]

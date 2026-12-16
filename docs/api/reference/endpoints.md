@@ -819,7 +819,8 @@ Example, status 200:
       ],
       "refuel_stops": [],
       "overnight_stops": [],
-      "route_line": []
+      "route_line": [],
+      "ferry_lines": []
     },
     {
       "id": "6a1d0a76-0929-4e21-8aab-57a495838da8",
@@ -872,7 +873,8 @@ Example, status 200:
         }
       ],
       "overnight_stops": [],
-      "route_line": []
+      "route_line": [],
+      "ferry_lines": []
     }
   ],
   "total": 2,
@@ -1042,7 +1044,8 @@ Example, status 201:
     }
   ],
   "overnight_stops": [],
-  "route_line": []
+  "route_line": [],
+  "ferry_lines": []
 }
 ```
 
@@ -1130,7 +1133,8 @@ Example, status 201:
       13.4,
       52.52
     ]
-  ]
+  ],
+  "ferry_lines": []
 }
 ```
 
@@ -1247,7 +1251,8 @@ Example, status 200:
     }
   ],
   "overnight_stops": [],
-  "route_line": []
+  "route_line": [],
+  "ferry_lines": []
 }
 ```
 
@@ -1372,7 +1377,8 @@ Example, status 200:
     }
   ],
   "overnight_stops": [],
-  "route_line": []
+  "route_line": [],
+  "ferry_lines": []
 }
 ```
 

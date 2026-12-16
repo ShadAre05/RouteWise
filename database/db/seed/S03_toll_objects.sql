@@ -2,6 +2,10 @@
 -- The route is charged when its line passes within radius_m of the gate point. Idempotent; prices are brought up to date.
 -- Prices: Austria asfinag.at / oesterreich.gv.at and ADAC; Great Belt storebaelt.dk (card and cash 235 DKK; 205 DKK with
 -- bizz or number plate payment is not assumed), converted with the ECB reference rate of 10 Dec 2026 (1 EUR = 7.474 DKK).
+-- Ferries (names start with 'Ferry '): the price of one passenger car with its driver one way on the Scandlines
+-- crossings. The real price is dynamic (season, day, time, ticket type, booking time): about 60-180 EUR on
+-- Puttgarden-Rodby and 75-240 EUR on Rostock-Gedser. The value is a typical standard price taken from the offers of the
+-- operator and of ferry-booking sites in 2026 (scandlines.com/prices, aferry.com, pincamp.de), not an exact tariff.
 -- Gate points (Brenner: the toll plaza of Schoenberg is only approximate, the 3 km radius covers the error): the portals of the tunnels (Wikipedia, structurae.net), Sprogo island in the middle of the Great Belt, the
 -- toll station Schoenberg of the Brenner motorway (approximate position, 3 km radius).
 -- Gleinalm: the north portal (Wikipedia, 47.2944 N 15.0779 E), 1.5 km radius. Not in the list: Oresund and Brenner to Italy
@@ -11,6 +15,8 @@ INSERT INTO rw.toll_objects (country_code, name, price_eur, geom, radius_m, chec
  ('AT', 'A10 Tauern and Katschberg tunnels',     15.00, ST_SetSRID(ST_MakePoint(13.428, 47.203), 4326), 2500, '2026-12-16'),
  ('AT', 'S16 Arlberg tunnel',                    13.00, ST_SetSRID(ST_MakePoint(10.313, 47.141), 4326), 2500, '2026-12-16'),
  ('AT', 'A11 Karawanken tunnel',                  9.00, ST_SetSRID(ST_MakePoint(14.023, 46.520), 4326), 2500, '2026-12-16'),
+ ('DK', 'Ferry Puttgarden-Rodby',               80.00, ST_SetSRID(ST_MakePoint(11.289, 54.576), 4326), 4000, '2026-12-16'),
+ ('DK', 'Ferry Rostock-Gedser',                 114.00, ST_SetSRID(ST_MakePoint(12.020, 54.360), 4326), 8000, '2026-12-16'),
  ('AT', 'A9 Gleinalm tunnel',                    12.00, ST_SetSRID(ST_MakePoint(15.078, 47.294), 4326), 1500, '2026-12-16'),
  ('AT', 'A9 Bosruck tunnel',                      7.00, ST_SetSRID(ST_MakePoint(14.331, 47.637), 4326), 2500, '2026-12-16'),
  ('AT', 'A13 Brenner motorway',                  12.50, ST_SetSRID(ST_MakePoint(11.395, 47.185), 4326), 3000, '2026-12-16')

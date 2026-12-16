@@ -4,6 +4,17 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 `v1`, breaking changes need `v2`. The version of the specification is `info.version` in
 [`openapi.yaml`](openapi.yaml).
 
+## 1.7.0 - 2026-12-16
+Compatible change inside `v1`.
+
+**Ferries:** the `fastest` and the `shortest` route may use a ferry again; `no_tolls` avoids ferries. `POST /trips`
+returns the new field `ferry_lines` (the ferry crossings as lines of `[lon, lat]` points, drawn dashed on the map).
+`GET /trips/{id}` and the list return an empty list: the history keeps no ferry lines. The price of a crossing is a
+fixed amount per passenger car with its driver, taken from `toll_objects` (Puttgarden-Rodby, Rostock-Gedser) and shown
+in the `road` line of the country; the real price depends on the season and the ticket, so it is an estimate. A ferry
+that is not in the table gives a `road` line with the status `no_data`. The driving time uses the duration of the
+ferry step of the routing engine, without the waiting time in the port.
+
 ## 1.6.0 - 2026-12-16
 Compatible change inside `v1`, no change of the fields.
 

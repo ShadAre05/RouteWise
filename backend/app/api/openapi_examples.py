@@ -90,6 +90,7 @@ TRIP_TWO_DAYS = {
     "refuel_stops": [],
     "overnight_stops": [],
     "route_line": [],
+    "ferry_lines": [],
 }
 # The answer of POST /trips carries the overnight points; the same trip read from the history does not.
 TRIP_TWO_DAYS_CREATED = {
@@ -98,6 +99,7 @@ TRIP_TWO_DAYS_CREATED = {
         {"night": 1, "km_from_start": "340.5", "lat": 52.33, "lon": 15.55, "country": "PL", "city": "Zielona Gora"}
     ],
     "route_line": [[25.28, 54.69], [23.9, 54.9], [21.01, 52.23], [15.55, 52.33], [13.4, 52.52]],
+    "ferry_lines": [],
 }
 TRIP_REQUEST = {
     "origin_label": "Vilnius",

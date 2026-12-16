@@ -44,6 +44,7 @@ START_FUEL_FRACTION = {
     "quarter": Decimal("0.25"),
 }
 WINTER_MONTHS = frozenset({11, 12, 1, 2, 3})  # US-26: 1 Nov - 31 Mar
+FERRY_OBJECT_PREFIX = "Ferry "  # names of the ferries in toll_objects start with it
 WINTER_TIME_FACTOR = Decimal(
     "1.08"
 )  # the routing engine knows no season: in winter its driving time is 8 % longer (assumption)

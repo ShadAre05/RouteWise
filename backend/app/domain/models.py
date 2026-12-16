@@ -102,6 +102,7 @@ class RouteResult:
     timeline: list[tuple[float, float]] = field(default_factory=list)
     # (lon, lat) of a point in the middle of every longer stretch on a motorway; None when the engine gave no steps
     motorway_points: list[tuple[float, float]] | None = None
+    ferry_lines: list[list[tuple[float, float]]] = field(default_factory=list)  # (lon, lat) of every ferry crossing
 
 
 @dataclass(frozen=True)
@@ -149,3 +150,5 @@ class Trip:
     # POST /trips returns them exact; the repository stores a coarse copy (GET /trips/{id}), the list carries none.
     overnight_stops: list[OvernightStop] = field(default_factory=list)
     route_line: list[tuple[float, float]] = field(default_factory=list)  # (lon, lat); stored coarsened
+    # ferry crossings of the route (POST /trips only; not stored): drawn dashed on the map
+    ferry_lines: list[list[tuple[float, float]]] = field(default_factory=list)

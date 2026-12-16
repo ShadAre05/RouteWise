@@ -87,7 +87,7 @@ def test_osrm_variants_change_the_request_and_pick_the_shortest():
 
     client = osrm(handler)
     assert client.route((1, 2), (3, 4), "shortest").distance_km == Decimal("150.0")
-    assert seen["query"]["exclude"] == "ferry"
+    assert "exclude" not in seen["query"]
     client.route((1, 2), (3, 4), "no_tolls")
     assert seen["query"]["exclude"] == "toll"
 
@@ -171,7 +171,7 @@ def test_no_tolls_exclude_can_be_toll_and_ferry_for_data_prepared_with_the_custo
     seen = {}
 
     def handler(request):
-        seen["exclude"] = request.url.params["exclude"]
+        seen.update(request.url.params)
         return httpx.Response(200, json=route_body(10000))
 
     client = OsrmClient(
@@ -179,8 +179,9 @@ def test_no_tolls_exclude_can_be_toll_and_ferry_for_data_prepared_with_the_custo
     )
     client.route((25.0, 54.0), (24.0, 56.0), "no_tolls")
     assert seen["exclude"] == "toll,ferry"
+    seen.clear()
     client.route((25.0, 54.0), (24.0, 56.0), "fastest")
-    assert seen["exclude"] == "ferry"
+    assert "exclude" not in seen
 
 
 def test_osrm_collects_points_of_long_motorway_stretches_only():
@@ -195,3 +196,19 @@ def test_osrm_collects_points_of_long_motorway_stretches_only():
     assert result.motorway_points == [(20.5, 50.2)]
     body["routes"][0]["legs"] = []
     assert osrm(lambda request: httpx.Response(200, json=body)).route((1, 2), (3, 4), "fastest").motorway_points is None
+
+
+def test_osrm_collects_ferry_lines_and_does_not_exclude_ferries_for_the_fastest_route():
+    seen = {}
+    body = route_body(30000.0)
+    ferry = {"distance": 19000.0, "duration": 2700.0, "mode": "ferry", "intersections": [{"classes": ["ferry"]}]}
+    ferry["geometry"] = {"coordinates": [[11.22, 54.5], [11.35, 54.65]]}
+    body["routes"][0]["legs"] = [{"steps": [{"distance": 1000.0, "duration": 60.0}, ferry]}]
+
+    def handler(request):
+        seen["query"] = dict(request.url.params)
+        return httpx.Response(200, json=body)
+
+    result = osrm(handler).route((1, 2), (3, 4), "fastest")
+    assert "exclude" not in seen["query"]
+    assert result.ferry_lines == [[(11.22, 54.5), (11.35, 54.65)]]

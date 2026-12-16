@@ -209,6 +209,7 @@ A saved calculation. Vehicle data is a snapshot, so old trips never change.
 | `refuel_stops` | array of [RefuelStopOut](data-models.md#refuelstopout) | yes |  |
 | `overnight_stops` | array of [OvernightStopOut](data-models.md#overnightstopout) | yes | One point per night, in driving order. POST /trips returns exact points; GET /trips/{id} returns the stored copy (town name, point rounded to about 1 km); the list GET /trips returns an empty list |
 | `route_line` | array of array of number | yes | The line of the route for the map as [lon, lat] points, at most 400 points. POST /trips returns the exact line; GET /trips/{id} returns the stored coarse copy (points rounded to about 1 km, the first and last 2 km cut off, so the start and the destination are not in it); the list GET /trips returns an empty list Example: `[[25.28, 54.69], [21.01, 52.23]]`. |
+| `ferry_lines` | array of array of array of number | no | The ferry crossings of the route, one line of [lon, lat] points each, drawn dashed on the map. Only POST /trips returns them; GET /trips/{id} and the list return an empty list (the history keeps no ferry lines) Example: `[[[11.22, 54.5], [11.35, 54.65]]]`. |
 
 ## TripPage
 
