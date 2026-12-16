@@ -336,3 +336,29 @@ def test_ferry_prices_are_found_by_the_crossing_line_in_the_real_database():
         assert names([(10.2, 53.9), (11.226, 54.499), (11.352, 54.652), (12.2, 55.0)]) == ["Ferry Puttgarden-Rodby"]
         assert names([(12.10, 54.15), (11.93, 54.57)]) == ["Ferry Rostock-Gedser"]
     engine.dispose()
+
+
+def test_polish_concession_sections_are_charged_by_the_route_line_in_the_real_database():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.repositories.sql_repositories import PostgisGeoRepository
+
+    engine = create_engine(URL)
+    with Session(engine) as session:
+        geo = PostgisGeoRepository(session)
+        names = lambda line: [o.name for o in geo.toll_objects_on_route(line)]  # noqa: E731
+        # Gdansk - Torun passes the toll station Nowe Marzy; Torun - Warsaw (the free part of the A1) pays nothing
+        assert names([(18.60, 54.30), (18.62, 53.47), (18.60, 53.01)]) == ["A1 Gdansk-Torun"]
+        assert names([(18.60, 53.01), (19.4, 52.5), (21.0, 52.2)]) == []
+        # Swiecko - Poznan - Warsaw: the three parts of the A2 are added up (4.04 + 7.62 + 19.96 EUR = 141 PLN)
+        assert sorted(names([(14.6, 52.3), (15.07, 52.295), (16.51, 52.35), (17.87, 52.27), (21.0, 52.2)])) == [
+            "A2 Nowy Tomysl-Poznan",
+            "A2 Poznan-Konin",
+            "A2 Swiecko-Nowy Tomysl",
+        ]
+        assert sorted(names([(19.0, 50.25), (19.16, 50.215), (19.81, 50.07), (20.0, 50.05)])) == [
+            "A4 Balice plaza",
+            "A4 Myslowice plaza",
+        ]
+    engine.dispose()

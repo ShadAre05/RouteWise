@@ -10,6 +10,10 @@ Compatible change inside `v1`.
 **No tolls:** the variant avoids the toll roads but not the motorways with a vignette, so the vignette of a country
 is charged in it too where the route uses a motorway (before it was not charged, which overstated the saving).
 
+**Poland:** the concession motorways A1 (Gdańsk–Toruń), A2 (Świecko–Konin, three parts) and A4 (Katowice–Kraków,
+two plazas) are charged as fixed-price sections found by the route line; the per-km average (0.098 EUR/km) that was
+applied to every road with the OSM toll tag is removed (it counted truck-only roads, about 29 EUR on Vilnius–Vienna).
+
 **Ferries:** the `fastest` and the `shortest` route may use a ferry again; `no_tolls` avoids ferries. `POST /trips`
 returns the new field `ferry_lines` (the ferry crossings as lines of `[lon, lat]` points, drawn dashed on the map).
 `GET /trips/{id}` and the list return an empty list: the history keeps no ferry lines. The price of a crossing is a

@@ -35,9 +35,8 @@ ON CONFLICT (country_code, season) DO NOTHING;
 --  A vignette is charged once per country in which the route uses a motorway for at least 1 km (backend).
 --  CZ  e-vignette 10 days 300 CZK = 12.26 EUR (edalnice.gov.cz price list valid from 1 Jan 2026)
 --  SK  e-vignette 10 days 10.80 EUR (eznamka.sk, NDS)
---  PL  per-kilometre average of the three concession motorways: A1 Rusocin-Nowa Wies 29.90 PLN / 152 km,
---      A2 Swiecko-Konin 138 PLN / 255 km, A4 Katowice-Krakow 36 PLN / 61 km = 203.90 PLN / 468 km = 0.436 PLN/km
---      = 0.098 EUR/km. It is an average: the real price is a fixed amount per section. A4 becomes free on 16 Mar 2027.
+--  PL  the concession motorways (A1, A2, A4) are priced as sections in toll_objects (S03); the state roads have no
+--      charge for passenger cars, so the toll tag of OSM on them is not charged. The old per-km average row is deleted.
 --  AT  e-vignette 10 days 12.80 EUR (ASFINAG, oesterreich.gv.at); tunnels and section tolls are in toll_objects
 --  HU  e-vignette D1 10 days 6,990 HUF = 19.01 EUR: the price valid from 1 Jan 2027 (until 31 Dec 2026 it is 6,900 HUF = 18.77 EUR),
 --      nemzetiutdij.hu, ECB rate 367.63 HUF of 10 Dec 2026
@@ -54,9 +53,12 @@ INSERT INTO toll_tariffs (country_code, kind, name, rate_eur, unit, checked_on) 
  ('AT','vignette','Motorway vignette, 10 days',                 12.800, 'per_trip', '2026-12-16'),
  ('HU','vignette','Motorway vignette D1, 10 days',              19.010, 'per_trip', '2026-12-16'),
  ('SI','vignette','Motorway vignette 2A, 7 days',               16.000, 'per_trip', '2026-12-16'),
- ('PL','toll',    'Concession motorways A1/A2/A4, average',      0.098, 'per_km',   '2026-12-15'),
+ ('PL','toll',    'No per-km charge; concession sections in toll_objects', 0.000, 'per_trip', '2026-12-16'),
  ('LT','toll',    'No charge for passenger cars',                0.000, 'per_trip', '2026-12-15'),
  ('LV','toll',    'No charge for passenger cars',                0.000, 'per_trip', '2026-12-15'),
  ('EE','toll',    'No charge for passenger cars',                0.000, 'per_trip', '2026-12-15'),
  ('DE','toll',    'No charge for passenger cars',                0.000, 'per_trip', '2026-12-15')
 ON CONFLICT (country_code, kind, name) DO UPDATE SET rate_eur = EXCLUDED.rate_eur, unit = EXCLUDED.unit, checked_on = EXCLUDED.checked_on;
+
+-- The earlier per-km average for Poland is replaced by section prices in toll_objects.
+DELETE FROM toll_tariffs WHERE country_code = 'PL' AND kind = 'toll' AND unit = 'per_km';
