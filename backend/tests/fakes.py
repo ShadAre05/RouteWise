@@ -159,7 +159,8 @@ class FakeReference:
 
 
 class FakeGeo:
-    def __init__(self, legs=None, objects=None):
+    def __init__(self, legs=None, objects=None, motorway_countries=None):
+        self.motorway_countries = motorway_countries
         self.legs = legs if legs is not None else [CountryLeg("LT", Decimal("190")), CountryLeg("PL", Decimal("270"))]
         self.objects = objects or []
 
@@ -168,6 +169,9 @@ class FakeGeo:
 
     def toll_objects_on_route(self, coordinates):
         return self.objects
+
+    def countries_at(self, points):
+        return {leg.country for leg in self.legs} if self.motorway_countries is None else self.motorway_countries
 
 
 class FakeRouting:

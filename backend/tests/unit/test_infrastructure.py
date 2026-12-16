@@ -181,3 +181,17 @@ def test_no_tolls_exclude_can_be_toll_and_ferry_for_data_prepared_with_the_custo
     assert seen["exclude"] == "toll,ferry"
     client.route((25.0, 54.0), (24.0, 56.0), "fastest")
     assert seen["exclude"] == "ferry"
+
+
+def test_osrm_collects_points_of_long_motorway_stretches_only():
+    body = route_body(30000.0)
+    motorway = {"distance": 5000.0, "duration": 200.0, "intersections": [{"classes": ["motorway"]}]}
+    motorway["geometry"] = {"coordinates": [[20.0, 50.0], [20.5, 50.2], [21.0, 50.4]]}
+    short = {"distance": 400.0, "duration": 20.0, "intersections": [{"classes": ["motorway"]}]}
+    short["geometry"] = {"coordinates": [[22.0, 51.0], [22.1, 51.1]]}
+    plain = {"distance": 9000.0, "duration": 500.0, "intersections": [{"classes": []}]}
+    body["routes"][0]["legs"] = [{"steps": [plain, short, motorway]}]
+    result = osrm(lambda request: httpx.Response(200, json=body)).route((1, 2), (3, 4), "fastest")
+    assert result.motorway_points == [(20.5, 50.2)]
+    body["routes"][0]["legs"] = []
+    assert osrm(lambda request: httpx.Response(200, json=body)).route((1, 2), (3, 4), "fastest").motorway_points is None

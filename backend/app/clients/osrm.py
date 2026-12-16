@@ -16,6 +16,8 @@ SECONDS_PER_MINUTE = 60
 TOLL_CLASS = "toll"
 FERRY_CLASS = "ferry"
 FERRY_MODE = "ferry"
+MOTORWAY_CLASS = "motorway"
+MOTORWAY_MIN_M = 1000  # shorter stretches (a slip road, a short link) do not make a vignette necessary
 
 
 class OsrmClient:
@@ -70,8 +72,16 @@ class OsrmClient:
             if any(TOLL_CLASS in inter.get("classes", []) for inter in step.get("intersections", []))
         )
         timeline, metres, seconds = [], 0.0, 0.0
+        motorway_points: list[tuple[float, float]] = []
         for leg in route.get("legs", []):
             for step in leg.get("steps", []):
+                if float(step.get("distance", 0)) >= MOTORWAY_MIN_M and any(
+                    MOTORWAY_CLASS in inter.get("classes", []) for inter in step.get("intersections", [])
+                ):
+                    line = step.get("geometry", {}).get("coordinates", [])
+                    if line:
+                        x, y = line[len(line) // 2]
+                        motorway_points.append((float(x), float(y)))
                 metres += float(step.get("distance", 0))
                 seconds += float(step.get("duration", 0))
                 timeline.append((metres, seconds))
@@ -81,4 +91,5 @@ class OsrmClient:
             coordinates=[(float(x), float(y)) for x, y in route["geometry"]["coordinates"]],
             toll_km=(Decimal(str(toll_m)) / METERS_PER_KM).quantize(Decimal("0.1")),
             timeline=timeline,
+            motorway_points=motorway_points if timeline else None,
         )

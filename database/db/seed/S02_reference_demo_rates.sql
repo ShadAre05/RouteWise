@@ -39,6 +39,7 @@ ON CONFLICT (country_code, class) DO NOTHING;            -- DEMO values, verify 
 
 -- Road charges for a passenger car, prices of 2026, checked on 15 Dec 2026. Currency conversion: ECB reference rates of
 -- 10 Dec 2026 (1 EUR = 4.4595 PLN, 24.474 CZK, 7.474 DKK, 367.63 HUF).
+--  A vignette is charged once per country in which the route uses a motorway for at least 1 km (backend).
 --  CZ  e-vignette 10 days 300 CZK = 12.26 EUR (edalnice.gov.cz price list valid from 1 Jan 2026)
 --  SK  e-vignette 10 days 10.80 EUR (eznamka.sk, NDS)
 --  PL  per-kilometre average of the three concession motorways: A1 Rusocin-Nowa Wies 29.90 PLN / 152 km,

@@ -322,6 +322,9 @@ class _Geo:
     def toll_objects_on_route(self, coordinates):
         return []
 
+    def countries_at(self, points):
+        return {"PL"}
+
 
 class _TimedRouting:
     """A route of 1000 km whose steps give 600 minutes."""

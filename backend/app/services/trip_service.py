@@ -149,6 +149,9 @@ class TripService:
         schedule = plan_schedule(minutes, req.daily_limit_h, departed, zone, night_zones)
 
         destination_country = legs[-1].country
+        motorway_countries = (
+            self._geo.countries_at(route.motorway_points) if route.motorway_points is not None else None
+        )
         lines: list[CostLine] = [
             *calc.fuel_lines(legs, vehicle.consumption_l100, prices),
             *calc.road_lines(
@@ -157,6 +160,7 @@ class TripService:
                 req.variant,
                 route.toll_km,
                 self._geo.toll_objects_on_route(route.coordinates),
+                motorway_countries,
             ),
             *calc.lodging_lines(
                 schedule.nights,

@@ -383,6 +383,14 @@ SELECT o.country_code, o.name, o.price_eur
 """)
 
 
+_COUNTRIES_AT_SQL = text("""
+SELECT DISTINCT c.code
+  FROM rw.countries c
+  JOIN json_array_elements(CAST(:points AS json)) p
+    ON ST_Covers(c.geom, ST_SetSRID(ST_MakePoint((p->>0)::float8, (p->>1)::float8), 4326))
+""")
+
+
 class PostgisGeoRepository:
     """Splits the route line by country borders with PostGIS (US-07)."""
 
@@ -402,3 +410,11 @@ class PostgisGeoRepository:
         geojson = json.dumps({"type": "LineString", "coordinates": coordinates})
         rows = self._s.execute(_TOLL_OBJECTS_SQL, {"geojson": geojson})
         return [TollObject(r.country_code, r.name, Decimal(str(r.price_eur))) for r in rows]
+
+    def countries_at(self, points: list[tuple[float, float]]) -> set[str]:
+        import json
+
+        if not points:
+            return set()
+        rows = self._s.execute(_COUNTRIES_AT_SQL, {"points": json.dumps([list(p) for p in points])})
+        return {r.code for r in rows}

@@ -8,7 +8,9 @@ The API follows the rules of [versioning](guides/conventions.md#versioning): com
 Compatible change inside `v1`, no change of the fields.
 
 **Countries:** Austria (`AT`), Hungary (`HU`) and Slovenia (`SI`) are added, so `/countries`, `/fuel-prices`,
-`/speed-profiles` and `/tariffs` list eleven countries. Their vignettes are counted once per country the route enters.
+`/speed-profiles` and `/tariffs` list eleven countries. A vignette is counted once per country in which the route uses a motorway for at least 1 km (the routing engine marks
+the road class); before it was counted for every country the route entered. Expressways that OpenStreetMap does not tag
+as `motorway` are not recognised.
 The borders of all countries are taken from Natural Earth 1:10m (the accuracy of the kilometres per country is about
 50 m).
 

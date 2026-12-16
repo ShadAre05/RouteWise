@@ -306,3 +306,18 @@ def test_toll_objects_and_borders_of_the_new_countries_in_the_real_database():
         assert legs[0].country == "AT"
         assert {"AT", "HU"} <= {leg.country for leg in legs}
     engine.dispose()
+
+
+def test_countries_at_finds_the_country_of_points_in_the_real_database():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.repositories.sql_repositories import PostgisGeoRepository
+
+    engine = create_engine(URL)
+    with Session(engine) as session:
+        geo = PostgisGeoRepository(session)
+        assert geo.countries_at([(16.37, 48.21), (19.04, 47.50), (25.28, 54.69)]) == {"AT", "HU", "LT"}
+        assert geo.countries_at([(0.0, 0.0)]) == set()
+        assert geo.countries_at([]) == set()
+    engine.dispose()

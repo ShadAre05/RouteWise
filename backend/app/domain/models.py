@@ -100,6 +100,8 @@ class RouteResult:
     toll_km: Decimal = Decimal(0)  # km on charged roads reported by the routing engine
     # (cumulative metres, cumulative seconds) at the end of every step: lets the time be split between countries
     timeline: list[tuple[float, float]] = field(default_factory=list)
+    # (lon, lat) of a point in the middle of every longer stretch on a motorway; None when the engine gave no steps
+    motorway_points: list[tuple[float, float]] | None = None
 
 
 @dataclass(frozen=True)

@@ -51,8 +51,10 @@ def road_lines(
     variant: str,
     toll_km: Decimal,
     objects: list[TollObject] | None = None,
+    motorway_countries: set[str] | None = None,
 ) -> list[CostLine]:
-    """Vignettes are charged once per country the route enters (not with the no-tolls variant).
+    """Vignettes are charged once per country in which the route uses a motorway (not with the no-tolls variant);
+    `motorway_countries` None means that the engine did not say, then every country the route enters is charged.
     Per-km tolls use the km on charged roads reported by the routing engine, shared between the countries that
     have a per-km tariff in proportion to their route length. Bridges, tunnels and road sections with a fixed price
     (`objects`, found by the route line) are added as one line per country, for every variant: a route that passes
@@ -76,6 +78,12 @@ def road_lines(
             continue
         for tariff in country_tariffs:
             if tariff.unit == UNIT_PER_TRIP and tariff.kind in (TARIFF_VIGNETTE, TARIFF_TOLL):
+                if (
+                    tariff.kind == TARIFF_VIGNETTE
+                    and motorway_countries is not None
+                    and leg.country not in motorway_countries
+                ):
+                    continue
                 lines.append(CostLine(KIND_ROAD, leg.country, None, tariff.rate_eur, money(tariff.rate_eur), STATUS_OK))
             elif tariff.unit == UNIT_PER_KM and toll_km > 0 and per_km_total > 0:
                 km_on_toll = (toll_km * leg.km / per_km_total).quantize(Decimal("0.1"))

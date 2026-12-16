@@ -58,6 +58,10 @@ class GeoRepository(Protocol):
         """Bridges, tunnels and road sections with a fixed price that the route line passes."""
         ...
 
+    def countries_at(self, points: list[tuple[float, float]]) -> set[str]:
+        """Codes of the countries that contain at least one of the points (lon, lat)."""
+        ...
+
 
 class RoutingClient(Protocol):
     def route(self, origin: tuple[float, float], destination: tuple[float, float], variant: str) -> RouteResult: ...

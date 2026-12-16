@@ -290,3 +290,15 @@ def test_the_next_morning_is_eight_oclock_where_the_night_is_spent():
     in_poland = plan_schedule(D(942), D(8), left, vilnius, [warsaw])  # 08:00 Warsaw = 09:00 Vilnius
     assert at_start.arrival_at == datetime(2026, 11, 2, 15, 42, tzinfo=vilnius)
     assert in_poland.arrival_at == datetime(2026, 11, 2, 16, 42, tzinfo=vilnius)
+
+
+def test_vignette_only_for_countries_where_the_route_uses_a_motorway():
+    legs = [L("CZ", D(100)), L("SK", D(50))]
+    tariffs = [Tariff("CZ", "vignette", D("12"), "per_trip"), Tariff("SK", "vignette", D("10"), "per_trip")]
+    both = calc.road_lines(legs, tariffs, "fastest", D(0), motorway_countries={"CZ", "SK"})
+    assert [(x.country, x.amount_eur) for x in both] == [("CZ", D("12.00")), ("SK", D("10.00"))]
+    only_cz = calc.road_lines(legs, tariffs, "fastest", D(0), motorway_countries={"CZ"})
+    assert [x.country for x in only_cz] == ["CZ"]
+    assert calc.road_lines(legs, tariffs, "fastest", D(0), motorway_countries=set()) == []
+    unknown = calc.road_lines(legs, tariffs, "fastest", D(0), motorway_countries=None)
+    assert [x.country for x in unknown] == ["CZ", "SK"]
