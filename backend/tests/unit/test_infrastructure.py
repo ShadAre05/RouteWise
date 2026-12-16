@@ -77,19 +77,37 @@ def test_osrm_parses_route_and_toll_distance():
 
 
 def test_osrm_variants_change_the_request_and_pick_the_shortest():
-    seen = {}
+    seen = []
 
     def handler(request):
-        seen["query"] = dict(request.url.params)
+        seen.append(dict(request.url.params))
         body = route_body(200000.0)
         body["routes"].append({**body["routes"][0], "distance": 150000.0})
         return httpx.Response(200, json=body)
 
     client = osrm(handler)
     assert client.route((1, 2), (3, 4), "shortest").distance_km == Decimal("150.0")
-    assert "exclude" not in seen["query"]
+    assert "exclude" not in seen[0]
+    seen.clear()
     client.route((1, 2), (3, 4), "no_tolls")
-    assert seen["query"]["exclude"] == "toll"
+    assert seen[0]["exclude"] == "toll"
+
+
+def test_osrm_shortest_also_considers_the_routes_found_with_toll_roads_excluded():
+    def handler(request):
+        excluded = "exclude" in request.url.params
+        return httpx.Response(200, json=route_body(150000.0 if excluded else 200000.0))
+
+    assert osrm(handler).route((1, 2), (3, 4), "shortest").distance_km == Decimal("150.0")
+
+
+def test_osrm_shortest_still_works_when_the_engine_cannot_exclude_toll_roads():
+    def handler(request):
+        if "exclude" in request.url.params:
+            return httpx.Response(200, json={"code": "InvalidValue"})
+        return httpx.Response(200, json=route_body(200000.0))
+
+    assert osrm(handler).route((1, 2), (3, 4), "shortest").distance_km == Decimal("200.0")
 
 
 def test_osrm_no_tolls_prefers_a_route_without_a_ferry():

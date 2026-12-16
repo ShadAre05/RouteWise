@@ -35,8 +35,12 @@ class OsrmClient:
             routes = self._routes(coords, params)
             if not routes:
                 raise NoRouteFound("no route between these points")
-            chosen = min(routes, key=lambda r: r["distance"]) if variant == VARIANT_SHORTEST else routes[0]
-            return self._parse(chosen)
+            if variant != VARIANT_SHORTEST:
+                return self._parse(routes[0])
+            # OSRM alternatives are variations of the fastest route, so a different corridor that is much shorter (for
+            # example to Copenhagen via Rostock-Gedser instead of Puttgarden) is not among them. The routes found with
+            # toll roads excluded are real candidates too, and the shortest of all of them wins.
+            return self._parse(min(routes + self._toll_free_candidates(coords, params), key=lambda r: r["distance"]))
         # "No tolls" avoids toll roads and, when possible, ferries. OSRM takes only the exclude combinations that the
         # map data was prepared with: data from deploy/osrm/prepare.sh takes "toll,ferry" (setting
         # OSRM_NO_TOLLS_EXCLUDE), the default data one class each, so a route that uses a ferry is skipped below.
@@ -52,6 +56,13 @@ class OsrmClient:
         if relaxed:
             return self._parse(relaxed[0])
         raise NoRouteFound("no route without toll roads")
+
+    def _toll_free_candidates(self, coords: str, params: dict) -> list[dict]:
+        """Routes with toll roads excluded; extra candidates only, so an engine without that data adds none."""
+        try:
+            return self._routes(coords, {**params, "exclude": TOLL_CLASS})
+        except UpstreamUnavailable:
+            return []
 
     def _routes(self, coords: str, params: dict) -> list[dict]:
         """The routes of one request; an empty list when OSRM knows no route (NoRoute) for it."""
